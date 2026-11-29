@@ -175,6 +175,7 @@ input[type=date]{direction:ltr;text-align:right;unicode-bidi:plaintext}
 .urgdone{background:#F0FDF4}.urgmk{font-size:12px;color:#B91C1C!important}
 .dnsug{display:flex;flex-direction:column;gap:5px;margin-top:-4px}.dns{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border:1.5px solid #CBD5E1;border-radius:12px;background:#fff;color:#0F172A;font:inherit;cursor:pointer}.dns b{font-size:15px}.dns span{font-size:12.5px;color:#B91C1C}
 .dupw{border:1.5px solid #F59E0B!important;background:#FFFBEB!important;gap:8px}.dupw summary{font-weight:700;color:#92400E;cursor:pointer}
+.clkb{display:flex;flex-direction:column;gap:4px;padding:12px;margin-bottom:10px;border:2px solid #DC2626;border-radius:16px;background:#FEF2F2;color:#7F1D1D}.clkb b{font-size:15px}.clkb span{font-size:13.5px}.clkb small{font-size:12.5px;color:#991B1B}
 .bzmore summary{cursor:pointer;font-weight:700;padding:8px 2px;color:var(--muted)}
 .scol{display:flex;flex-direction:column;gap:14px;min-width:0}@media (max-width:899px){.scol.hasl>.cartc{order:-1}}
 .wchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600}
@@ -2845,7 +2846,8 @@ function helpCenter(){ return back('المساعدة')+`<div class="hwhy" style=
 window.hqF=v=>{ v=String(v||'').trim(); document.querySelectorAll('#hqL [data-s], #hqF [data-s]').forEach(x=>{ x.hidden=!!v&&!x.dataset.s.includes(v); if(v&&x.tagName==='DETAILS'&&!x.hidden) x.open=true }) };
 /* ===== التعميمات: رسالة من المالك بتظهر على كل أجهزة المحل ===== */
 function annSeen(){ try{ return JSON.parse(localStorage.getItem('ksr-ann-seen')||'[]') }catch(e){ return [] } }
-function annBanner(){ const s=annSeen(), L=(S.ann||[]).filter(a=>a.on&&!s.includes(a.id)).slice(-2); return L.map(a=>`<div class="annb"><span>📢</span><div style="flex:1"><b>تعميم من ${esc(a.by||'المالك')}</b><p>${esc(a.txt)}</p><small class="muted">${fdate(a.ts)}</small></div><button class="btn sm" data-act="annOk" data-id="${a.id}">تمام</button></div>`).join('') }
+function annBanner(){ return clockBan()+annBanner0() }
+function annBanner0(){ const s=annSeen(), L=(S.ann||[]).filter(a=>a.on&&!s.includes(a.id)).slice(-2); return L.map(a=>`<div class="annb"><span>📢</span><div style="flex:1"><b>تعميم من ${esc(a.by||'المالك')}</b><p>${esc(a.txt)}</p><small class="muted">${fdate(a.ts)}</small></div><button class="btn sm" data-act="annOk" data-id="${a.id}">تمام</button></div>`).join('') }
 function annView(){ const L=[...(S.ann||[])].sort((a,b)=>b.ts-a.ts);
   return back('التعميمات')+`<p class="muted" style="margin:0">اكتب تعميم (مواعيد الدوام، سعر جديد، تنبيه…)، وبيظهر على كل أجهزة المحل اللي مربوطة بالحساب.</p>
   ${isOwner()?`<div class="card"><label for="annT">تعميم جديد<textarea id="annT" rows="3" maxlength="400" placeholder="مثلًا: من بكرا الدوام بيبلش الساعة 8"></textarea></label><button class="btn accent block" data-act="annGo">📢 انشر التعميم</button></div>`:''}
@@ -5967,6 +5969,12 @@ function custDupPairs(){ const seen=new Map(), out=[]; for(const c of S.customer
 Object.assign(A,{ dnPick(d){ const c=S.customers.find(x=>x.id===+d.id), i=$('#dnName'); if(!c||!i) return; i.value=c.name; dnSugUI(); const a=$('#dnAmt'); if(a) a.focus() } });
 VIEW_OK.add('dnPick');
 document.addEventListener('input',e=>{ if(e.target.id==='dnName') dnSugUI() });
+/* ساعة الجوال غلط؟ الفواتير والديون بتنسجل بتاريخ غلط وبتختفي من «اليوم». بنقارن مع ساعة السيرفر وبننبّه */
+let SKEW=0;
+async function clockChk(){ if(!navigator.onLine) return; try{ const t0=Date.now(), r=await fetch(API+'/ping',{cache:'no-store'}), j=await r.json(), t1=Date.now(); if(!j||!j.t) return; const sk=j.t-(t0+t1)/2, was=Math.abs(SKEW)>6e5; SKEW=sk; if((Math.abs(sk)>6e5)!==was) render() }catch(e){} }
+function clockBan(){ if(Math.abs(SKEW)<=6e5) return ''; const f=t=>new Date(t).toLocaleString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+  return `<div class="clkb"><b>⚠️ تاريخ أو ساعة الجوال غلط</b><span>الجوال: ${f(Date.now())}<br>الصحيح: <b>${f(Date.now()+SKEW)}</b></span><small>البيع والديون بتنسجل بهالتاريخ الغلط ومش رح تطلع باليوم. صحّحها: إعدادات الجوال ← التاريخ والوقت ← شغّل «تلقائي».</small></div>` }
+setTimeout(clockChk,4000); setInterval(clockChk,20*6e4); window.addEventListener('online',()=>setTimeout(clockChk,1500));
 function hubAuto(){ if(!navigator.onLine){ A._hubNext=null; openSheet(`${sheetHead('بدها نت')}<p style="margin:0">هاي العملية بتتحفظ على حساب المحل كله، فبدها نت على هذا الجهاز. البيع والديون بيضلوا شغّالين بدون نت.</p><button class="btn primary block" data-act="close">تمام</button>`); return } toast('لحظة… بنجهّز الحساب على هذا الجهاز'); A.takeHub() }
 VIEW_OK.add('pAlts'); VIEW_OK.add('pAltAdd');
 /* البيع: تنبيه الصلاحية ومكان الرف لما ينضاف الدواء */
