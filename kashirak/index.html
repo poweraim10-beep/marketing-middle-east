@@ -91,6 +91,9 @@ header .sub{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-ov
 .rempill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-radius:16px;background:#ECFDF5;color:#047857;font-weight:700;border:1px solid #A7F3D0}
 .rembtn{border:1.5px dashed #10B981!important;background:#ECFDF5!important;color:#065F46!important;font-weight:700}
 /* قارئ الباركود: الربط والحالة */
+.plrow .plbtn{min-height:40px;font-size:13.5px;padding:6px 10px}
+.rfhide{display:none!important}.stepn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#10B981;color:#fff;font-size:13px;margin-inline-end:6px;vertical-align:middle}
+.gsb{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:14.5px;text-align:start;cursor:pointer;margin-bottom:10px}.gsh{margin:10px 0 2px;font-size:14px}
 .scol{display:flex;flex-direction:column;gap:14px;min-width:0}@media (max-width:899px){.scol.hasl>.cartc{order:-1}}
 .wchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600}
 .wchip.on{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
@@ -2200,7 +2203,7 @@ home(){
     :!st.paid&&st.daysLeft<=TRIAL_DAYS?`<div class="banner trial"><span><b>تجربة مجانية</b> · باقي <span class="num">${st.daysLeft}</span> يوم</span><button class="btn sm" data-act="license">تفعيل الاشتراك</button></div>`
     :st.daysLeft<=7?`<div class="banner trial"><span>الاشتراك بينتهي بعد <span class="num">${st.daysLeft}</span> يوم</span><button class="btn sm" data-act="license">تجديد</button></div>`:'');
   if(typeof rentMode==='function'&&rentMode()) return rentHomePage(ban);
-  return `${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${(Array.isArray(RCFG.cards)?RCFG.cards:[]).map(x=>{ const u=/^\d{9,15}$/.test(x.u||'')?'https://wa.me/'+x.u:(/^https:\/\//.test(x.u||'')?x.u:''); const inner=`<span class="ccic">${esc(x.ic||'⭐')}</span><span style="flex:1;min-width:0"><b>${esc(x.t)}</b>${x.d?`<small>${esc(x.d)}</small>`:''}</span>${u?'<span class="chev">‹</span>':''}`; return u?`<a class="ccard" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ccard">${inner}</div>` }).join('')}${greetCard()}${annBanner()}${ban}${startCard()}${quickGrid()}${rentHome()}
+  return `${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${(Array.isArray(RCFG.cards)?RCFG.cards:[]).map(x=>{ const u=/^\d{9,15}$/.test(x.u||'')?'https://wa.me/'+x.u:(/^https:\/\//.test(x.u||'')?x.u:''); const inner=`<span class="ccic">${esc(x.ic||'⭐')}</span><span style="flex:1;min-width:0"><b>${esc(x.t)}</b>${x.d?`<small>${esc(x.d)}</small>`:''}</span>${u?'<span class="chev">‹</span>':''}`; return u?`<a class="ccard" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ccard">${inner}</div>` }).join('')}${greetCard()}${gsBtn()}${annBanner()}${ban}${startCard()}${quickGrid()}${rentHome()}
   ${S.staff.length?`<button class="pdfhero" data-act="go" data-tab="staff"><span class="mic big m3">${I3('att')}</span><span hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6M17 3l2 2 3-3"/></svg></span><span style="flex:1;text-align:start"><b>بصمة العمال</b><br><span>اضغط على صورتك وخلّي الكاميرا تصوّرك</span></span><span class="chev">‹</span></button>`:''}
   <div class="tiles">
     <div class="tile hl">${I3('h-sales','t3')}<div class="lbl">مبيعات اليوم</div><div class="val">${money(t.rev)}</div><div class="lbl">${t.count} فاتورة</div></div>
@@ -2222,7 +2225,7 @@ sell(){
   ${isDesk()?scanOpts():(REM.role==='host'?`<div class="rempill" id="remPill">${remPill()}</div>`:'')}
   ${c.addTo?'':`<button class="btn block" data-act="findSale" style="min-height:42px">🔎 فاتورة سابقة: مرتجع أو إضافة أصناف</button>`}
   <div class="seg">${carts.map((x,k)=>`<button data-act="cart" data-k="${k}" aria-pressed="${k===ci}">سلة ${k+1}${x.lines.length?` (${x.lines.length})`:''}</button>`).join('')}</div>
-  <div class="scol${c.lines.length?' hasl':''}">${bdBanner()}${qbCard()}<div class="card">
+  <div class="scol${c.lines.length?' hasl':''}">${bdBanner()}${qbCard()}${topCard()}<div class="card">
     <label for="q">إضافة صنف بالاسم
       <input id="q" inputmode="search" autocomplete="off" placeholder="اكتب اسم الصنف أو رقمه" value="${esc(q)}"><small class="fh">💡 الصنف اللي ما إله باركود: اكتب أول حرفين من اسمه وبيطلعلك لحاله، اضغط عليه</small></label>
     <div id="results"></div>
@@ -2297,8 +2300,8 @@ items(){
   const low=S.items.filter(i=>!i.ns&&i.qty<=i.min).length, val=S.items.reduce((a,i)=>a+Math.max(i.qty,0)*i.price,0);
   return `
   <div class="tiles"><div class="tile hl"><div class="lbl">عدد الأصناف</div><div class="val">${S.items.length}</div></div><div class="tile"><div class="lbl">قليلة أو خالصة</div><div class="val" style="color:var(--${low?'warn':'good'})">${low}</div></div></div>
-  <div class="grid2"><button class="btn plbtn wa2" data-act="priceWa"><span>💬</span>الأسعار واتساب</button><button class="btn plbtn pdf2" data-act="pdfGo" data-sel="prices"><span>📄</span>الأسعار PDF</button></div>
-  <label for="iq" style="margin:0">بحث بالأصناف<input id="iq" inputmode="search" autocomplete="off" placeholder="اكتب اسم الصنف" value="${esc(iq)}"></label>
+  <label for="iq" style="margin:0">بحث بالأصناف<input id="iq" inputmode="search" autocomplete="off" placeholder="🔎 اكتب اسم الصنف أو الباركود" value="${esc(iq)}"></label>
+  <div class="grid2 plrow"><button class="btn plbtn wa2" data-act="priceWa"><span>💬</span>الأسعار واتساب</button><button class="btn plbtn pdf2" data-act="pdfGo" data-sel="prices"><span>📄</span>الأسعار PDF</button></div>
   <div class="row"><h2>الأصناف (${S.items.length})</h2>${canItems()?`<div class="row" style="gap:6px">${isOwner()?'<button class="btn sm" data-act="importItems">📥 استيراد Excel</button>':''}<button class="btn sm pdfb" data-act="pdfGo" data-sel="stock">PDF</button></div>`:'<button class="btn sm pdfb" data-act="pdfGo" data-sel="stock">PDF</button>'}</div>
   ${canItems()?`<button class="addbig" data-act="editItem" data-id="0"><span>＋</span>إضافة صنف جديد</button>
   <div class="grid2"><button class="btn sm" data-act="scan" data-target="edit">📷 تعديل بالباركود</button><button class="btn sm" data-act="cardsTog">${itemCards()?'☰ عرض القائمة':'▦ عرض البطاقات'}</button></div><small class="fh" style="margin-top:-6px">«تعديل بالباركود»: صوّر الصنف وبينفتح على طول تعدّل كميته وسعره.</small>`:''}
@@ -3357,6 +3360,25 @@ function lateView(){ const R=lateRows(), dd=t=>new Date(t).toLocaleDateString('a
 function optSec(id,t,d,on,body){ return `<div class="optsec"><label class="chk optchk" for="${id}"><input type="checkbox" id="${id}" ${on?'checked':''} onchange="this.closest('.optsec').querySelector('.optbody').hidden=!this.checked"><span><b>${t}</b><small class="fh">${d}</small></span></label><div class="optbody"${on?'':' hidden'}>${body}</div></div>` }
 function bdBanner(){ const c=cart(); if(!c||!c.bd||c.bd===ymd(Date.now())) return ''; const t=bdTs(c.bd); if(t==null) return '';
   return `<div class="bdban"><span>📅 عم تبيع بتاريخ <b>${new Date(t).toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</b></span><button data-act="bdClear">رجّعه لليوم</button></div>` }
+/* اللابتوب: شبكة «الأكثر مبيعًا» (آخر 30 يوم) للضغط السريع جنب السلة. عرض بس */
+let TOPC={t:0,L:[]}; function topSold(){ if(Date.now()-TOPC.t<60e3&&TOPC.n===S.sales.length) return TOPC.L; const m={}, f=sod(Date.now()-29*DAY);
+  for(const s of S.sales){ if(s.ts<f) continue; for(const l of s.lines||[]) m[l.itemId]=(m[l.itemId]||0)+1 }
+  const L=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([id])=>itemById(+id)).filter(i=>i&&!i.qb&&!i.ns).slice(0,18); TOPC={t:Date.now(),n:S.sales.length,L}; return L }
+function topCard(){ if(!isDesk()) return ''; const L=topSold(); if(L.length<4) return '';
+  return `<div class="card qbc"><div class="row"><h2>🔥 الأكثر مبيعًا</h2><span class="muted" style="font-size:12px">آخر 30 يوم · اضغط وبينزل بالسلة</span></div><div class="qbg">${L.map(i=>`<button class="qb" data-act="qbAdd" data-id="${i.id}">${imgOf(i)?`<img src="${imgOf(i)}" alt="" loading="lazy">`:`<i>${esc((i.name||'?').trim().charAt(0))}</i>`}<b>${esc(i.name)}</b><span class="num">${fx(i.price)} ₪</span></button>`).join('')}</div></div>` }
+/* بحث شامل: صنف، زبون، فاتورة، حجز من خانة وحدة */
+const gsBtn=()=>`<button class="gsb" data-act="gsOpen">🔎 <span>دوّر على صنف، زبون، فاتورة${S.rentOn?'، حجز':''}…</span></button>`;
+function gsRes(q){ q=String(q||'').trim(); if(!q) return '<p class="muted" style="margin:0">اكتب حرفين أو أكثر، أو رقم فاتورة، أو رقم جوال.</p>'; const n=q.replace(/^#/,''), out=[], dg=/^\d+$/.test(n);
+  const it=(S.items||[]).filter(i=>iHas(i,q)||(i.barcode&&String(i.barcode).includes(n))).slice(0,6);
+  if(it.length) out.push(`<h3 class="gsh">📦 الأصناف</h3>`+it.map(i=>`<button class="li" data-act="${canItems()?'editItem':'gsNone'}" data-id="${i.id}"><span><span class="t">${esc(i.name)}</span><br><span class="muted">${i.barcode?esc(i.barcode)+' · ':''}الكمية <span class="num">${fx(i.qty)}</span></span></span><b class="num">${fx(i.price)} ₪</b></button>`).join(''));
+  const cs=(S.customers||[]).filter(c=>String(c.name||'').includes(q)||(dg&&String(c.phone||'').replace(/\D/g,'').includes(n))).slice(0,6);
+  if(cs.length) out.push(`<h3 class="gsh">👤 الزبائن</h3>`+cs.map(c=>`<button class="li" data-act="party" data-kind="customers" data-id="${c.id}"><span><span class="t">${esc(c.name)}</span>${c.phone?`<br><span class="muted num">${esc(c.phone)}</span>`:''}</span>${balance(c)>0?`<b class="num" style="color:#B91C1C">${fx(balance(c))} ₪</b>`:''}</button>`).join(''));
+  if(dg){ const sl=(S.sales||[]).filter(x=>String(x.id)===n||String(x.id).startsWith(n)).slice(-5).reverse();
+    if(sl.length) out.push(`<h3 class="gsh">🧾 الفواتير</h3>`+sl.map(x=>`<button class="li" data-act="sale" data-id="${x.id}"><span><span class="t">فاتورة #${x.id}</span><br><span class="muted">${fdate(x.ts)}</span></span><b class="num">${fx(x.total)} ₪</b></button>`).join('')) }
+  if(S.rentals&&S.rentals.length){ const rs=S.rentals.filter(r=>String(r.cname||'').includes(q)||(dg&&(String(r.cphone||'').replace(/\D/g,'').includes(n)||String(r.no)===n))).slice(-6).reverse();
+    if(rs.length) out.push(`<h3 class="gsh">👗 الحجوزات</h3>`+rs.map(r=>`<button class="li" data-act="rentView" data-id="${r.id}"><span><span class="t">${esc(r.cname)} · #${r.no}</span><br><span class="muted">${esc(rDnames(r)||'')} · ${rDay(r.pick)}</span></span><span class="pill">${(RST[r.st]||[r.st])[0]||''}</span></button>`).join('')) }
+  return out.join('')||'<div class="empty">ما لقينا إشي بهالكلمة</div>' }
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='gsQ'){ const r=$('#gsR'); if(r) r.innerHTML=gsRes(e.target.value) } });
 function qbCard(){ const L=S.items.filter(i=>i.qb);
   if(!L.length) return isOwner()?`<button class="qbadd" data-act="qbPick">＋ أضف زر سريع لصنف بلا باركود</button>`:'';
   return `<div class="card qbc"><div class="row"><h2>أزرار سريعة</h2>${isOwner()?'<button class="lnk" data-act="qbPick">تعديل</button>':''}</div><div class="qbg">${L.slice(0,30).map(i=>`<button class="qb" data-act="qbAdd" data-id="${i.id}">${imgOf(i)?`<img src="${imgOf(i)}" alt="" loading="lazy">`:`<i>${esc((i.name||'?').trim().charAt(0))}</i>`}<b>${esc(i.name)}</b><span class="num">${fx(i.price)} ₪</span></button>`).join('')}</div></div>` }
@@ -4571,6 +4593,8 @@ function trashRestore(x){ const d=x.d;
 /* حماية من تكلفة غلط (باركود أو سعر كرتونة بخانة تكلفة الحبة): بنسأل قبل الحفظ */
 function costSane(c,p,u){ c=+c||0; p=+p||0; if(c<=0) return true; const odd=(p>0&&c>p*10)||c>=100000; if(!odd) return true;
   return confirm(`⚠️ تكلفة الحبة ${fx(c)} ₪${p>0?` وسعر البيع ${fx(p)} ₪`:''}.\nهاد رقم كبير بشكل غريب. ممكن انكتب باركود أو سعر كرتونة بدل سعر الحبة؟${u?`\n(الوحدة المختارة: ${u})`:''}\n\nاضغط «موافق» إذا الرقم صح، أو «إلغاء» عشان تصلّحه.`) }
+/* فورم الحجز: لما يطلع شريط الفساتين (بعد اختيار التاريخ) بنخفي القائمة المنسدلة، عشان يضل طريق واحد واضح للاختيار */
+{ const _f=rfALUI; rfALUI=function(sk){ const r=_f(sk); try{ const b=$('#rfAL'), d=$('#rfDress'), lb=d&&d.closest('label'); if(lb&&!d.disabled) lb.classList.toggle('rfhide',!!(b&&b.children.length)) }catch(e){} return r } }
 function rentDateView(){ const k=RDATE||ymd(Date.now()+2*DAY), rg=RDM==='range', k2=rg?(RDATE2B&&RDATE2B>=k?RDATE2B:ymd(ymdT2(k)+2*DAY)):k, pk=rg?k:ymd(ymdT2(k)-DAY), rt=rg?k2:ymd(ymdT2(k)+DAY), ds=(S.dresses||[]).filter(rcPassD);
   const dayB=(S.rentals||[]).filter(r=>r.st!=='cancel'&&rcPassR(r)&&r.pick<=rt&&r.ret>=pk).sort((a,b)=>a.pick<b.pick?-1:1);
   const av=[], bk=[]; ds.forEach(d=>{ const c=rClash(d.id,pk,rt,0); (c?bk:av).push([d,c]) });
@@ -4812,7 +4836,7 @@ function rentTiles(){ const c=rentCounts(), own=isOwner(), t=report(sod()), L=(S
     <button class="tile" data-act="rentGo" data-f="out">${I3('chq','t3')}<div class="lbl">هويات عندك</div><div class="val num">${(S.rentals||[]).filter(rIdIn).length}</div>${held?`<div class="lbl">وتأمين <span class="num">${fx(held)}</span></div>`:''}</button>
   </div>` }
 function rentHomePage(ban){ const t=rToday(), up=(S.rentals||[]).filter(r=>r.st==='booked'&&r.pick>=t).sort((a,b)=>a.pick<b.pick?-1:1).slice(0,5), late=(S.rentals||[]).filter(r=>rLate(r)||(r.st==='booked'&&r.pick<t));
-  return `${ban}${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${greetCard()}${annBanner()}${quickGrid()}${rentHome(1)}
+  return `${ban}${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${greetCard()}${gsBtn()}${annBanner()}${quickGrid()}${rentHome(1)}
   ${late.length?`<div class="card"><div class="row"><h2>⚠️ متأخرة</h2><span class="pill bad">${late.length}</span></div><div class="list">${late.slice(0,5).map(rentRow).join('')}</div></div>`:''}
   <div class="card"><div class="row"><h2>الحجوزات الجاية</h2><button class="btn sm" data-act="rentGo" data-f="soon">الكل ‹</button></div><div class="list">${up.map(rentRow).join('')||'<div class="empty">ما في حجوزات جاية. احجز من زر «حجز» تحت.</div>'}</div></div>
   ${adCard()}${pushCard()}` }
@@ -4863,18 +4887,18 @@ function rentViewRest(tabs,c){
 function rentForm(r,page){ const pre=!r&&RPRE?RPRE:null; if(!r) RPRE=null; const ds=S.dresses||[], g=r||{}, tm=ymd(Date.now()+DAY), ev=g.event||(pre&&pre.event)||ymd(Date.now()+2*DAY), lock=r&&r.st==='out'; const selId=r?g.dressId:(pre&&pre.dressId)||((ds.find(x=>!rClash(x.id,ymd(ymdT2(ev)-DAY),ymd(ymdT2(ev)+DAY),0))||ds[0]||{}).id);
   RIDIMG=null;
   return `${page?'':sheetHead(r?'تعديل الحجز #'+r.no:'حجز فستان جديد')}
-  <div class="card pcard pay"><h2>👗 الفستان والمواعيد</h2>
+  <div class="card pcard pay"><h2><span class="stepn">1</span>👗 الفستان والمواعيد</h2>
     ${lock?`<div class="ridin">👗 الفستان عند الزبونة: بتقدر تمدد يوم الإرجاع وتعدّل بياناتها والسعر. الفستان ويوم الاستلام ما بيتغيروا.</div>`:''}${ds.length&&!lock?`<div class="rfdq"><input id="rfDq" placeholder="🔎 دوّر على الفستان بالاسم أو الرقم أو المقاس" autocomplete="off"><div id="rfDl" class="rfdl"></div></div>`:''}${ds.length?`<label for="rfDress">الفستان<select id="rfDress" ${lock?'disabled':''}>${ds.map(d=>`<option value="${d.id}" ${selId===d.id?'selected':''}>${esc(d.name)}${d.code?' #'+esc(d.code):''}${d.size?' · '+esc(d.size):''}</option>`).join('')}</select></label>`:'<p class="fh" style="margin:0">ما في فساتين مسجّلة. اكتب اسم الفستان هون وبينضاف لحاله.</p><input id="rfDname" placeholder="اسم الفستان (مثال: فستان سهرة كحلي)">'}${ds.length&&!lock?`<div id="rfMainX" class="grid2" ${(g.ex||[]).length?'':'hidden'}><input id="rfWho" placeholder="لمين؟ (مثال: العروس)" value="${esc(g.who||'')}" aria-label="الفستان الأساسي لمين"><input id="rfDp" type="number" inputmode="decimal" placeholder="سعره ₪" value="${g.dp!=null?g.dp:''}" ${g.dp!=null?`data-t="1" data-d="${g.dressId}"`:''} aria-label="سعر الفستان الأساسي"></div><div id="rfxL">${(g.ex||[]).map(x=>rfxRow(x.id,x)).join('')}</div><button class="btn block" data-act="rfxAdd">＋ فستان تاني بنفس الوصل (عيلة أو أكتر من شخص)</button>`:lock&&(g.ex||[]).length?`<div class="ridin">ومعه: ${esc((g.ex||[]).map(x=>x.name).join(' + '))}</div>`:''}
     <label for="rfEvent"><span>يوم المناسبة (العرس أو الحفلة) <b class="rdw" data-w="rfEvent">${rWd(ev)}</b></span><input id="rfEvent" type="date" value="${ev}"></label>${dQ('rfEvent',ev)}${lock?'':'<div id="rfAL" class="rfal"></div>'}
     <div class="grid2"><label for="rfPick"><span>يوم الاستلام <b class="rdw" data-w="rfPick">${rWd(g.pick||ymd(ymdT2(ev)-DAY))}</b></span><input id="rfPick" type="date" value="${g.pick||ymd(ymdT2(ev)-DAY)}" ${lock?'disabled':''}></label><label for="rfRet"><span>يوم الإرجاع <b class="rdw" data-w="rfRet">${rWd(g.ret||ymd(ymdT2(ev)+DAY))}</b></span><input id="rfRet" type="date" value="${g.ret||ymd(ymdT2(ev)+DAY)}"></label></div>
     <div class="dq rfdur" role="group" aria-label="مدة الإيجار"><span class="muted" style="font-size:12.5px;align-self:center">مدة الإيجار:</span>${[[1,'يوم'],[2,'يومين'],[3,'3 أيام'],[4,'4 أيام'],[5,'5 أيام'],[7,'أسبوع']].map(([n,l])=>`<button type="button" class="dqb" data-act="rfDur" data-n="${n}">${l}</button>`).join('')}</div>
     <label class="chk rfover" for="rfOver" hidden><input type="checkbox" id="rfOver" ${g.over?'checked':''}>⚡ تجاوز التعارض (حجز مستعجل): الفستان لازم يرجع قبل ما تستلمه الزبونة التانية، وبتضل ملاحظة ظاهرة بالحجوزات</label>
     <div id="rfAvail" class="fh"></div></div>
-  <div class="card"><h2>👤 الزبونة</h2>
+  <div class="card"><h2><span class="stepn">2</span>👤 الزبونة</h2>
     <label for="rfName">الاسم الكامل<input id="rfName" value="${esc(g.cname||'')}" placeholder="الاسم الرباعي"></label>
     <div class="grid2"><label for="rfPhone">رقم الجوال<input id="rfPhone" inputmode="tel" value="${esc(g.cphone||'')}" placeholder="059xxxxxxx"></label>${r?'':'<div class="rfcred" id="rfCred" hidden></div>'}<label for="rfId">رقم الهوية<input id="rfId" inputmode="numeric" value="${esc(g.cidNo||'')}" placeholder="9 أرقام"></label></div>
     <label class="btn" for="rfIdImg" id="rfIdLbl">🪪 ${g.cidImg?'تغيير صورة الهوية ✓':'صورة الهوية (اختياري، أو وقت الاستلام)'}</label><input id="rfIdImg" type="file" accept="image/*" capture="environment" hidden></div>
-  <div class="card pcard debt"><h2>💰 المبلغ</h2>
+  <div class="card pcard debt"><h2><span class="stepn">3</span>💰 المبلغ</h2>
     <div class="grid2"><label for="rfPrice">سعر الإيجار (₪)<input id="rfPrice" type="number" inputmode="decimal" value="${g.price!=null?g.price:''}"></label>${r?'':`<label for="rfDep">العربون هلأ (₪)<input id="rfDep" type="number" inputmode="decimal" placeholder="0"></label>`}</div>
     ${r?'':rPayUI('طريقة دفع العربون')}
     <div class="grid2"><label for="rfInsDoc">الرهن وقت الاستلام<input id="rfInsDoc" value="${esc(g.insDoc!=null&&g.insDoc!==''?g.insDoc:'الهوية الأصلية')}"></label><label for="rfIns">تأمين نقدي (اختياري)<input id="rfIns" type="number" inputmode="decimal" value="${g.ins||''}" placeholder="0"></label></div>
@@ -5045,6 +5069,8 @@ rentModeSet(d){ S.rentSide=d.v==='side'?1:0; save(); render(); toast(S.rentSide?
 rentOffAsk(){ openSheet(`${sheetHead('إلغاء تفعيل قسم الفساتين')}<p style="margin:0;line-height:1.8">التطبيق بيرجع لشكله العادي: زر «بيع» والأصناف والرئيسية العادية.</p><p class="fh" style="margin:0">ما بينمسح ولا فستان ولا حجز. كلهم بيضلوا محفوظين، وإذا فعّلته مرة تانية بيرجعوا زي ما هم.</p><button class="btn danger block big" data-act="rentOff">تأكيد إلغاء التفعيل</button><button class="btn block" data-act="close">رجوع</button>`) },
 rentOff(){ closeSheet(); S.rentOn=0; sub='menu'; if(tab==='sell'||tab==='items'){ tab='home' } save(); render(); toast('✓ انلغى تفعيل قسم الفساتين. بياناته محفوظة، وبترجع تفعّله من المزيد ← تأجير الفساتين') },
 rentTab(d){ RENTV=d.v; render() },
+gsOpen(){ openSheet(`${sheetHead('🔎 بحث')}<input id="gsQ" type="search" inputmode="search" autocomplete="off" placeholder="اسم صنف، زبون، رقم فاتورة أو جوال"><div class="list" id="gsR">${gsRes('')}</div>`); setTimeout(()=>{ const i=$('#gsQ'); if(i) i.focus() },80) },
+gsNone(){ toast('تعديل الأصناف للمالك') },
 trashOpen(){ const L=(S.trash||[]).filter(x=>!x.back).slice().reverse(), B=(S.trash||[]).filter(x=>x.back).slice(-15).reverse();
   openSheet(`${sheetHead('🗑️ سلة المحذوفات')}<p class="muted" style="margin:0">أي فاتورة أو صنف أو حساب زبون أو حجز بينحذف بيضل هون، وبترجّعه بضغطة. ما بينحذف منها إشي لحاله.</p>
   <div class="list">${L.map(x=>`<div class="li"><span><span class="t">${TRK[x.k]||''} · ${esc(x.t||'')}</span><br><span class="muted">انحذف ${fdate(x.ts)}</span></span><button class="btn sm primary" data-act="trashBack" data-id="${x.id}">↩️ رجّعه</button></div>`).join('')||'<div class="empty">السلة فاضية ✓</div>'}</div>
