@@ -156,7 +156,9 @@ const devsOf = (s) => { try { return JSON.parse(s.devices || '{}') || {}; } catc
 const activeDevs = (s) => Object.entries(devsOf(s)).filter(([k, v]) => k === s.main || (v && !v.out && v.last > nowMs() - DEV_ACTIVE && !/طلب دخول/.test(v.label || ''))).map(([k, v]) => ({ id: k, label: (v.label || 'جهاز').replace(/ \(طلب دخول\)$/, ''), last: v.last, main: k === s.main, seller: k !== s.main }));
 // كل الأجهزة المفعّلة للحساب (الأساسي + الباقي) صلاحيتها واحدة: تبيع وتعدّل وتزامن
 const isBoss = (s, dev) => !!dev && (dev === s.main || activeDevs(s).some((x) => x.id === dev));
-const pubShop = (s) => ({ multi: true, sellers: sellersOf(s), restored: s.restored || 0, wa: s.wa || '', id: s.id, acct: s.acct, owner: s.owner, phone: s.phone, name: s.name, main: s.main, version: s.version, updated: s.updated, size: s.size, haspass: !!s.hash });
+// mainSeen/now: الأجهزة بتعرف إذا الجهاز اللي ماسك الدور غايب، فبتستلمه لحالها (كل الأجهزة أساسية)
+const mainSeenOf = (s) => { try { const d = JSON.parse(s.devices || '{}'); return (d[s.main] || {}).last || 0; } catch { return 0; } };
+const pubShop = (s) => ({ mainSeen: mainSeenOf(s), now: nowMs(), multi: true, sellers: sellersOf(s), restored: s.restored || 0, wa: s.wa || '', id: s.id, acct: s.acct, owner: s.owner, phone: s.phone, name: s.name, main: s.main, version: s.version, updated: s.updated, size: s.size, haspass: !!s.hash });
 async function seen(env, shop, device, label) {
   if (!device) return;
   let d = {}; try { d = JSON.parse(shop.devices || '{}'); } catch {}
@@ -672,7 +674,18 @@ export async function onRequest({ request, env, params }) {
       if (!dev) return err('رقم الجهاز ناقص');
       if (shop.main && shop.main !== dev && !q.force && !q.password) {
         const dg = await env.DB.prepare("SELECT v, t FROM ksr_sig WHERE shop = ? AND k = 'dirty'").bind(shop.id).first().catch(() => null);
-        if (dg && dg.v && dg.v === shop.main) return err('الجهاز الثاني عنده شغل لسا ما انرفع', 409, { code: 'main_dirty', label: (devsOf(shop)[shop.main] || {}).label || '' });
+        const dirty = !!(dg && dg.v && dg.v === shop.main), away = nowMs() - mainSeenOf(shop);
+        // استلام تلقائي: بس إذا الجهاز الماسك غايب (دقيقة ونص، أو 10 دقايق إذا عليه شغل ما انرفع — وشغله بيرجع ينضاف لما يفتح)
+        if (q.auto) { if (away < (dirty ? 600e3 : 90e3)) return err('الجهاز الثاني شغّال', 409, { code: 'main_here' }); }
+        else if (dirty) return err('الجهاز الثاني عنده شغل لسا ما انرفع', 409, { code: 'main_dirty', label: (devsOf(shop)[shop.main] || {}).label || '' });
+      }
+      if (q.auto) {
+        const sl0 = sellersOf(shop).filter((x) => x !== dev);
+        const u = await env.DB.prepare('UPDATE ksr_shops SET main = ?, sellers = ? WHERE id = ? AND main = ?').bind(dev, JSON.stringify(sl0), shop.id, shop.main).run();
+        if (!u.meta || !u.meta.changes) return err('جهاز ثاني استلم', 409, { code: 'main_here' });
+        await seen(env, shop, dev, q.label);
+        const sh0 = { ...shop, main: dev, sellers: JSON.stringify(sl0) };
+        return json({ shop: pubShop(sh0), license: await signShop(env, sh0) });
       }
       const sl = sellersOf(shop).filter((x) => x !== dev);
       await env.DB.prepare('UPDATE ksr_shops SET main = ?, sellers = ? WHERE id = ?').bind(dev, JSON.stringify(sl), shop.id).run();
@@ -753,7 +766,7 @@ export async function onRequest({ request, env, params }) {
       const stmts = [], skipped = [];
       for (const o of list) {
         const id = clean(o && o.id, 40), txt = JSON.stringify(o);
-        if (!id || txt.length > 1500000 || !['sale', 'pay', 'exp', 'item', 'rent', 'chg'].includes(o.k)) { if (id) skipped.push(id); continue; }
+        if (!id || txt.length > 1500000 || !['sale', 'pay', 'exp', 'item', 'rent', 'chg', 'rec'].includes(o.k)) { if (id) skipped.push(id); continue; }
         stmts.push(env.DB.prepare('INSERT OR IGNORE INTO ksr_ops (shop, id, dev, t, data) VALUES (?, ?, ?, ?, ?)').bind(shop.id, id, device, nowMs(), txt));
       }
       if (stmts.length) await env.DB.batch(stmts);
