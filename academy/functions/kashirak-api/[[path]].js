@@ -894,9 +894,10 @@ async function admin(env, request, b) {
     const r2 = (n) => Math.round(n * 100) / 100, cs = Array.isArray(st.customers) ? st.customers : [], since = Date.now() - days * 864e5;
     const nrm = (x) => String(x || '').toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, '');
     const bal = (c) => r2((c.ledger || []).reduce((a, l) => a + (l.cur && l.cur !== 'ILS' ? 0 : +l.amt || 0), 0));
+    const SL = new Map((Array.isArray(st.sales) ? st.sales : []).filter((x) => +x.ts >= since - 864e5).map((x) => [+x.id, x]));
     const grp = new Map(); for (const c of cs) { const k = nrm(c.name); if (!k) continue; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(c); }
     const dups = [...grp.values()].filter((g) => g.length > 1).map((g) => g.map((c) => ({ id: c.id, name: c.name, bal: bal(c), n: (c.ledger || []).length })));
-    const recent = cs.map((c) => ({ id: c.id, name: c.name, bal: bal(c), rows: (c.ledger || []).filter((l) => +l.ts >= since).map((l) => ({ ts: l.ts, amt: l.amt, note: l.note, det: l.det, cur: l.cur, urg: l.urg })) })).filter((c) => c.rows.length).sort((a, b) => Math.max(...b.rows.map((x) => x.ts)) - Math.max(...a.rows.map((x) => x.ts))).slice(0, 60);
+    const recent = cs.map((c) => ({ id: c.id, name: c.name, bal: bal(c), rows: (c.ledger || []).filter((l) => +l.ts >= since).map((l) => { const sl = l.sid ? SL.get(+l.sid) : null; return { ts: l.ts, amt: l.amt, note: l.note, det: l.det, cur: l.cur, urg: l.urg, ...(sl ? { late: sl.late || 0, s2: sl.s2 ? 1 : 0, who: sl.who || '' } : {}) }; }) })).filter((c) => c.rows.length).sort((a, b) => Math.max(...b.rows.map((x) => x.ts)) - Math.max(...a.rows.map((x) => x.ts))).slice(0, 60);
     const aud = (Array.isArray(st.audit) ? st.audit : []).filter((x) => +x.ts >= since && /دين|دفعة|سداد|تسديد|زبون|حساب/.test(String(x.what || ''))).slice(-120).reverse();
     return json({ ok: true, name: sh.name, updated: sh.updated, customers: cs.length, total: r2(cs.reduce((a, c) => a + Math.max(0, bal(c)), 0)), dups, recent, aud, days });
   }
