@@ -754,7 +754,7 @@ input[type=date]{direction:ltr;text-align:right}
 .rfai{padding:4px!important}.rfai img{width:100%;height:46px;object-fit:cover;border-radius:7px}.rfai i{font-style:normal;font-size:18px;line-height:1.3}.rfai b{font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.rfai small{font-size:11px;color:var(--muted)}
 .rfai.no{border-color:#FECACA;background:#FEF2F2;opacity:.75;cursor:not-allowed}.rfai.no small{color:#B91C1C}.rfai.sel{border-color:#047857;box-shadow:0 0 0 2px #047857}
 .rcat{margin-bottom:10px}.rcat b{font-size:12px;opacity:.75;margin-inline-start:4px}
-.rcat4{display:grid!important;grid-template-columns:.7fr 1fr 1fr 1fr}.rcat4 button{font-size:12.5px!important;padding:6px 3px!important;white-space:normal!important;line-height:1.3;min-width:0}.rcat4 button b{font-size:11.5px}.addthree{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.addthree.two{grid-template-columns:1fr 1fr}.addthree .addbig{margin:0;flex-direction:column;gap:2px;font-size:14px;line-height:1.3;padding:10px 6px;min-height:84px;text-align:center}.addthree .addbig span{font-size:22px;line-height:1}.addthree .addbig small{font-size:11.5px;font-weight:600;opacity:.85;font-family:inherit}.addbig.sale{background:linear-gradient(135deg,#F59E0B,#B45309);color:#fff}.addtwo{gap:8px}.addtwo .addbig{margin:0;font-size:15px;padding:12px 10px;min-height:0}.addtwo .addbig span{font-size:20px}.addbig.bride{background:linear-gradient(135deg,#FDF2F8,#FCE7F3);border-color:#F9A8D4;color:#9D174D}
+.rcat4{display:grid!important;grid-template-columns:.7fr 1fr 1fr 1fr}.rcat4 button{font-size:12.5px!important;padding:6px 3px!important;white-space:normal!important;line-height:1.3;min-width:0}.rcat4 button b{font-size:11.5px}.rsbar{gap:6px;border:2px solid #F59E0B;background:rgba(245,158,11,.12)}.addthree{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.addthree.two{grid-template-columns:1fr 1fr}.addthree .addbig{margin:0;flex-direction:column;gap:2px;font-size:14px;line-height:1.3;padding:10px 6px;min-height:84px;text-align:center}.addthree .addbig span{font-size:22px;line-height:1}.addthree .addbig small{font-size:11.5px;font-weight:600;opacity:.85;font-family:inherit}.addbig.sale{background:linear-gradient(135deg,#F59E0B,#B45309);color:#fff}.addtwo{gap:8px}.addtwo .addbig{margin:0;font-size:15px;padding:12px 10px;min-height:0}.addtwo .addbig span{font-size:20px}.addbig.bride{background:linear-gradient(135deg,#FDF2F8,#FCE7F3);border-color:#F9A8D4;color:#9D174D}
 .rfdur{padding-top:0}.rfover{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#FFFBEB;border:1.5px solid #FCD34D;font-size:13px;font-weight:600;color:#92400E}.rfover[hidden]{display:none}
 .rdsq{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}.rdsq input{width:100%;font-size:16px}.rdin{flex-wrap:wrap}.rdin>.dq{flex-basis:100%;width:100%}
 .rcpt-prev img{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px}
@@ -2422,6 +2422,7 @@ home(){
 sell(){
   cpSync(cart()); const c=cart(), tt=cartTotals(c.lines.map(l=>lineOf(itemById(l.itemId),l.unit,l.count,l.p)),c.discount), fee=appFeeOf(tt.total,c), gt=r2(tt.total+fee+xt(c));
   return `
+  ${typeof rentMode==='function'&&rentMode()&&CASHV?`<div class="card rsbar"><b>🛍️ بيع ${S.rentKind==='suit'?'البدل':'الفساتين'}</b><span class="muted">اختار طريقة الدفع تحت واضغط «إتمام البيع»</span><div class="row" style="gap:6px"><button class="btn sm" data-act="dSaleGo">＋ ${S.rentKind==='suit'?'بدلة':'فستان'} ثاني</button><button class="btn sm" data-act="go" data-tab="sell">↩ رجوع للحجز</button></div></div>`:''}
   ${c.addTo?`<div class="rempill" style="background:#FFFBEB;color:#065F46;border-color:#34D399"><span>➕ إضافة أصناف على فاتورة رقم <span class="num">${c.addTo}</span></span><button class="btn sm" data-act="addCancel">إلغاء</button></div>`:''}
   ${isDesk()?scanOpts():(REM.role==='host'?`<div class="rempill" id="remPill">${remPill()}</div>`:'')}
   ${c.addTo?'':`<button class="btn block" data-act="findSale" style="min-height:42px">🔎 فاتورة سابقة: مرتجع أو إضافة أصناف</button>`}
@@ -3186,7 +3187,7 @@ function render(){ try{ imgHyd() }catch(e){} setTimeout(verUI,80); setTimeout(cd
   $('#view').dataset.v=tab==='more'?'more-'+sub:tab;
   if(tab==='sell'&&mOk()) mSet(false);
   const RM=typeof rentMode==='function'&&rentMode();
-  $('#view').innerHTML=RT((tab==='more'&&(sub==='rep'||sub==='acc')&&!mOk())?mGateView():RM&&tab==='sell'?rentSellPage():RM&&tab==='items'?rentItemsPage():V[tab]());
+  $('#view').innerHTML=RT((tab==='more'&&(sub==='rep'||sub==='acc')&&!mOk())?mGateView():RM&&tab==='sell'&&!CASHV?rentSellPage():RM&&tab==='items'?rentItemsPage():V[tab]());
   const navBuy=isOwner()&&featOn('buy');
   $('#nav').innerHTML=TABS.filter(([k])=>k==='sell'||k==='home'||k==='more'||k==='items'||(k==='staff'&&navBuy)||featOn(k)).map(([k,v])=>k==='sell'?'<span aria-hidden="true"></span>':(k==='staff'&&navBuy)?`<button data-act="openSub" data-s="buy" ${tab==='more'&&sub==='buy'?'aria-current="page"':''}><span class="ic">${I3('buy')}</span>مشتريات</button>`:`<button ${k==='rep'?'data-act="openSub" data-s="rep"':`data-act="go" data-tab="${k}"`} ${(k==='rep'?tab==='more'&&sub==='rep':k===tab&&!(k==='more'&&(sub==='rep'||(navBuy&&sub==='buy'))))?'aria-current="page"':''}><span class="ic">${I3('n-'+k)}</span>${v}</button>`).join('')
     +`<button class="fab" data-act="go" data-tab="sell" aria-label="${RM?'حجز':'بيع'}" ${tab==='sell'?'aria-current="page"':''}>${I3('n-sell','fab3')}<span>${RM?'حجز':'بيع'}</span></button>`;
@@ -3677,7 +3678,7 @@ function saleSheet(sale,title){
 const WORD={customers:{one:'زبون',note:'دفعة نقدية',bal:'الرصيد المستحق عليه'},suppliers:{one:'مورد',note:'دفعة للمورد',bal:'المستحق له علينا'}};
 
 const A={
-go(d){tab=d.tab; if(tab==='more') sub='menu'; try{history.replaceState(null,'','#'+tab)}catch(e){} render(); $('#view').scrollTop=0},
+go(d){CASHV=d.cash?1:0; tab=d.tab; if(tab==='more') sub='menu'; try{history.replaceState(null,'','#'+tab)}catch(e){} render(); $('#view').scrollTop=0},
 openSub(d){tab='more'; if(d.s==='log'&&sub!=='log') LOGD=null; sub=d.s; render(); $('#view').scrollTop=0},
 close(){closeSheet()},
 scan(d){openScan(d.target)},
@@ -6058,7 +6059,8 @@ function rSaleBody(){ const qn=arNorm(RSQ.trim()), all=(S.items||[]).filter(i=>i
    <div class="card"><div class="list">${L.map(i=>{ const im=imgOf(i); return `<div class="li rsl">${im?`<img src="${im}" alt="" style="width:52px;height:64px;border-radius:10px;object-fit:cover;flex:none">`:'<span class="rdi">👗</span>'}<span style="flex:1;min-width:0"><span class="t">${esc(i.name)}</span><br><span class="muted">سعر البيع <b class="num">${fx(i.price||0)}</b> ₪ · ${i.qty>0?`متوفر <span class="num">${qtyTxt(i)}</span>`:'<span style="color:var(--bad)">خلص</span>'}</span></span><span style="display:flex;flex-direction:column;gap:6px">${i.qty>0?`<button class="btn sm primary" data-act="rSaleSell" data-id="${i.id}">🛒 بيع</button>`:''}${canItems()?`<button class="btn sm" data-act="editItem" data-id="${i.id}">تعديل</button>`:''}</span></div>` }).join('')||`<div class="empty">${qn?'ما في إشي بهالاسم':'لسا ما ضفت إشي للبيع. اضغط «إضافة '+(S.rentKind==='suit'?'بدلة':'فستان')+' للبيع».'}</div>`}</div></div>` }
 function rSalePg(){ return pHead('🛍️','فساتين للبيع','فساتين جديدة للبيع مش للإيجار. إلها سعر وكمية، وبيعها بيدخل الصندوق والتقارير زي أي بيعة.')+`
    ${canItems()?`<button class="addbig" data-act="editItem" data-id="0" data-cat="rd_sale"><span>＋</span>إضافة فستان للبيع</button>`:''}`+rSaleBody() }
-Object.assign(A,{ rSaleSell(d){ const it=itemById(+d.id); if(!it) return; A.go({tab:'sell'}); addToCart(it.id) } });
+var CASHV=0; /* محل الفساتين: 1 = شاشة الكاشير العادية لبيع الفساتين اللي للبيع (بدل شاشة الحجز) */
+Object.assign(A,{ rSaleSell(d){ const it=itemById(+d.id); if(!it) return; closeSheet(); A.go({tab:'sell',cash:1}); addToCart(it.id) } });
 function rCanPg(){ const q=RCQ.trim(), m=r=>!q||String(r.cname).includes(q)||String(r.cphone||'').includes(q)||String(r.no)===q||String(r.dname).includes(q), L=(S.rentals||[]).filter(r=>r.st==='cancel'&&m(r)).sort((a,b)=>(b.cancelAt||0)-(a.cancelAt||0));
   return pHead('❌','الحجوزات الملغية','كل حجز انلغى، وشو صار بعربونه.')+`<div class="card pnav"><input id="rcQ" inputmode="search" placeholder="🔎 دوّر بالاسم أو الجوال أو رقم الحجز" autocomplete="off" value="${esc(RCQ)}"><button class="btn danger block" data-act="rCanPick">＋ إلغاء حجز</button></div>
    ${pSec('❌','ملغية',L,r=>{ const rf=-(r.pays||[]).filter(p=>p.k==='refund').reduce((a,p)=>a+p.amt,0); return pRow(r,{noAct:1,sub:`انلغى ${r.cancelAt?fdate(r.cancelAt):''}`,tag:r.keep>0?`🔒 عربون رصيد ${fx(r.keep)} ₪`:rf>0?`↩️ رجّعنا ${fx(rf)} ₪`:'بدون عربون',tagc:r.keep>0?'warn':'mute'}) },q?'ما لقينا':'ما في حجوزات ملغية')}` }
