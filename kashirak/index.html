@@ -109,6 +109,7 @@ header .sub{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-ov
 .btadd{border-style:dashed}.btsum{padding:8px 10px;border-radius:10px;background:#ECFDF5;color:#065F46}.btmore>summary{cursor:pointer;font-weight:700;color:var(--muted);padding:8px 4px}
 .stkt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stk{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:inherit;cursor:pointer}.stk b{font-size:12px;white-space:nowrap}.stk span{font-size:17px;font-weight:800}.stk.in span{color:#059669}.stk.low span{color:#D97706}.stk.out span{color:#DC2626}.stk[aria-pressed=true]{border-color:#059669;background:#10B981;color:#fff;box-shadow:0 4px 12px rgba(16,185,129,.35)}.stk[aria-pressed=true] span{color:#fff}
 .micpad{padding-left:42px!important}.micb{position:fixed;z-index:10050;border-radius:50%;border:0;background:linear-gradient(160deg,#34D399,#059669);color:#fff;font-size:15px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(5,150,105,.45);cursor:pointer;padding:0}.micb.on{background:#EF4444;animation:micp 1s ease-in-out infinite}@keyframes micp{50%{box-shadow:0 0 0 8px rgba(239,68,68,.25)}}
+.imph{padding:10px 12px;border-radius:12px;background:#ECFDF5;color:#065F46;font-size:14px}.imps{display:flex;flex-direction:column;gap:10px}.imps>div{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px 12px 10px 12px;padding-inline-start:44px;border:1.5px solid var(--line);border-radius:14px}.imps>div>span{position:absolute;inset-inline-start:10px;top:10px;width:26px;height:26px;border-radius:50%;background:#10B981;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}.imps small{color:var(--muted);font-size:12.5px}.impx{width:100%;border-collapse:collapse;font-size:12px;background:#fff;color:#0F172A;border-radius:8px;overflow:hidden}.impx th{background:#0B1B2B;color:#fff;padding:5px 4px;font-weight:600}.impx td{border-bottom:1px solid #E2E8F0;padding:5px 4px;text-align:center;white-space:nowrap}.impx td:first-child{white-space:normal;text-align:start;min-width:90px}.impx tr.bad td{background:#FEF2F2;color:#B91C1C}.imppv{display:flex;flex-direction:column;gap:6px;padding:10px;border:2px solid #10B981;border-radius:14px}
 .bzmore summary{cursor:pointer;font-weight:700;padding:8px 2px;color:var(--muted)}
 .scol{display:flex;flex-direction:column;gap:14px;min-width:0}@media (max-width:899px){.scol.hasl>.cartc{order:-1}}
 .wchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600}
@@ -4332,12 +4333,18 @@ async btPrint(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s); 
   try{await btSend(escposRaster(cv)); toast('تم إرسال الإيصال للطابعة')}catch(e){toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة')}},
 bkFile(){S.lastBackup=Date.now(); save();const name=`كاشيرك-${S.shop}-${new Date().toISOString().slice(0,10)}.json`, blob=new Blob([JSON.stringify(S)],{type:'application/json'});
   try{const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000); toast('تم تنزيل النسخة')}catch(e){A.bkOut()}},
-importItems(){openSheet(`${sheetHead('استيراد أصناف')}
-  <p class="muted" style="margin:0">ارفع ملف <b>Excel (.xlsx)</b> أو CSV. إذا أول سطر فيه عناوين (الاسم، الباركود، التكلفة، السعر، الكمية) بنرتّب الأعمدة لحالنا. أو الصق الأسطر هون بالترتيب: الاسم، الباركود، التكلفة، السعر، الكمية.</p>
-  <label class="btn" for="csvPick" style="color:var(--ink);font-size:15px;flex-direction:row;justify-content:center">📥 اختيار ملف Excel أو CSV</label><input id="csvPick" type="file" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  <p class="fh" style="margin:0">ملف PDF ما بنقدر نقراه صح (الأرقام والعربي بتتلخبط). افتحه بإكسل واحفظه xlsx، أو ابعته لمندوبنا وبنجهّزلك ياه.</p>
-  <textarea id="csvTxt" rows="6" placeholder="اندومي,5285000391647,1.5,2,100"></textarea>
-  <button class="btn primary block" data-act="doImport">استيراد</button>`)},
+importItems(){openSheet(`${sheetHead('📥 استيراد أصناف من إكسل')}
+  <div class="imph"><b>شو بيعمل؟</b> بيضيف كل أصنافك مرة وحدة من ملف إكسل (الاسم والسعر والكمية والباركود)، بدل ما تضيفها صنف صنف.</div>
+  <div class="imps"><div><span>1</span><b>جهّز الملف</b><small>كل صنف بسطر، والأعمدة زي هيك (الترتيب مش مهم إذا في عناوين):</small>
+    <table class="impx"><tr><th>الاسم</th><th>الباركود</th><th>التكلفة</th><th>السعر</th><th>الكمية</th></tr><tr><td>اندومي</td><td>6281…</td><td>1.5</td><td>2</td><td>100</td></tr><tr><td>سكر 1 كغ</td><td></td><td>3.8</td><td>5</td><td>50</td></tr></table>
+    <small>✅ لازم: <b>الاسم والسعر</b> · الباقي اختياري.</small><button type="button" class="btn sm" data-act="impTpl">📄 نزّل نموذج جاهز وعبّيه</button></div>
+   <div><span>2</span><b>اختار الملف</b><label class="btn primary" for="csvPick" style="font-size:15px;flex-direction:row;justify-content:center">📂 اختيار ملف Excel</label><input id="csvPick" type="file" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+   <div><span>3</span><b>راجع واضغط «استيراد»</b><small>بنعرضلك شو قرأنا من الملف قبل ما يتضاف إشي.</small></div></div>
+  <div id="impPv"></div>
+  <details class="btmore"><summary>✍️ أو الصق الأسطر بإيدك</summary><textarea id="csvTxt" rows="5" placeholder="اندومي,5285000391647,1.5,2,100"></textarea><small class="fh">كل صنف بسطر: الاسم، الباركود، التكلفة، السعر، الكمية</small></details>
+  <p class="fh" style="margin:0;white-space:normal">💡 الصنف اللي موجود عندك بنفس الباركود أو الاسم <b>بيتحدّث</b> وما بيتكرر. · ملفات <b>PDF</b> وإكسل القديم <b>.xls</b> ما بتنقرأ: افتحه بإكسل واحفظه «Excel Workbook (.xlsx)»، أو ابعته لمندوبنا.</p>
+  <button class="btn primary block big" data-act="doImport" id="impGo">استيراد</button>`); setTimeout(impPrev,0) },
+impTpl(){ const t='\uFEFF'+['الاسم,الباركود,التكلفة,السعر,الكمية','اندومي,6281036112330,1.5,2,100','سكر أبيض 1 كغ,,3.8,5,50'].join('\r\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'})); a.download='نموذج-أصناف-كاشيرك.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove() },500); toast('✓ نزل النموذج: افتحه بإكسل وعبّيه واحفظه') },
 doImport(){const rows=parseCSV($('#csvTxt').value); let add=0,upd=0,bad=0;
   if(rows.length&&!S.items.length&&!needActive()) return;
   rows.forEach(r=>{const [name,bar='',cost='',price='',qty='']=r.map(x=>String(x).trim()); const pr=parseFloat(price);
@@ -5707,6 +5714,14 @@ if(SRC){ document.body.appendChild(MICB);
   document.addEventListener('focusin',e=>micShow(e.target));
   document.addEventListener('focusout',()=>setTimeout(()=>{ if(!MICR&&document.activeElement!==MICT){ MICB.hidden=true; if(MICT) MICT.classList.remove('micpad') } },150));
   window.addEventListener('scroll',micPos,true); window.addEventListener('resize',micPos) }
+/* معاينة الاستيراد: شو قرأنا من الملف قبل الإضافة */
+function impPrev(){ const b=$('#impPv'), g=$('#impGo'), tx=($('#csvTxt')||{}).value||''; if(!b) return; const R=parseCSV(tx).map(r=>r.map(x=>String(x).trim())).filter(r=>r[0]&&!/^(الاسم|اسم|name)$/i.test(r[0]));
+  const ok=R.filter(r=>parseFloat(r[3])>0), bad=R.length-ok.length, ex=ok.filter(r=>(r[1]&&S.items.some(i=>i.barcode===r[1]))||S.items.some(i=>i.name===r[0])).length;
+  if(g){ g.textContent=ok.length?`✓ استيراد ${ok.length} صنف`:'استيراد'; g.disabled=!ok.length }
+  b.innerHTML=R.length?`<div class="imppv"><div class="row"><b>📋 قرأنا ${ok.length} صنف</b>${ex?`<span class="pill">${ex} بيتحدّث</span>`:''}${bad?`<span class="pill bad">${bad} بدون سعر</span>`:''}</div>
+    <div style="overflow-x:auto"><table class="impx"><tr><th>الاسم</th><th>الباركود</th><th>التكلفة</th><th>السعر</th><th>الكمية</th></tr>${R.slice(0,8).map(r=>`<tr${parseFloat(r[3])>0?'':' class="bad"'}><td>${esc(r[0])}</td><td>${esc(r[1]||'—')}</td><td>${esc(r[2]||'—')}</td><td>${esc(r[3]||'❗')}</td><td>${esc(r[4]||'0')}</td></tr>`).join('')}</table></div>
+    ${R.length>8?`<small class="muted">و${R.length-8} صنف كمان…</small>`:''}${bad?'<small style="color:#B91C1C">الأصناف اللي بدون سعر ما بتنضاف. صلّح السعر بالملف ورجّع اختاره.</small>':''}</div>`:'' }
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='csvTxt') impPrev() });
 function eanChk(d12){ let s=0; for(let i=0;i<12;i++) s+=(+d12[i])*(i%2?3:1); return String((10-s%10)%10) }
 /* شعار السند: نفس شعار الفاتورة، بنصغّره قبل ما نحفظه */
 document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.id!=='reLogo'||!t.files[0]) return; try{ const u=URL.createObjectURL(t.files[0]), im=new Image(); im.src=u; await im.decode(); const k=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight)), cv=document.createElement('canvas'); cv.width=Math.round(im.naturalWidth*k); cv.height=Math.round(im.naturalHeight*k); const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.drawImage(im,0,0,cv.width,cv.height); RELOGO=cv.toDataURL('image/jpeg',.85); URL.revokeObjectURL(u);
@@ -5831,9 +5846,9 @@ document.addEventListener('change',e=>{
   if(t.id==='pPhoto'&&t.files&&t.files[0]){const im=new Image(), u=URL.createObjectURL(t.files[0]); im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); PHOTO.data=c.toDataURL('image/jpeg',.72); PHOTO.id=''; URL.revokeObjectURL(u); render(); toast('تم حفظ صورة الفاتورة')}; im.src=u; t.value=''; return}
   if(t.id==='stSound'){S.sound=t.checked; save(); if(t.checked) beep(true)}
-  if(t.id==='csvPick'&&t.files&&t.files[0]&&/\.xlsx$/i.test(t.files[0].name)){ const f=t.files[0]; t.value=''; readXlsx(f).then(R=>{ const tx=xlsxToCsv(R); if(!tx){ toast('ما لقينا أصناف بالملف'); return } $('#csvTxt').value=tx; toast(`✓ انقرأ الملف: ${tx.split('\n').length} صنف، راجعهم واضغط استيراد`) }).catch(()=>toast('ما قدرنا نقرأ ملف الإكسل. احفظه من جديد بصيغة xlsx أو CSV')); return }
+  if(t.id==='csvPick'&&t.files&&t.files[0]&&/\.xlsx$/i.test(t.files[0].name)){ const f=t.files[0]; t.value=''; readXlsx(f).then(R=>{ const tx=xlsxToCsv(R); if(!tx){ toast('ما لقينا أصناف بالملف'); return } $('#csvTxt').value=tx; impPrev(); toast(`✓ انقرأ الملف: ${tx.split('\n').length} صنف، راجعهم واضغط استيراد`) }).catch(()=>toast('ما قدرنا نقرأ ملف الإكسل. احفظه من جديد بصيغة xlsx أو CSV')); return }
   if((t.id==='bkPick'||t.id==='csvPick')&&t.files&&t.files[0]){const f=t.files[0], rd=new FileReader();
-    rd.onload=()=>{ if(t.id==='csvPick'){$('#csvTxt').value=String(rd.result).replace(/^\uFEFF/,''); toast('تمت قراءة الملف، اضغط استيراد')}
+    rd.onload=()=>{ if(t.id==='csvPick'){$('#csvTxt').value=String(rd.result).replace(/^\uFEFF/,''); impPrev(); toast('✓ انقرأ الملف، راجع الأصناف واضغط استيراد')}
       else {try{const o=JSON.parse(rd.result); if(!o||!Array.isArray(o.items)||!Array.isArray(o.sales)) throw 0; S=o; save(); render(); toast('تم استرجاع النسخة')}catch(e){toast('الملف ليس نسخة احتياطية صالحة')}}};
     rd.readAsText(f); t.value=''; return}
   if(t.id==='scanFile'&&t.files&&t.files[0]){
