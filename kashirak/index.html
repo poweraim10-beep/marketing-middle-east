@@ -1349,6 +1349,7 @@ function opSale(op){
   const app=pays.app>0;
   const sale={...(op.rcv&&op.rcv.v>0?{rcv:op.rcv}:{}),id:S.nextInv++,ts:op.ts,lines:op.lines,discount:op.disc,promo:op.promo||0,wholesale:!!op.wholesale,fee:op.fee,total:op.total,cost:op.cost,pays,appMethod:app?op.appMethod:'',ref:app?op.ref||'':'',confirmed:!app,payer:app?op.payer||'':'',proof:app&&op.proof?op.proof:'',proofHash:app&&op.proof?op.proofHash:'',custId:debtor?debtor.id:null,who:op.who||''};
   if(op.extra>0){sale.extra=op.extra; sale.extraNote=op.extraNote||''}
+  if(op.note) sale.note=String(op.note).slice(0,200); if(op.dsale){ sale.dsale=1; if(!sale.custId&&op.dName){ sale.cname=String(op.dName).slice(0,60); sale.cphone=String(op.dPhone||'').slice(0,20) } }
   if(op.s2){sale.s2=1; sale.op=op.id}
   if(op.late){sale.late=Date.now(); opAudit(op,`بيع بتاريخ قديم ${fday(op.ts)} بقيمة ${fx(op.total)} ₪`)}
   const orig=op.addTo?S.sales.find(x=>x.id===op.addTo):null;
@@ -1530,7 +1531,7 @@ async function recoverOps(){ try{
   newS.forEach(x=>(x.lines||[]).forEach(l=>{ sold[l.itemId]=r3((sold[l.itemId]||0)+(+l.baseQty||0)) }));
   const cOf=id=>(cur.customers||[]).find(c=>c.id===id);
   newS.forEach(x=>{ const cu=x.custId?cOf(x.custId):(x.ptsCust?cOf(x.ptsCust):null);
-    ops.push(mk({k:'sale',ts:x.ts,...(x.late?{late:1}:{}),who:x.who||who,lines:JSON.parse(J(x.lines||[])),disc:x.discount||0,promo:x.promo||0,wholesale:!!x.wholesale,fee:x.fee||0,total:x.total,cost:x.cost,pays:JSON.parse(J(x.pays||{})),appMethod:x.appMethod||'',ref:x.ref||'',payer:x.payer||'',proof:x.proof||'',proofHash:x.proofHash||'',extra:x.extra||0,extraNote:x.extraNote||'',dName:cu?cu.name:'',dPhone:cu?cu.phone||'':'',addTo:x.addTo||null,...(x.rcv?{rcv:x.rcv}:{})})) });
+    ops.push(mk({k:'sale',ts:x.ts,...(x.late?{late:1}:{}),who:x.who||who,lines:JSON.parse(J(x.lines||[])),disc:x.discount||0,promo:x.promo||0,wholesale:!!x.wholesale,fee:x.fee||0,total:x.total,cost:x.cost,pays:JSON.parse(J(x.pays||{})),appMethod:x.appMethod||'',ref:x.ref||'',payer:x.payer||'',proof:x.proof||'',proofHash:x.proofHash||'',extra:x.extra||0,extraNote:x.extraNote||'',dName:cu?cu.name:'',dPhone:cu?cu.phone||'':'',addTo:x.addTo||null,...(x.rcv?{rcv:x.rcv}:{}),...(x.note?{note:x.note}:{}),...(x.dsale?{dsale:1}:{})})) });
   (base.sales||[]).forEach(x=>{ const c=(cur.sales||[]).find(y=>y.id===x.id); if(!c||J(c)!==J(x)) other.push('فواتير') });
   /* أصناف: الجديدة والمعدّلة (الكمية بس اللي تغيّرت بإيدك، مش اللي انباعت) */
   const bI=by(base.items), t0=newS.length?newS[0].ts-1:Date.now(), strip=o=>{ const c=Object.assign({},o); delete c.qty; return J(c) };
@@ -3661,6 +3662,7 @@ function saleSheet(sale,title){
       ${isOwner()&&mOk()?`<div class="row muted"><span>ربح الفاتورة</span>${money(sale.total-sale.cost)}</div>`:''}</div>
     ${sale.custId?(()=>{const cu=S.customers.find(x=>x.id===sale.custId)||{ledger:[],name:''}, bal=balance(cu), m=`مرحبًا ${cu.name}، انسجل عليك ${fx(payOf(sale).debt)} ₪ من ${S.shop} (فاتورة ${sale.id}). رصيدك الحالي ${fx(bal)} ₪. شكرًا لثقتك.`;
       return `<div class="grid2"><a class="btn accent" href="https://wa.me/${waNum(cu.phone)}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">إرسال رصيده واتساب</a><button class="btn sms" data-act="smsGo" data-p="${esc(cu.phone||'')}" data-t="${esc(m)}">✉️ رصيده SMS</button></div><button class="btn block" data-act="party" data-kind="customers" data-id="${sale.custId}">فتح حسابه</button>`})():''}
+    ${sale.dsale?`<button class="btn primary block" data-act="dSaleRcpt" data-id="${sale.id}">🧾 سند القبض (زي سندات المحل)</button>`:''}${sale.note?`<p class="muted" style="margin:0">📝 ${esc(sale.note)}</p>`:''}
     ${(()=>{const img=receiptImage(sale);return img?`<div class="label" style="padding:6px"><img src="${img}" alt="إيصال الفاتورة ${sale.id}" style="max-width:100%;width:240px"></div><p class="muted" style="margin:0">الإيصال بعرض 58 مم ومرسوم كصورة، فبينطبع العربي صح على الطابعة الحرارية.</p>`:''})()}
     <label for="invTxt">نص الفاتورة لإرسالها للزبون<textarea id="invTxt" rows="6" readonly>${esc(invoiceText(sale))}</textarea></label>
     <button class="btn primary block" data-act="invPdf" data-id="${sale.id}">إرسال الفاتورة PDF على واتساب</button>
@@ -4533,6 +4535,7 @@ async prOpen(d){ const c=prCfg(); PRJ={k:d.k,id:+d.id,ts:d.ts,src:'',name:'',htm
     <div class="prpv" id="prPv"><div class="empty">⏳ بنجهّز المعاينة…</div></div>
     <button class="btn primary block big" data-act="prGo">🖨️ اطبع</button>
     <p class="fh" style="display:block;white-space:normal;margin:0">${IOS?'على الآيفون بتنفتح المشاركة: اختار «طباعة» وبتطلع طابعة الواي فاي.':'بتنفتح نافذة الطباعة: اختار طابعتك (واي فاي أو موصولة).'}</p>`);
+  if(d.k==='ds'){ const sl=S.sales.find(x=>x.id===+d.id); if(!sl) return; PRJ.name=fileSafe(`فاتورة ${sl.id}`); PRJ.src=DSIMG[sl.id]||''; if(!PRJ.src){ try{ PRJ.src=(await rRcptCanvas(dsFake(sl),sl.ts)).toDataURL('image/jpeg',.92) }catch(e){} } if(!PRJ.src){ PRJ.k='s'; PRJ.html=invHTML(sl,invCfg()) } }
   if(d.k==='r'){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; PRJ.name=fileSafe(`سند ${rRcptNo(r,d.ts)} - ${r.cname}`); PRJ.src=RPIMG[r.id+'_'+d.ts]||''; if(!PRJ.src){ try{ PRJ.src=(await rRcptCanvas(r,d.ts)).toDataURL('image/jpeg',.92) }catch(e){} } if(!PRJ.src) PRJ.html=rRcptHTML(r,d.ts) }
   prPrev() },
 prSet(d){ const c=prCfg(); c[d.f]=d.v; S.prCfg=c; save(); document.querySelectorAll(`[data-act=prSet][data-f=${d.f}]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v)); prPrev() },
@@ -4861,7 +4864,7 @@ function trfRow(x){ const im=x.proof?PROOF[x.proof]:''; if(x.proof&&PROOF[x.proo
   const wn=(S.walNo||{})[x.acct];
   return `<div class="li trfr">${x.proof?`<button class="pthumb sm" data-act="trfImg" data-p="${esc(x.proof)}" aria-label="صورة الإشعار">${im?`<img src="${im}" alt="">`:'📄'}</button>`:'<span class="pthumb sm none" title="بلا إشعار">—</span>'}<span style="flex:1;min-width:0"><span class="t">${esc(x.acct)}${wn?` <span class="muted num">${esc(wn)}</span>`:''} · <b class="num">${fx(x.amt)} ₪</b></span><br><span class="muted">${x.payer?`من ${esc(x.payer)} · `:''}${x.lbl} · ${fdate(x.ts)}${x.ref?` · رقم ${esc(x.ref)}`:''}</span></span>${x.ok?'<span class="pill ok">✓ تم</span>':isOwner()?`<button class="btn sm primary" data-act="trfOk" data-k="${x.k}" data-id="${x.id}" data-ts="${x.ts}">✓ تم</button>`:'<span class="pill warn">بانتظار المالك</span>'}</div>` }
 /* قسم الفواتير (سندات القبض): كل السندات بمكان واحد، وتعديل شكل الفاتورة من فوق */
-function rentInvView(){ const L=[]; (S.rentals||[]).forEach(r=>{ const G={}; (r.pays||[]).forEach(p=>{ (G[p.ts]=G[p.ts]||[]).push(p) }); Object.entries(G).forEach(([ts,g])=>L.push({r,ts:+ts,t:r2(g.reduce((a,p)=>a+p.amt,0)),k:g.map(p=>RPK[p.k]||p.k).join(' + '),m:rPM(g[0])})) }); L.sort((a,b)=>b.ts-a.ts);
+function rentInvView(){ const L=[]; (S.rentals||[]).forEach(r=>{ const G={}; (r.pays||[]).forEach(p=>{ (G[p.ts]=G[p.ts]||[]).push(p) }); Object.entries(G).forEach(([ts,g])=>L.push({r,ts:+ts,t:r2(g.reduce((a,p)=>a+p.amt,0)),k:g.map(p=>p.lbl||RPK[p.k]||p.k).join(' + '),m:rPM(g[0])})) }); L.sort((a,b)=>b.ts-a.ts);
   const c=rCfg();
   return `<div class="card rinvh"><div class="row"><span><b>🧾 شكل الفاتورة</b><br><span class="muted">${c.style==='paper'?'ورقي (زي الدفتر)':'عصري'} · ${esc(c.name||S.shop||'')}</span></span><button class="btn primary" data-act="rcptEdit">✏️ تعديل الفاتورة</button></div>
     <p class="fh" style="display:block;white-space:normal;margin:0">من «تعديل الفاتورة»: الشكل، اسم المحل بالعربي والإنجليزي، الجوال والواتساب والفيسبوك والإنستغرام، العنوان، العبارة الختامية، الشروط، وشو يطلع وشو يختفي، مع معاينة قبل الحفظ.</p></div>
@@ -5001,15 +5004,15 @@ function rentDateView(){ if(RDM==='month') return `<div class="card rdq"><div cl
 /* ===== وصل الدفع للزبونة: كل دفعة (أو كل عملية بنفس اللحظة) إلها وصل بيتبعت واتساب أو SMS أو بينطبع ===== */
 const rPM=p=>p.k==='cred'?'من حجز ملغي':p.m==='app'?(p.am||'تحويل'):p.m==='none'?'من التأمين':'نقدي';
 const rPayGroup=(r,ts)=>(r.pays||[]).filter(p=>p.ts===+ts);
-function rRcptNo(r,ts){ const T=[...new Set((r.pays||[]).map(p=>p.ts))].sort((a,b)=>a-b); return `${r.no}-${T.indexOf(+ts)+1}` }
+function rRcptNo(r,ts){ if(r._sale) return String(r.no); const T=[...new Set((r.pays||[]).map(p=>p.ts))].sort((a,b)=>a-b); return `${r.no}-${T.indexOf(+ts)+1}` }
 function rRcptTxt(r,ts){ return RT(rRcptTxt0(r,ts)) }
 function rRcptTxt0(r,ts){ const g=rPayGroup(r,ts), c=invCfg(), d=new Date(+ts);
-  return `🧾 سند قبض · ${c.name||S.shop}${c.phone?`\n📞 ${c.phone}`:''}${c.addr?`\n📍 ${c.addr}`:''}\n────────────\nرقم السند: ${rRcptNo(r,ts)}\nالتاريخ: ${d.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})} · ${d.toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'})}\nاستلمنا من السيدة: ${r.cname}${r.cphone?' · '+r.cphone:''}\nالفستان: ${r.dname}\nرقم الحجز: ${r.no}\nالمناسبة: ${rDay(r.event)}\nالاستلام: ${rDay(r.pick)} · الإرجاع: ${rDay(r.ret)}\n────────────\n${g.map(p=>`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':RPK[p.k]||p.k}: ${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪ (${rPM(p)})`).join('\n')}\n────────────\nالإيجار: ${fx(r.price)} ₪\nالمدفوع لهلأ: ${fx(rPaid(r))} ₪\nالباقي: ${fx(rLeft(r))} ₪${r.ins?`\nالتأمين: ${fx(r.ins)} ₪${rInsHeld(r)?` (محفوظ ${fx(rInsHeld(r))} ₪)`:''}`:''}\n\n${rRcptNote(r)}\n\nشكرًا لاختيارك ${c.name||S.shop} 🌸` }
+  return `🧾 سند قبض · ${c.name||S.shop}${c.phone?`\n📞 ${c.phone}`:''}${c.addr?`\n📍 ${c.addr}`:''}\n────────────\nرقم السند: ${rRcptNo(r,ts)}\nالتاريخ: ${d.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})} · ${d.toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'})}\nاستلمنا من السيدة: ${r.cname}${r.cphone?' · '+r.cphone:''}\nالفستان: ${r.dname}\nرقم الحجز: ${r.no}\nالمناسبة: ${rDay(r.event)}\nالاستلام: ${rDay(r.pick)} · الإرجاع: ${rDay(r.ret)}\n────────────\n${g.map(p=>`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':p.lbl||RPK[p.k]||p.k}: ${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪ (${rPM(p)})`).join('\n')}\n────────────\nالإيجار: ${fx(r.price)} ₪\nالمدفوع لهلأ: ${fx(rPaid(r))} ₪\nالباقي: ${fx(rLeft(r))} ₪${r.ins?`\nالتأمين: ${fx(r.ins)} ₪${rInsHeld(r)?` (محفوظ ${fx(rInsHeld(r))} ₪)`:''}`:''}\n\n${rRcptNote(r)}\n\nشكرًا لاختيارك ${c.name||S.shop} 🌸` }
 function rRcptNote(r){ return r.st==='booked'?`✅ الفستان محجوز باسمك ليوم المناسبة ${rDay(r.event)}، وهالسند بيثبت حقك بالحجز.\n📌 وقت الاستلام (${rDay(r.pick)}): الباقي ${fx(rLeft(r))} ₪ + ${rDoc(r)} رهن.`:rIdIn(r)?`🪪 ${rDoc(r)} محفوظة عنا، وبترجعلك وقت إرجاع الفستان يوم ${rDay(r.ret)}.`:r.st==='back'?`✓ الفستان رجع${r.idBack?` و${rDoc(r)} رجعت لصاحبتها`:''}. شكرًا إلك.`:'' }
 function rRcptHTML(r,ts){ const g=rPayGroup(r,ts), c=invCfg(), d=new Date(+ts), e=esc, row=(a,b,cl='')=>`<div class="rr ${cl}"><span>${a}</span><b>${b}</b></div>`;
   return `<div class="rcpt"><div class="rh">${c.logo?`<img src="${c.logo}" alt="">`:''}<b class="rs">${e(c.name||S.shop)}</b>${c.phone?`<span dir="ltr">${e(c.phone)}</span>`:''}${c.addr?`<span>${e(c.addr)}</span>`:''}<span class="rt">سند قبض · حجز فستان</span></div>
   ${row('رقم السند',rRcptNo(r,ts))}${row('التاريخ',fdate(+ts))}${row('استلمنا من السيدة',e(r.cname))}${r.cphone?row('الجوال',`<span dir="ltr">${e(r.cphone)}</span>`):''}${row('الفستان',e(r.dname))}${row('رقم الحجز',r.no)}${row('المناسبة',rDay(r.event))}${row('الاستلام',rDay(r.pick))}${row('الإرجاع',rDay(r.ret))}
-  <div class="rsep"></div>${g.map(p=>row(`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':RPK[p.k]||p.k} · ${e(rPM(p))}`,`${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪`,'big')).join('')}
+  <div class="rsep"></div>${g.map(p=>row(`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':p.lbl||RPK[p.k]||p.k} · ${e(rPM(p))}`,`${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪`,'big')).join('')}
   <div class="rsep"></div>${row('الإيجار',fx(r.price)+' ₪')}${row('المدفوع لهلأ',fx(rPaid(r))+' ₪')}${row('الباقي',fx(rLeft(r))+' ₪',rLeft(r)>0?'due':'')}${r.ins?row('التأمين',fx(r.ins)+' ₪'):''}
   ${rRcptNote(r)?`<div class="rnote2">${e(rRcptNote(r)).replace(/\n/g,'<br>')}</div>`:''}<div class="rf">شكرًا لاختيارك ${e(c.name||S.shop)} 🌸</div></div>` }
 
@@ -5018,7 +5021,7 @@ const ldImg=src=>new Promise(res=>{ if(!src) return res(null); const i=new Image
 /* وصل ورقي زي وصولات محلات الفساتين: شعار واسم وسطر، شروط الاستئجار، خانات بخط منقّط، وتحت التواصل وجملة الختام */
 async function rRcptPaper(r,ts){ try{ await document.fonts.load('700 30px Alexandria'); await document.fonts.load('400 30px Alexandria') }catch(e){}
   const c=invCfg(), rc=rCfg(), hd=new Set(rc.hide||[]), g=rPayGroup(r,ts), d=new Date(+ts), W=1080, P=44, F='Alexandria, Tahoma, sans-serif', logo=await ldImg(c.logo), name=c.name||S.shop, AC='#9D174D', INK='#1F2937';
-  const total=r2(g.reduce((a,p)=>a+p.amt,0)), DL=rDlist(r), md=dressById(r.dressId)||{};
+  const total=r2(g.reduce((a,p)=>a+p.amt,0)), DL=rDlist(r), md=r._md||dressById(r.dressId)||{};
   const cv=document.createElement('canvas'); cv.width=W; cv.height=2600+DL.length*60; const x=cv.getContext('2d',{willReadFrequently:true}); x.direction='rtl'; x.textBaseline='middle';
   const T=(t,X,Y,sz,w=400,col=INK,al='right')=>{ x.font=`${w} ${sz}px ${F}`; x.fillStyle=col; x.textAlign=al; x.fillText(RT(String(t)),X,Y) };
   const wrap=(t,maxW,sz,w=400)=>{ x.font=`${w} ${sz}px ${F}`; const out=[]; String(t).split('\n').forEach(par=>{ let ln=''; par.split(' ').forEach(wd=>{ const tt=ln?ln+' '+wd:wd; if(x.measureText(tt).width>maxW&&ln){ out.push(ln); ln=wd } else ln=tt }); if(ln) out.push(ln) }); return out };
@@ -5032,20 +5035,20 @@ async function rRcptPaper(r,ts){ try{ await document.fonts.load('700 30px Alexan
   line(P,y,W-P); y+=26;
   /* الشروط */
   const TL=String(rc.terms||'').split('\n').map(l=>l.trim()).filter(Boolean);
-  if(TL.length){ T(RT('شروط الاستئجار'),W-P,y,26,800,AC); y+=36; TL.forEach(l=>wrap(l,W-2*P-30,21,500).forEach((w,i)=>{ T((i?'   ':'• ')+w,W-P,y,21,500,INK); y+=32 })); y+=10; line(P,y,W-P); y+=30 }
+  if(TL.length&&!r._sale){ T(RT('شروط الاستئجار'),W-P,y,26,800,AC); y+=36; TL.forEach(l=>wrap(l,W-2*P-30,21,500).forEach((w,i)=>{ T((i?'   ':'• ')+w,W-P,y,21,500,INK); y+=32 })); y+=10; line(P,y,W-P); y+=30 }
   /* رقم الوصل والتاريخ والمبلغ المقبوض */
   T('رقم الوصل: '+rRcptNo(r,ts),W-P,y,24,700); T(d.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'numeric',year:'numeric'})+' · '+d.toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}),P,y,24,500,'#4B5563','left'); y+=44;
   x.strokeStyle=AC; x.lineWidth=2; x.beginPath(); if(x.roundRect) x.roundRect(P,y-6,W-2*P,58+g.length*34,12); else x.rect(P,y-6,W-2*P,58+g.length*34); x.stroke();
-  T(`${total<0?'رجّعنا':'استلمنا'} مبلغ وقدره: ${total<0?'−':''}${fx(Math.abs(total))} ₪`,W-P-18,y+22,28,800,AC); y+=52; g.forEach(p=>{ T(`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':RPK[p.k]||p.k}: ${fx(Math.abs(p.amt))} ₪ · ${rPM(p)}`,W-P-18,y,21,500,'#4B5563'); y+=34 }); y+=26;
+  T(`${total<0?'رجّعنا':'استلمنا'} مبلغ وقدره: ${total<0?'−':''}${fx(Math.abs(total))} ₪`,W-P-18,y+22,28,800,AC); y+=52; g.forEach(p=>{ T(`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':p.lbl||RPK[p.k]||p.k}: ${fx(Math.abs(p.amt))} ₪ · ${rPM(p)}`,W-P-18,y,21,500,'#4B5563'); y+=34 }); y+=26;
   /* الخانات */
   const F2=(a,b,ka,kb)=>{ const half=(W-2*P)/2, items=[[a,ka],[b,kb]].filter(([v,k])=>v&&!hd.has(k)); if(!items.length) return; items.forEach(([[l,v]],i)=>{ const xr=W-P-i*half, lw=(x.font=`600 24px ${F}`,x.measureText(RT(l+':')).width); T(l+':',xr,y,24,600,'#4B5563'); T(v,xr-lw-12,y,25,800,INK); line(xr-half+30,y+20,xr-lw-6,true) }); y+=54 };
   const F1=(l,v,k)=>{ if(!v||hd.has(k)) return; const lw=(x.font=`600 24px ${F}`,x.measureText(RT(l+':')).width); T(l+':',W-P,y,24,600,'#4B5563'); T(v,W-P-lw-12,y,25,800,INK); line(P,y+20,W-P-lw-6,true); y+=54 };
   F1(rc.clab||(S.rentKind==='suit'?'اسم الزبون':'اسم الأميرة'),r.cname,'name');
   if(DL.length>1){ DL.forEach((o,i)=>F1(`الصنف ${i+1}`,o.name+(o.who?' · '+o.who:'')+' · '+fx(o.price)+' ₪'+(o.alt?' · ✂️ '+o.alt:''),'dress')) }
-  else { F1('اسم الصنف',r.dname,'dress'); F2(['اللون',md.color||''],['الكود',md.code||''],'color','code'); F2(['المقاس',md.size||''],['إضافات',r.alt||''],'size','alt') }
-  F2(['تاريخ الاستلام',rDay(r.pick)],['تاريخ الإرجاع',rDay(r.ret)],'pick','ret'); F2(['المناسبة',rDay(r.event)],['رقم الحجز',String(r.no)],'event','no');
-  F2(['جوال',r.cphone?'\u2066'+r.cphone+'\u2069':''],['الرهن',r.insDoc||''],'phone','doc');
-  F1('المبلغ المتفق عليه',fx(r.price)+' ₪','x'); F2(['المبلغ المدفوع',fx(rPaid(r))+' ₪'],['المبلغ المتبقي',fx(rLeft(r))+' ₪'],'x','x'); if(r.ins) F1('التأمين النقدي',fx(r.ins)+' ₪','x');
+  else { F1('اسم الصنف',r.dname,'dress'); F2(['اللون',md.color||''],['الكود',md.code||''],'color','code'); if(r._sale) F1('المقاس',md.size||'','size'); else F2(['المقاس',md.size||''],['إضافات',r.alt||''],'size','alt') }
+  if(!r._sale){ F2(['تاريخ الاستلام',rDay(r.pick)],['تاريخ الإرجاع',rDay(r.ret)],'pick','ret'); F2(['المناسبة',rDay(r.event)],['رقم الحجز',String(r.no)],'event','no') } else F1('رقم الفاتورة',String(r.no),'x');
+  if(r._sale) F1('جوال',r.cphone?'\u2066'+r.cphone+'\u2069':'','phone'); else F2(['جوال',r.cphone?'\u2066'+r.cphone+'\u2069':''],['الرهن',r.insDoc||''],'phone','doc');
+  F1(r._sale?'سعر البيع':'المبلغ المتفق عليه',fx(r.price)+' ₪','x'); if(r._sale&&r._note) F1('ملاحظات',r._note,'x'); F2(['المبلغ المدفوع',fx(rPaid(r))+' ₪'],['المبلغ المتبقي',fx(rLeft(r))+' ₪'],'x','x'); if(r.ins) F1('التأمين النقدي',fx(r.ins)+' ₪','x');
   String(rc.extra||'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const i=l.indexOf(':'); if(i>0&&i<30) F1(l.slice(0,i).trim(),l.slice(i+1).trim(),'x'); else { T(l,W-P,y,23,600); y+=44 } });
   /* التوقيع */
   y+=30; line(P,y,P+300); T('توقيع وختم المحل',P+150,y+28,21,400,'#6B7280','center'); line(W-P-300,y,W-P); T('توقيع الزبونة',W-P-150,y+28,21,400,'#6B7280','center'); y+=80;
@@ -5067,7 +5070,7 @@ async function rRcptPaper(r,ts){ try{ await document.fonts.load('700 30px Alexan
   const out=document.createElement('canvas'); out.width=W; out.height=y; const ox=out.getContext('2d',{willReadFrequently:true}); ox.fillStyle='#fff'; ox.fillRect(0,0,W,y); ox.drawImage(cv,0,0); return out }
 async function rRcptCanvas(r,ts){ if(rCfg().style==='paper') return rRcptPaper(r,ts); try{ await document.fonts.load('700 30px Alexandria'); await document.fonts.load('400 30px Alexandria') }catch(e){}
   const c=invCfg(), g=rPayGroup(r,ts), d=new Date(+ts), W=1080, P=56, F='Alexandria, Tahoma, sans-serif', logo=await ldImg(c.logo), name=c.name||S.shop;
-  const total=r2(g.reduce((a,p)=>a+p.amt,0)), note=rRcptNote(r);
+  const total=r2(g.reduce((a,p)=>a+p.amt,0)), note=r._sale?(r._note?'📝 '+r._note:''):rRcptNote(r);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=3400+((r.ex||[]).length*100); const x=cv.getContext('2d',{willReadFrequently:true}); x.direction='rtl'; x.textBaseline='middle';
   const T=(t,X,Y,sz,w=400,col='#0F172A',al='right')=>{ x.font=`${w} ${sz}px ${F}`; x.fillStyle=col; x.textAlign=al; x.fillText(RT(String(t)),X,Y) };
   const wrap=(t,maxW,sz,w=400)=>{ x.font=`${w} ${sz}px ${F}`; const out=[]; String(t).split('\n').forEach(par=>{ let ln=''; par.split(' ').forEach(wd=>{ const tt=ln?ln+' '+wd:wd; if(x.measureText(tt).width>maxW&&ln){ out.push(ln); ln=wd } else ln=tt }); out.push(ln) }); return out };
@@ -5077,21 +5080,21 @@ async function rRcptCanvas(r,ts){ if(rCfg().style==='paper') return rRcptPaper(r
   const hg=x.createLinearGradient(0,0,W,0); hg.addColorStop(0,'#0B1B3A'); hg.addColorStop(1,'#064E3B'); x.fillStyle=hg; x.fillRect(0,0,W,250);
   if(logo){ const k=Math.min(150/logo.width,150/logo.height); rr(P-8,42,166,166,24,'#fff'); x.drawImage(logo,P+75-logo.width*k/2,125-logo.height*k/2,logo.width*k,logo.height*k) }
   T(name,W-P,85,52,800,'#fff'); let hy=145; [c.phone?'📞 \u2066'+c.phone+'\u2069':'',c.addr?'📍 '+c.addr:''].filter(Boolean).forEach(t=>{ T(t,W-P,hy,28,400,'#CBD5E1'); hy+=42 });
-  let y=300; T('سند قبض',W/2,y,62,800,'#0B1B3A','center'); y+=58; T('حجز فستان',W/2,y,30,600,'#047857','center'); y+=50;
+  let y=300; T('سند قبض',W/2,y,62,800,'#0B1B3A','center'); y+=58; T(r._sale?(S.rentKind==='suit'?'بيع بدلة':'بيع فستان'):'حجز فستان',W/2,y,30,600,'#047857','center'); y+=50;
   rr(P,y,W-2*P,70,16,'#F1F5F9'); T('رقم السند: '+rRcptNo(r,ts),W-P-24,y+35,28,700,'#0F172A'); T(d.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}),P+24,y+35,26,400,'#475569','left'); y+=110;
   /* المبلغ */
   T('استلمنا من السيدة:',W-P,y,30,400,'#475569'); x.font=`400 30px ${F}`; const lw=x.measureText('استلمنا من السيدة:').width; T(r.cname,W-P-lw-16,y,34,800); y+=70;
   rr(P,y,W-2*P,150,22,'#ECFDF5','#10B981'); T('مبلغ وقدره',W-P-30,y+45,28,400,'#065F46'); T(`${total<0?'−':''}${fx(Math.abs(total))} ₪`,W/2,y+95,64,800,'#047857','center'); y+=180;
-  g.forEach(p=>{ T(`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':RPK[p.k]||p.k}`,W-P,y,30,600); T(`${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪ · ${rPM(p)}`,P,y,30,700,'#0F172A','left'); y+=52 });
+  g.forEach(p=>{ T(`${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':p.lbl||RPK[p.k]||p.k}`,W-P,y,30,600); T(`${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪ · ${rPM(p)}`,P,y,30,700,'#0F172A','left'); y+=52 });
   y+=10; x.strokeStyle='#CBD5E1'; x.setLineDash([12,10]); x.lineWidth=3; x.beginPath(); x.moveTo(P,y); x.lineTo(W-P,y); x.stroke(); x.setLineDash([]); y+=45;
   /* تفاصيل الحجز */
-  const DL=rDlist(r), multi=DL.length>1, rc=rCfg(), hd=new Set(rc.hide||[]), md=dressById(r.dressId)||{}; const rows=[...(multi?[['dress','عدد الفساتين',String(DL.length)]]:[['dress','الفستان',r.dname],['code','الكود',md.code||''],['size','المقاس',md.size||''],['color','اللون',md.color||'']]),['no','رقم الحجز',String(r.no)],['event','المناسبة',rDay(r.event)],['pick','الاستلام',rDay(r.pick)],['ret','الإرجاع',rDay(r.ret)],['phone','جوال الزبونة',r.cphone?'\u2066'+r.cphone+'\u2069':''],['doc','الرهن',r.insDoc||''],['alt','التعديلات',!multi&&r.alt?r.alt:''],...String(rc.extra||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const i=l.indexOf(':'); return i>0&&i<30?['x',l.slice(0,i).trim(),l.slice(i+1).trim()]:['x','',l] })].filter(([k,,v])=>v&&!hd.has(k)).map(([,a,b])=>[a,b]);
+  const DL=rDlist(r), multi=DL.length>1, rc=rCfg(), hd=new Set(rc.hide||[]), md=r._md||dressById(r.dressId)||{}; const rows=[...(multi?[['dress','عدد الفساتين',String(DL.length)]]:[['dress','الفستان',r.dname],['code','الكود',md.code||''],['size','المقاس',md.size||''],['color','اللون',md.color||'']]),['no','رقم الحجز',String(r.no)],['event','المناسبة',rDay(r.event)],['pick','الاستلام',rDay(r.pick)],['ret','الإرجاع',rDay(r.ret)],['phone','جوال الزبونة',r.cphone?'\u2066'+r.cphone+'\u2069':''],['doc','الرهن',r.insDoc||''],['alt','التعديلات',!multi&&r.alt?r.alt:''],...String(rc.extra||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const i=l.indexOf(':'); return i>0&&i<30?['x',l.slice(0,i).trim(),l.slice(i+1).trim()]:['x','',l] })].filter(([k,,v])=>v&&!hd.has(k)&&!(r._sale&&['no','event','pick','ret','doc','alt'].includes(k))).map(([,a,b])=>[a,b]);
   if(rc.sub){ T(rc.sub,W/2,y-4,28,700,'#047857','center'); y+=50 }
   rows.forEach(([a,b],i)=>{ if(i%2===0) rr(P,y-26,W-2*P,52,10,'#F8FAFC'); if(a){ T(a,W-P-16,y,28,400,'#475569'); T(String(b).slice(0,48),P+16,y,28,700,'#0F172A','left') } else T(String(b).slice(0,60),W-P-16,y,28,600,'#0F172A'); y+=56 }); y+=20;
   if(multi){ T('الفساتين',W-P,y,34,800,'#0B1B3A'); y+=50; DL.forEach((o,i)=>{ if(i%2===0) rr(P,y-26,W-2*P,52+(o.alt?40:0),10,'#FFFBEB'); T((i+1)+'. '+o.name+(o.who?' · '+o.who:''),W-P-16,y,28,700); T(fx(o.price)+' ₪',P+16,y,28,700,'#0F172A','left'); if(o.alt){ y+=40; T('✂️ '+o.alt,W-P-48,y,24,400,'#64748B') } y+=56 }); y+=20 }
   /* الحساب */
   rr(P,y,W-2*P,r.ins?250:200,20,null,'#E2E8F0'); let ty=y+45;
-  [['الإيجار',fx(r.price)+' ₪','#0F172A'],['المدفوع لهلأ',fx(rPaid(r))+' ₪','#047857'],['الباقي',fx(rLeft(r))+' ₪',rLeft(r)>0?'#B91C1C':'#047857'],...(r.ins?[['التأمين النقدي',fx(r.ins)+' ₪','#0F172A']]:[])].forEach(([a,b,cl])=>{ T(a,W-P-28,ty,30,600); T(b,P+28,ty,32,800,cl,'left'); ty+=52 }); y=ty+30;
+  [[r._sale?'السعر':'الإيجار',fx(r.price)+' ₪','#0F172A'],['المدفوع لهلأ',fx(rPaid(r))+' ₪','#047857'],['الباقي',fx(rLeft(r))+' ₪',rLeft(r)>0?'#B91C1C':'#047857'],...(r.ins?[['التأمين النقدي',fx(r.ins)+' ₪','#0F172A']]:[])].forEach(([a,b,cl])=>{ T(a,W-P-28,ty,30,600); T(b,P+28,ty,32,800,cl,'left'); ty+=52 }); y=ty+30;
   /* الملاحظة */
   if(note){ const L=wrap(RT(note),W-2*P-60,27); rr(P,y,W-2*P,L.length*44+40,18,'#FFFBEB','#F59E0B'); L.forEach((l,i)=>T(l,W-P-30,y+42+i*44,27,500,'#78350F')); y+=L.length*44+70 }
   /* التوقيع */
@@ -5349,7 +5352,7 @@ function rentDetail(r){ const [stt,cls]=RST[r.st], late=rLate(r), d=dressById(r.
     ${r.st==='booked'?`<button class="rdb" data-act="rentPost" data-id="${r.id}"><i>📅</i>تأجيل</button>`:''}
     <a class="rdb" href="https://wa.me/${waNum(r.cphone)}?text=${encodeURIComponent(rentMsg(r,r.st==='out'?'ret':'pick'))}" target="_blank" rel="noopener"><i>💬</i>تذكير</a>
     <a class="rdb" href="https://wa.me/${waNum(r.cphone)}?text=${encodeURIComponent(rentMsg(r,'rcpt'))}" target="_blank" rel="noopener"><i>🧾</i>الوصل</a></div>`:''}
-  ${(r.pays||[]).length?`<details class="rdx"><summary>💵 الدفعات وسندات القبض <span class="num">(${r.pays.length})</span></summary><div class="list">${(r.pays||[]).map(p=>`<button class="li" data-act="rentRcptGo" data-id="${r.id}" data-ts="${p.ts}"><span><span class="t">${p.rev?'↩️ إلغاء ':''}${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':RPK[p.k]||p.k}${p.det?' ('+esc(p.det)+')':''}</span><br><span class="muted">${fdate(p.ts)} ${p.m==='none'?'':' · '+(p.m==='app'?(p.am?esc(p.am):'تطبيق')+(p.py?' · '+esc(p.py):''):'نقدي')}${p.proof?` · <button class="lnk" data-act="viewPhoto" data-id="${p.proof}" data-t="إشعار التحويل">📎 الإشعار</button>`:''}</span></span><span class="num" style="font-weight:700;color:${p.amt<0?'#B91C1C':'#047857'}">${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪ 🧾</span></button>`).join('')}</div><p class="fh" style="margin:0">اضغط على أي دفعة عشان يطلع سند القبض تبعها.</p></details>`:''}
+  ${(r.pays||[]).length?`<details class="rdx"><summary>💵 الدفعات وسندات القبض <span class="num">(${r.pays.length})</span></summary><div class="list">${(r.pays||[]).map(p=>`<button class="li" data-act="rentRcptGo" data-id="${r.id}" data-ts="${p.ts}"><span><span class="t">${p.rev?'↩️ إلغاء ':''}${p.k==='insback'&&p.m==='none'?'انخصم من التأمين':p.lbl||RPK[p.k]||p.k}${p.det?' ('+esc(p.det)+')':''}</span><br><span class="muted">${fdate(p.ts)} ${p.m==='none'?'':' · '+(p.m==='app'?(p.am?esc(p.am):'تطبيق')+(p.py?' · '+esc(p.py):''):'نقدي')}${p.proof?` · <button class="lnk" data-act="viewPhoto" data-id="${p.proof}" data-t="إشعار التحويل">📎 الإشعار</button>`:''}</span></span><span class="num" style="font-weight:700;color:${p.amt<0?'#B91C1C':'#047857'}">${p.amt<0?'−':''}${fx(Math.abs(p.amt))} ₪ 🧾</span></button>`).join('')}</div><p class="fh" style="margin:0">اضغط على أي دفعة عشان يطلع سند القبض تبعها.</p></details>`:''}
   <details class="rdx"><summary>📩 رسائل للزبونة (واتساب، SMS، نسخ)</summary>
     ${r.st==='booked'?`<div class="msgbar"><span>تذكير بموعد الاستلام:</span>${msgBtns(rentMsg(r,'pick'))}</div>`:''}${r.st==='out'?`<div class="msgbar"><span>تذكير بموعد الإرجاع:</span>${msgBtns(rentMsg(r,'ret'))}</div>`:''}
     <div class="msgbar"><span>ملخص الحجز${(r.hist||[]).length?' (بعد التعديل)':''}:</span>${msgBtns(rentMsg(r,'rcpt'))}</div></details>
@@ -6093,9 +6096,13 @@ Object.assign(A,{
     <div class="grid2"><label for="dsN">اسم الزبونة<input id="dsN" autocomplete="off" placeholder="اختياري (لازم للدين)"></label><label for="dsP">جوالها<input id="dsP" type="tel" inputmode="tel" autocomplete="off" placeholder="اختياري"></label></div>
     <div class="seg dsm" role="group" aria-label="طريقة الدفع">${[['cash','💵 كاش'],['app','📲 تحويل'],['debt','📒 دين'],['part','➗ جزء']].map(([k,t])=>`<button type="button" data-act="dSellM" data-v="${k}" aria-pressed="${k==='cash'}">${t}</button>`).join('')}</div>
     <div id="dsPart" hidden><label for="dsPd">قديش دفعت هلأ؟ (الباقي دين عليها)<input id="dsPd" type="number" inputmode="decimal"></label><div class="seg" role="group"><button type="button" data-act="dSellPm" data-v="cash" aria-pressed="true">💵 الدفعة كاش</button><button type="button" data-act="dSellPm" data-v="app" aria-pressed="false">📲 الدفعة تحويل</button></div></div>
-    <button class="btn primary block big" data-act="dSellGo">✓ تم البيع</button>`) },
- dSellM(d){ DSELL.m=d.v; document.querySelectorAll('[data-act=dSellM]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v?'true':'false')); const p=$('#dsPart'); if(p) p.hidden=d.v!=='part'; if(d.v==='debt'||d.v==='part'){ const n=$('#dsN'); if(n&&!n.value) n.focus() } },
- dSellPm(d){ DSELL.pm=d.v; document.querySelectorAll('[data-act=dSellPm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v?'true':'false')) },
+    <div id="dsApp" class="tcard" hidden><b>📲 التحويل على وين؟</b><div class="wals" role="group" aria-label="جهة التحويل">${APPM.map((m,i)=>`<button type="button" class="wal" data-act="dSellW" data-m="${esc(m)}" aria-pressed="${i===0}" style="--wc:${APPC[m]||'var(--gold)'}">${appLogo(m)}<span>${esc(m)}</span><i class="wck">✓</i></button>`).join('')}</div>
+      <label for="dsPy">اسم صاحب الحساب (اللي حوّل)<input id="dsPy" autocomplete="off" placeholder="مثال: محمد أحمد"></label></div>
+    <label for="dsNote">📝 ملاحظات<textarea id="dsNote" rows="2" placeholder="اختياري: مثلًا تعديل على المقاس، موعد الاستلام…"></textarea></label>
+    <button class="btn primary block big" data-act="dSellGo">✓ تم البيع</button>`); DSELL.am=APPM[0] },
+ dSellW(d){ DSELL.am=d.m; document.querySelectorAll('[data-act=dSellW]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===d.m?'true':'false')) },
+ dSellM(d){ DSELL.m=d.v; document.querySelectorAll('[data-act=dSellM]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v?'true':'false')); const p=$('#dsPart'); if(p) p.hidden=d.v!=='part'; if(d.v==='debt'||d.v==='part'){ const n=$('#dsN'); if(n&&!n.value) n.focus() } dsAppUI() },
+ dSellPm(d){ DSELL.pm=d.v; document.querySelectorAll('[data-act=dSellPm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v?'true':'false')); dsAppUI() },
  dSellGo(){ const it=itemById(DSELL.id); if(!it) return; if(!needActive()) return;
   const n=Math.max(1,Math.round(+(($('#dsQ')||{}).value||1))), pr=r2(+(($('#dsPr')||{}).value)||0), nm=String(($('#dsN')||{}).value||'').trim().replace(/\s+/g,' '), ph=String(($('#dsP')||{}).value||'').trim();
   if(!(pr>0)){ toast('اكتب السعر'); return } if(n>it.qty){ toast(`المتوفر ${qtyTxt(it)} بس`); return }
@@ -6104,10 +6111,37 @@ Object.assign(A,{
   if(m==='cash') pays.cash=T; else if(m==='app') pays.app=T; else if(m==='debt') pays.debt=T;
   else { const pd=r2(+(($('#dsPd')||{}).value)||0); if(!(pd>0)||pd>=T){ toast('اكتب الدفعة، وتكون أقل من السعر'); return } pays[DSELL.pm==='app'?'app':'cash']=pd; pays.debt=r2(T-pd) }
   if(pays.debt>0&&!nm){ toast(`اكتب اسم الزبونة لتسجيل الدين (${fx(pays.debt)} ₪)`); const f=$('#dsN'); if(f) f.focus(); return }
-  const op={id:opId(),k:'sale',ts:Date.now(),who:opWho(),lines,disc:tt.disc||0,promo:tt.promo||0,wholesale:false,fee:0,total:T,cost:tt.cost,pays,appMethod:'',ref:'',payer:'',proof:'',proofHash:'',extra:0,extraNote:'',dName:nm,dPhone:ph,addTo:null};
+  const py=String(($('#dsPy')||{}).value||'').trim(), note=String(($('#dsNote')||{}).value||'').trim();
+  if(pays.app>0&&!py){ toast('اكتب اسم صاحب الحساب اللي حوّل'); const f=$('#dsPy'); if(f) f.focus(); return }
+  const op={id:opId(),k:'sale',ts:Date.now(),who:opWho(),lines,disc:tt.disc||0,promo:tt.promo||0,wholesale:false,fee:0,total:T,cost:tt.cost,pays,appMethod:pays.app>0?(DSELL.am||APPM[0]):'',ref:'',payer:pays.app>0?py:'',proof:'',proofHash:'',extra:0,extraNote:'',dName:nm,dPhone:ph,addTo:null,dsale:1,...(note?{note}:{})};
   let sale; if(isSeller2()){ opQueue(op); sale=S.sales.find(x=>x.op===op.id) } else { sale=opSale(op); save() }
-  closeSheet(); render(); if(sale) saleSheet(sale,'✓ تم البيع'); else toast('✓ تم البيع');
+  closeSheet(); render(); if(sale) dSaleRcpt(sale); else toast('✓ تم البيع');
   if(pays.debt>0) toast(`انسجل ${fx(pays.debt)} ₪ دين على ${nm}`) }
+});
+function dsAppUI(){ const b=$('#dsApp'); if(b) b.hidden=!(DSELL.m==='app'||(DSELL.m==='part'&&DSELL.pm==='app')) }
+/* فاتورة بيع الفستان = نفس سند القبض المعتمد بالمحل (نفس التصميم والشعار والتواصل)، بدون خانات الحجز */
+const DSIMG={};
+function dsFake(sl){ const P=payOf(sl), it=itemById((sl.lines[0]||{}).itemId)||{}, cu=sl.custId?S.customers.find(x=>x.id===sl.custId):null, W=it.dcat==='suit'?'البدلة':'الفستان', pays=[];
+  if(P.cash>0) pays.push({k:'rent',lbl:'ثمن '+W,m:'cash',amt:P.cash,ts:sl.ts}); if(P.app>0) pays.push({k:'rent',lbl:'ثمن '+W+(sl.payer?' · '+sl.payer:''),m:'app',am:sl.appMethod||'تحويل',amt:P.app,ts:sl.ts});
+  return {_sale:1,id:'s'+sl.id,no:sl.id,cname:cu?cu.name:(sl.cname||'زبونة'),cphone:cu?cu.phone||'':(sl.cphone||''),dname:sl.lines.map(l=>l.name+(l.count>1?' × '+l.count:'')).join(' + '),price:sl.total,ins:0,st:'sale',pays,ex:[],
+    _md:{code:it.dcode||'',size:it.dsize||'',color:it.dcolor||''},_note:sl.note||''} }
+function dsTxt(sl){ const r=dsFake(sl), c=invCfg(), P=payOf(sl), d=new Date(sl.ts);
+  return RT([`🧾 سند قبض · ${c.name||S.shop}`,c.phone?`📞 ${c.phone}`:'','────────────',`رقم الفاتورة: ${sl.id}`,`التاريخ: ${d.toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'long',year:'numeric'})}`,`استلمنا من السيدة: ${r.cname}`,`${S.rentKind==='suit'?'البدلة':'الفستان'}: ${r.dname}`,[r._md.code?'الكود '+r._md.code:'',r._md.size?'المقاس '+r._md.size:'',r._md.color?'اللون '+r._md.color:''].filter(Boolean).join(' · '),'────────────',`السعر: ${fx(sl.total)} ₪`,P.cash>0?`نقدي: ${fx(P.cash)} ₪`:'',P.app>0?`تحويل ${sl.appMethod||''}: ${fx(P.app)} ₪${sl.payer?' · باسم '+sl.payer:''}`:'',P.debt>0?`الباقي (دين): ${fx(P.debt)} ₪`:'',sl.note?`📝 ${sl.note}`:'',`شكرًا لاختيارك ${c.name||S.shop} 🌸`].filter(Boolean).join('\n')) }
+function dSaleRcpt(sl){ const r=dsFake(sl);
+  openSheet(`${sheetHead('✓ تم البيع · سند القبض')}<div class="rimg" id="dsImg"><div class="empty">⏳ بنجهّز سند القبض…</div></div>
+  <div class="g3"><button class="btn wa big" data-act="dsWa" data-id="${sl.id}">💬 واتساب</button><button class="btn sms big" data-act="smsGo" data-p="${esc(r.cphone)}" data-t="${esc(dsTxt(sl))}">✉️ SMS</button><button class="btn big" data-act="prOpen" data-k="ds" data-id="${sl.id}">🖨️ طباعة</button></div>
+  <div class="grid2"><button class="btn" data-act="dsSaveImg" data-id="${sl.id}">⬇️ حفظ الصورة</button><button class="btn" data-act="sale" data-id="${sl.id}">🧾 تفاصيل الفاتورة</button></div>`);
+  rRcptCanvas(r,sl.ts).then(cv=>{ const u=cv.toDataURL('image/jpeg',.92); DSIMG[sl.id]=u; const b=$('#dsImg'); if(b) b.innerHTML=`<img src="${u}" alt="سند القبض">` }).catch(()=>{ const b=$('#dsImg'); if(b) b.innerHTML=`<pre style="white-space:pre-wrap;margin:0">${esc(dsTxt(sl))}</pre>` }) }
+async function dsBlob(sl){ let cv=await rRcptCanvas(dsFake(sl),sl.ts); if(rImgBad(cv)){ await new Promise(z=>setTimeout(z,300)); cv=await rRcptCanvas(dsFake(sl),sl.ts); if(rImgBad(cv)) return null } return new Promise(res=>cv.toBlob(b=>res(b),'image/jpeg',.92)) }
+Object.assign(A,{
+ dSaleRcpt(d){ const sl=S.sales.find(x=>x.id===+d.id); if(sl) dSaleRcpt(sl) },
+ async dsWa(d){ const sl=S.sales.find(x=>x.id===+d.id); if(!sl) return; const r=dsFake(sl), b=await dsBlob(sl);
+  if(!b){ toast('الصورة ما زبطت على هالجوال، بعتنالك السند كنص'); window.open(`https://wa.me/${waNum(r.cphone)}?text=${encodeURIComponent(dsTxt(sl))}`,'_blank','noopener'); return }
+  const f=new File([b],fileSafe(`سند قبض ${sl.id} - ${r.cname}`)+'.jpg',{type:'image/jpeg'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ navigator.clipboard&&navigator.clipboard.writeText(r.cphone||'') }catch(_){} await navigator.share({files:[f]}); return } }catch(e){ if(e&&e.name==='AbortError') return }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000) }catch(e){}
+  toast('✓ نزلت صورة السند، ارفقها بمحادثة الزبونة'); window.open(`https://wa.me/${waNum(r.cphone)}`,'_blank','noopener') },
+ async dsSaveImg(d){ const sl=S.sales.find(x=>x.id===+d.id); if(!sl) return; const b=await dsBlob(sl); if(!b) return; const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fileSafe(`سند قبض ${sl.id} - ${dsFake(sl).cname}`)+'.jpg'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000); toast('✓ انحفظت الصورة') }
 });
 var CASHV=0; /* محل الفساتين: 1 = شاشة الكاشير العادية لبيع الفساتين اللي للبيع (بدل شاشة الحجز) */
 Object.assign(A,{ rSaleSell(d){ const it=itemById(+d.id); if(!it) return; closeSheet(); A.go({tab:'sell',cash:1}); addToCart(it.id) } });
