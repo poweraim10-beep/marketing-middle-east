@@ -143,6 +143,7 @@ input[type=date]{direction:ltr;text-align:right;unicode-bidi:plaintext}
 .dtl3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.dtl3 button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px;border:2px solid #E2E8F0;border-radius:16px;background:#fff;color:#0F172A;font:inherit;cursor:pointer;text-align:center}.dtl3 i{font-style:normal;font-size:22px}.dtl3 b{font-size:19px}.dtl3 small{font-size:11.5px;color:#64748B;line-height:1.3}
 .dtl3 button[aria-pressed=true]{border-color:#10B981;background:#ECFDF5;box-shadow:0 0 0 3px rgba(16,185,129,.18)}.dtl3 button:nth-child(2) b{color:#B91C1C}
 .rpayb{border:2px solid #10B981!important;color:#047857!important;background:#ECFDF5!important;font-weight:800}
+.dfw{position:relative;display:block}.dfw input[type=date]{color:transparent!important;-webkit-text-fill-color:transparent}.dfo{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);pointer-events:none;direction:ltr;unicode-bidi:isolate;font-weight:700;font-size:16px;color:#0F172A}.dfo.ph{color:#94A3B8;font-weight:400}
 .bzmore summary{cursor:pointer;font-weight:700;padding:8px 2px;color:var(--muted)}
 .scol{display:flex;flex-direction:column;gap:14px;min-width:0}@media (max-width:899px){.scol.hasl>.cartc{order:-1}}
 .wchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600}
@@ -5766,6 +5767,12 @@ Object.assign(A,{
 });
 VIEW_OK.add('rbClr'); VIEW_OK.add('rbShare'); VIEW_OK.add('rbPdf');
 document.addEventListener('change',e=>{ if(e.target.id==='rbDay'){ RDAYB=e.target.value||''; render() } });
+/* التاريخ بخانات الجوال: أندرويد بيعرض «012026/12/» بالعربي، فبنحط فوقه التاريخ مرتب (يوم/شهر/سنة) */
+function dFix(){ if(!matchMedia('(pointer:coarse)').matches) return; document.querySelectorAll('input[type=date]:not([data-dfx])').forEach(i=>{ i.dataset.dfx=1; const w=document.createElement('span'); w.className='dfw'; i.parentNode.insertBefore(w,i); w.appendChild(i); const o=document.createElement('span'); o.className='dfo'; o.setAttribute('aria-hidden','true'); w.appendChild(o); dFixV(i) }) }
+function dFixV(i){ const o=i.parentNode&&i.parentNode.querySelector('.dfo'); if(!o) return; const v=i.value; if(!v){ o.textContent='يوم / شهر / سنة'; o.classList.add('ph'); return } const [y,m,d]=v.split('-'); o.classList.remove('ph'); o.textContent=`${+d}/${+m}/${y}` }
+{ const dAll=()=>setTimeout(()=>document.querySelectorAll('.dfw input[type=date]').forEach(dFixV),0); ['input','change','click'].forEach(ev=>document.addEventListener(ev,dAll)) }
+{ let dT=0; new MutationObserver(()=>{ clearTimeout(dT); dT=setTimeout(dFix,30) }).observe(document.documentElement,{childList:true,subtree:true}); setTimeout(dFix,300) }
+{ const _ds=A.dqSet; A.dqSet=function(d){ const r=_ds.call(this,d); const i=$('#'+d.id); if(i) dFixV(i); return r } }
 function hubAuto(){ if(!navigator.onLine){ A._hubNext=null; openSheet(`${sheetHead('بدها نت')}<p style="margin:0">هاي العملية بتتحفظ على حساب المحل كله، فبدها نت على هذا الجهاز. البيع والديون بيضلوا شغّالين بدون نت.</p><button class="btn primary block" data-act="close">تمام</button>`); return } toast('لحظة… بنجهّز الحساب على هذا الجهاز'); A.takeHub() }
 VIEW_OK.add('pAlts'); VIEW_OK.add('pAltAdd');
 /* البيع: تنبيه الصلاحية ومكان الرف لما ينضاف الدواء */
