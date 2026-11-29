@@ -4861,7 +4861,7 @@ function rentForm(r,page){ const pre=!r&&RPRE?RPRE:null; if(!r) RPRE=null; const
   <label for="rfNote">ملاحظات (اختياري)<input id="rfNote" value="${esc(g.note||'')}"></label>
   <button class="btn primary block big" data-act="rentSave" data-id="${r?r.id:0}">${r?'حفظ التعديل':'✓ تأكيد الحجز'}</button>` }
 function rentAvailUI(skip){ const d=$('#rfDress'), p=$('#rfPick'), rt=$('#rfRet'), o=$('#rfAvail'); if(!o||!p||!rt) return;
-  if(d&&p.value&&rt.value&&!d.disabled) [...d.options].forEach(op=>{ const x=dressById(op.value); if(!x) return; const c=rClash(x.id,p.value,rt.value,skip); const base=`${x.name}${x.code?' #'+x.code:''}${x.size?' · '+x.size:''} · ${fx(x.price||0)} ₪`; op.textContent=(c?'⛔ محجوز · ':'✓ ')+base });
+  if(d&&p.value&&rt.value&&!d.disabled) [...d.options].forEach(op=>{ const x=dressById(op.value); if(!x) return; const c=rClash(x.id,p.value,rt.value,skip); const base=`${x.name}${x.code?' #'+x.code:''}${x.size?' · '+x.size:''}`; op.textContent=(c?'⛔ محجوز · ':'✓ ')+base });
   if(p.value&&rt.value&&rt.value<p.value){ o.innerHTML='<b style="color:#B91C1C">⚠️ يوم الإرجاع قبل يوم الاستلام</b>'; return }
   if(!d){ o.innerHTML=''; return } const c=rClash(d.value,p.value,rt.value,skip), X=[...document.querySelectorAll('.rfx')].map(e=>e.value);
   const xc=X.map(id=>{ const k=rClash(id,p.value,rt.value,skip), x=dressById(id); return k&&x?`<br><b style="color:#B91C1C">⚠️ ${esc(x.name)} محجوز لـ${esc(k.cname)} من ${rDay(k.pick)} لـ${rDay(k.ret)}</b>`:'' }).join('')+(new Set([d.value,...X]).size<X.length+1?'<br><b style="color:#B91C1C">⚠️ نفس الفستان مختار مرتين</b>':'');
