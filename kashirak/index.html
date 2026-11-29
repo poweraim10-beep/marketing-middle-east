@@ -1324,6 +1324,8 @@ function cloudMeta(){const st=status();return {shop:S.shop,lic:S.licExp!=null?da
    كل جهاز بيعرض: آخر نسخة من المحل + العمليات اللي لسا ما انضافت، فالكل بيشوف كل المبيعات. وكل عملية إلها رقم، فما بتنضاف مرتين. */
 const OPQKEY='kashirak-opq';
 let OPQ=(()=>{try{return JSON.parse(localStorage.getItem(OPQKEY)||'[]')||[]}catch(e){return []}})(), SRVOPS=[], BASE=null, MDEV=null;
+/* السيرفر كان يرفض عمليات التأجير ونقطة الشحن من الأجهزة الثانية بدون ما يحكي. بنرجّع نبعتها مرة وحدة (السيرفر والجهاز الأساسي ما بيكرّروا نفس العملية) */
+try{ if(!localStorage.getItem('ksr_rs1')){ let n=0; OPQ.forEach(o=>{ if((o.k==='rent'||o.k==='chg')&&o.sent){ delete o.sent; n++ } }); localStorage.setItem(OPQKEY,JSON.stringify(OPQ)); localStorage.setItem('ksr_rs1',String(n||1)) } }catch(e){}
 const opqSave=()=>{try{localStorage.setItem(OPQKEY,JSON.stringify(OPQ))}catch(e){}};
 const opId=()=>devInfo().id+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const opWho=()=>(isSeller2()?'الجوال الثاني · ':'')+(isOwner()?'المالك':'الكاشير'+cbyName());
@@ -1348,6 +1350,8 @@ function opSale(op){
   if(S.loyal.on&&dName){let cu=debtor||S.customers.find(x=>x.name.trim()===dName); if(!cu){cu={id:S.nextId++,name:dName,phone:op.dPhone||'',ledger:[]};S.customers.push(cu)}
     const pts=Math.floor(sale.total/(S.loyal.per||10)); if(pts>0){cu.points=(cu.points||0)+pts; sale.points=pts; sale.ptsCust=cu.id}}
   return sale}
+/* أرقام الفساتين والحجوزات اللي انعطت رقم جديد لأنه رقمها كان مستعمل: بنحفظها لكل جهاز، عشان أي تعديل جاي منه يروح لنفس الفستان */
+function idMapOf(op){ S._idm=S._idm||{}; const k=String(op.dev||'_'); return S._idm[k]=S._idm[k]||{} }
 function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null; let r=null;
   try{
     if(op.k==='sale') r=opSale(op);
@@ -1362,16 +1366,16 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
         Object.assign(it,d); if(dq){ it.qty=r3(it.qty+dq); opAudit(op,`تعديل كمية ${it.name} (${dq>0?'+':''}${dq})`) } }
       else { S.items.push({id:S.nextId++,...d}); opAudit(op,`إضافة صنف ${d.name}`) } }
     else if(op.k==='chg'){ /* نقطة الشحن من جهاز ثاني: بننزّل اللي تغيّر مكانه أو بنضيفه */
-      const up=(arr,x0)=>{ const x=JSON.parse(JSON.stringify(x0)), i=arr.findIndex(y=>y.id===x.id); if(i>=0&&arr[i].created===x.created) arr[i]=x; else { if(i>=0) x.id=S.nextId++; arr.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1; return x };
-      S.charges=S.charges||[]; S.chCards=S.chCards||[]; const cm={}; (op.cards||[]).forEach(c=>{ const o=c.id, n=up(S.chCards,c); if(n.id!==o) cm[o]=n.id }); (op.charges||[]).forEach(x=>{ if(x.cardId&&cm[x.cardId]) x.cardId=cm[x.cardId]; up(S.charges,x) });
+      const M=idMapOf(op), up=(arr,x0,pf)=>{ const x=JSON.parse(JSON.stringify(x0)), o=x.id; if(M[pf+o]) x.id=M[pf+o]; const i=arr.findIndex(y=>y.id===x.id); if(i>=0&&arr[i].created===x.created) arr[i]=x; else { if(i>=0){ x.id=S.nextId++; M[pf+o]=x.id } arr.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1; return x };
+      S.charges=S.charges||[]; S.chCards=S.chCards||[]; const cm={}; (op.cards||[]).forEach(c=>{ const o=c.id, n=up(S.chCards,c,'k'); if(n.id!==o) cm[o]=n.id }); (op.charges||[]).forEach(x=>{ if(x.cardId) x.cardId=cm[x.cardId]||M['k'+x.cardId]||x.cardId; up(S.charges,x,'c') });
       if(op.cfg){ const c=Object.assign({},S.chg||{},op.cfg); c.seq=Math.max(+(S.chg||{}).seq||0,+op.cfg.seq||0); c.cseq=Math.max(+(S.chg||{}).cseq||0,+op.cfg.cseq||0); S.chg=c } opAudit(op,'نقطة الشحن من جهاز ثاني') }
     else if(op.k==='rent'){ /* تأجير من أي جهاز: الحجوزات والفساتين اللي تغيّرت بتوصل كاملة وبتنحط مكانها (أو بتنضاف) */
-      S.rentals=S.rentals||[]; S.dresses=S.dresses||[]; const dmap={};
-      (op.dresses||[]).forEach(x0=>{ const x=Object.assign({},x0), was=x._on; delete x._on; const i=S.dresses.findIndex(y=>y.id===x.id);
-        if(i>=0&&was!=null) S.dresses[i]=x; else { if(i>=0){ const nid=S.nextId++; dmap[x.id]=nid; x.id=nid } S.dresses.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1 });
-      (op.rentals||[]).forEach(r0=>{ const r=JSON.parse(JSON.stringify(r0)); if(dmap[r.dressId]) r.dressId=dmap[r.dressId]; (r.ex||[]).forEach(e=>{ if(dmap[e.id]) e.id=dmap[e.id] });
-        const i=S.rentals.findIndex(y=>y.id===r.id); if(i>=0&&S.rentals[i].created===r.created) S.rentals[i]=r; else { if(i>=0) r.id=S.nextId++; S.rentals.push(r) } if(r.id>=S.nextId) S.nextId=r.id+1 });
-      (op.delR||[]).forEach(x=>{ const i=S.rentals.findIndex(y=>y.id===x.id&&y.created===x.created); if(i>=0) S.rentals.splice(i,1) });
+      S.rentals=S.rentals||[]; S.dresses=S.dresses||[]; const M=idMapOf(op), td=id=>M['d'+id]||id;
+      (op.dresses||[]).forEach(x0=>{ const x=Object.assign({},x0), was=x._on, o=x.id; delete x._on; x.id=td(o); const i=S.dresses.findIndex(y=>y.id===x.id);
+        if(i>=0&&was!=null) S.dresses[i]=x; else { if(i>=0){ const nid=S.nextId++; M['d'+o]=nid; x.id=nid } S.dresses.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1 });
+      (op.rentals||[]).forEach(r0=>{ const r=JSON.parse(JSON.stringify(r0)), o=r.id; r.dressId=td(r.dressId); (r.ex||[]).forEach(e=>{ e.id=td(e.id) }); if(M['r'+o]) r.id=M['r'+o];
+        const i=S.rentals.findIndex(y=>y.id===r.id); if(i>=0&&S.rentals[i].created===r.created) S.rentals[i]=r; else { if(i>=0){ r.id=S.nextId++; M['r'+o]=r.id } S.rentals.push(r) } if(r.id>=S.nextId) S.nextId=r.id+1 });
+      (op.delR||[]).forEach(x=>{ const id=M['r'+x.id]||x.id, i=S.rentals.findIndex(y=>y.id===id&&y.created===x.created); if(i>=0) S.rentals.splice(i,1) });
       if(op.flags) Object.assign(S,op.flags); opAudit(op,'تأجير من جهاز ثاني') }
     else if(op.k==='exp') S.expenses.push({id:S.nextId++,ts:op.ts,name:op.name,amt:op.amt,per:op.per||'day',...(op.side?{side:1}:{})});
   }catch(e){}
@@ -1387,8 +1391,8 @@ function opQueue(op){ op.s2=1; op.dev=devInfo().id; OPQ.push(op); opqSave();
   if(!rebuild()){ applyOp(op); persist() } opSend(); setCloudUI() }
 async function opSend(){ if(!isSeller2()||opSend.busy||!navigator.onLine) return; const list=OPQ.filter(o=>!o.sent); if(!list.length) return;
   opSend.busy=1;
-  try{ await api('/ops',{method:'POST',body:{ops:list.map(o=>{const c=Object.assign({},o); delete c.sent; return c})}});
-    const ids=new Set(list.map(o=>o.id)); OPQ.forEach(o=>{if(ids.has(o.id)) o.sent=1}); opqSave(); CLS.state='ok'; CLS.err=''; cloudPushBlobs();
+  try{ const rr=await api('/ops',{method:'POST',body:{ops:list.map(o=>{const c=Object.assign({},o); delete c.sent; return c})}}), sk=new Set((rr&&rr.skipped)||[]);
+    const ids=new Set(list.map(o=>o.id).filter(id=>!sk.has(id))); OPQ.forEach(o=>{if(ids.has(o.id)) o.sent=1}); opqSave(); CLS.state='ok'; CLS.err=''; cloudPushBlobs();
   }catch(e){
     if(e.code==='not_seller'){ const id='unsynced-'+Date.now(); if(S) await idb('readwrite',st=>st.put(JSON.stringify(S),id)); CL.lost=id;
       if(e.shop){CL.multi=e.shop.multi; CL.sellers=e.shop.sellers} clSave(); render();

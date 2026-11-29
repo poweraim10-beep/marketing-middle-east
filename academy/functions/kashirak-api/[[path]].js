@@ -750,15 +750,15 @@ export async function onRequest({ request, env, params }) {
       const q = await body(request);
       if (!isBoss(shop, device)) return err('هذا الجوال مش مفعّل على الحساب', 403, { code: 'not_seller', shop: pubShop(shop) });
       const list = Array.isArray(q.ops) ? q.ops.slice(0, 200) : [];
-      const stmts = [];
+      const stmts = [], skipped = [];
       for (const o of list) {
         const id = clean(o && o.id, 40), txt = JSON.stringify(o);
-        if (!id || txt.length > 200000 || !['sale', 'pay', 'exp', 'item'].includes(o.k)) continue;
+        if (!id || txt.length > 1500000 || !['sale', 'pay', 'exp', 'item', 'rent', 'chg'].includes(o.k)) { if (id) skipped.push(id); continue; }
         stmts.push(env.DB.prepare('INSERT OR IGNORE INTO ksr_ops (shop, id, dev, t, data) VALUES (?, ?, ?, ?, ?)').bind(shop.id, id, device, nowMs(), txt));
       }
       if (stmts.length) await env.DB.batch(stmts);
       await seen(env, shop, device);
-      return json({ ok: true, n: stmts.length });
+      return json({ ok: true, n: stmts.length, skipped });
     }
 
     if (a === 'password' && m === 'POST') {
