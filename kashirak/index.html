@@ -144,6 +144,17 @@ input[type=date]{direction:ltr;text-align:right;unicode-bidi:plaintext}
 .dtl3 button[aria-pressed=true]{border-color:#10B981;background:#ECFDF5;box-shadow:0 0 0 3px rgba(16,185,129,.18)}.dtl3 button:nth-child(2) b{color:#B91C1C}
 .rpayb{border:2px solid #10B981!important;color:#047857!important;background:#ECFDF5!important;font-weight:800}
 .dfw{position:relative;display:block}.dfw input[type=date]{color:transparent!important;-webkit-text-fill-color:transparent}.dfo{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);pointer-events:none;direction:ltr;unicode-bidi:isolate;font-weight:700;font-size:16px;color:#0F172A}.dfo.ph{color:#94A3B8;font-weight:400}
+.pced{display:flex;flex-direction:column;gap:6px;padding:10px;border:1.5px dashed #CBD5E1;border-radius:14px}.pcs{display:flex;flex-wrap:wrap;gap:6px}
+.pcc{padding:6px 12px;border-radius:999px;border:1.5px solid #CBD5E1;background:#fff;color:#475569;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.pcc[aria-pressed=true]{background:#ECFDF5;border-color:#10B981;color:#065F46}.pcc[aria-pressed=true]::before{content:'✓ '}
+.pcs.ro .pcc::before{content:''}.pcc.miss{background:#FEF2F2!important;border-color:#F87171!important;color:#B91C1C!important}.pcc.dm[aria-pressed=true]{background:#FEF2F2;border-color:#F87171;color:#B91C1C}.dmgq{display:flex;flex-wrap:wrap;gap:6px}
+.pcadd{display:flex;gap:6px}.pcadd input{flex:1}.rxc{gap:8px}.rph{display:flex;flex-direction:column;gap:6px}.rph .btn{align-self:flex-start}.rphl{display:flex;gap:6px;flex-wrap:wrap}.rphl img{width:64px;height:80px;object-fit:cover;border-radius:10px;border:2px solid #10B981}.rphb{width:100%;border-radius:14px;margin-bottom:8px}
+.twk{gap:8px}.tws{border:1.5px solid #E2E8F0;border-radius:14px;padding:8px 10px;background:#fff;color:#0F172A}.tws.bad{border-color:#FECACA;background:#FEF2F2}.tws.soft{background:#F8FAFC}
+.twh{display:flex;align-items:center;gap:8px;margin-bottom:4px}.twh i{font-style:normal;font-size:18px}.twh b{flex:1;font-size:15px}.twh .num{background:#0F172A;color:#fff;border-radius:999px;padding:0 9px;font-weight:700;font-size:13px}
+.twr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #EEF2F6}.twr:first-of-type{border-top:0}.twr>span{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer}.twr b{font-size:14.5px}.twr small{font-size:12px;color:#64748B}.twr small .bad,.twr .bad{color:#B91C1C}
+.twok{padding:14px;text-align:center;font-weight:700;color:#047857;background:#ECFDF5;border-radius:14px}.twsend .btn{font-size:13px}
+.rsc h3{margin:4px 2px 6px;font-size:15px;padding-inline-end:120px}.rscg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rsb{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px 8px;border:1.5px solid #E2E8F0;border-radius:16px;background:#fff;color:#0F172A;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center;line-height:1.25}
+.rsb i{font-style:normal;font-size:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#ECFDF5,#D1FAE5)}.rsb b{position:absolute;top:4px;inset-inline-end:6px;background:#DC2626;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+.wkp{white-space:pre-wrap;font:inherit;font-size:12.5px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px;max-height:260px;overflow:auto;color:#0F172A}
 .bzmore summary{cursor:pointer;font-weight:700;padding:8px 2px;color:var(--muted)}
 .scol{display:flex;flex-direction:column;gap:14px;min-width:0}@media (max-width:899px){.scol.hasl>.cartc{order:-1}}
 .wchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600}
@@ -5045,8 +5056,7 @@ function rentTiles(){ const c=rentCounts(), own=isOwner(), t=report(sod()), L=(S
     <button class="tile" data-act="rentGo" data-f="out">${I3('chq','t3')}<div class="lbl">هويات عندك</div><div class="val num">${(S.rentals||[]).filter(rIdIn).length}</div>${held?`<div class="lbl">وتأمين <span class="num">${fx(held)}</span></div>`:''}</button>
   </div>` }
 function rentHomePage(ban){ const t=rToday(), up=(S.rentals||[]).filter(r=>r.st==='booked'&&r.pick>=t).sort((a,b)=>a.pick<b.pick?-1:1).slice(0,5), late=(S.rentals||[]).filter(r=>rLate(r)||(r.st==='booked'&&r.pick<t));
-  return `${ban}${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${greetCard()}${gsBtn()}${annBanner()}${quickGrid()}${rentHome(1)}
-  ${late.length?`<div class="card"><div class="row"><h2>⚠️ متأخرة</h2><span class="pill bad">${late.length}</span></div><div class="list">${late.slice(0,5).map(rentRow).join('')}</div></div>`:''}
+  return `${ban}${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${greetCard()}${gsBtn()}${annBanner()}${quickGrid()}${rentShort()}${rentToday()}${rentHome(1)}
   <div class="card"><div class="row"><h2>الحجوزات الجاية</h2><button class="btn sm" data-act="rentGo" data-f="soon">الكل ‹</button></div><div class="list">${up.map(rentRow).join('')||'<div class="empty">ما في حجوزات جاية. احجز من زر «حجز» تحت.</div>'}</div></div>
   ${adCard()}${pushCard()}` }
 
@@ -5073,6 +5083,8 @@ function dressList(){ const DK=RDATE2, dst=d=>{ if(!DK) return dressNow(d); cons
 function rentViewRest(tabs,c){
   if(RENTV==='set'){ const g=rCfg(); return tabs+`<div class="card"><h2>إعدادات التأجير</h2>
     <label for="rsBuf">أيام التنظيف بين حجز وحجز<input id="rsBuf" type="number" inputmode="numeric" min="0" max="7" value="${g.buffer}"><small class="fh">بعد ما يرجع الفستان، كم يوم بدّه غسيل وكوي قبل ما ينحجز مرة تانية.</small></label>
+    <label for="rsLate">غرامة التأخير عن كل يوم (₪)<input id="rsLate" type="number" inputmode="decimal" min="0" value="${g.lateFee||''}" placeholder="مثال: 20"><small class="fh">وقت الإرجاع المتأخر بتنحسب لحالها (عدد الأيام × المبلغ)، وبتقدر تغيّرها أو تشيلها.</small></label>
+    <label for="rsWg">رابط مجموعة العمال على واتساب (اختياري)<input id="rsWg" inputmode="url" value="${esc(g.wg||'')}" placeholder="https://chat.whatsapp.com/..."><small class="fh">من المجموعة: معلومات المجموعة ← دعوة عبر رابط ← نسخ الرابط. زر «ابعت للعمال» بينسخ الحجوزات وبيفتح المجموعة.</small></label>
     <label for="rsTerms">شروط الإيجار (بتنكتب على وصل الحجز)<textarea id="rsTerms" rows="4">${esc(g.terms)}</textarea><small class="fh">كل شرط بسطر لحاله. مثال: العربون 50% · عند الاستلام بدفع الباقي وبترك الهوية.</small></label>
     <button class="btn block" data-act="rcptEdit" style="margin-top:8px">🧾 تعديل سند الحجز مع معاينة</button>
     <h3 style="margin:10px 0 0;font-size:15px">🧾 شكل سند الحجز</h3>
@@ -5157,6 +5169,7 @@ function rentDetail(r){ const [stt,cls]=RST[r.st], late=rLate(r), d=dressById(r.
   <div class="rdm"><div><small>الإيجار</small><b class="num">${fx(r.price)}</b></div><div class="ok"><small>المدفوع</small><b class="num">${fx(rPaid(r))}</b></div><div class="${left>0?'bad':'ok'}"><small>الباقي</small><b class="num">${fx(left)}</b></div></div>
   ${act&&left>0?`<button class="btn block rpayb" data-act="rentPay" data-id="${r.id}">＋ تسجيل دفعة</button>`:''}
   <div class="rdk">${rFees(r)?`<span>غرامات <b class="num">${fx(rFees(r))} ₪</b></span>`:''}${r.ins?`<span>🔒 تأمين ${r.st==='back'?'(رجع)':''} <b class="num">${fx(r.ins||0)} ₪</b></span>`:''}${rInsHeld(r)?`<span>محفوظ عندك <b class="num">${fx(rInsHeld(r))} ₪</b></span>`:''}${r.insDoc?`<span>🪪 الرهن: <b>${esc(r.insDoc)}</b></span>`:''}</div>
+  ${rDetExtras(r)}
   <div class="card rdc2"><div class="rdcu"><b>👤 ${esc(r.cname)}</b>${r.cphone?`<a class="btn sm" href="tel:${esc(r.cphone)}">📞 <span class="num">${esc(r.cphone)}</span></a>`:''}</div>
     <div class="rdk">${r.cidNo?`<span>هوية <b class="num">${esc(r.cidNo)}</b></span>`:''}${r.cidImg?`<button class="lnk" data-act="viewPhoto" data-id="${r.cidImg}">🪪 صورة الهوية</button>`:''}${r.alt&&!(r.ex||[]).length?`<span>✂️ ${esc(r.alt)}</span>`:''}${r.note?`<span>📝 ${esc(r.note)}</span>`:''}</div></div>
   ${(r.ex||[]).length?`<div class="card rdc2"><b>${RT('👗 الفساتين بهالوصل')} (${n})</b>${rDlist(r).map((x,i)=>`<div class="row"><span>${i+1}. ${esc(x.name)}${x.who?` <span class="muted">· ${esc(x.who)}</span>`:''}${x.alt?`<br><span class="muted">✂️ ${esc(x.alt)}</span>`:''}</span><b class="num">${fx(x.price)} ₪</b></div>`).join('')}</div>`:''}
@@ -5185,6 +5198,7 @@ function rentPaySheet(r,mode){ const left=rLeft(r);
   return `${sheetHead(T[0]+' · #'+r.no)}<div class="card pcard pay"><label for="rpAmt">${T[1]}<input id="rpAmt" type="number" inputmode="decimal" value="${T[2]||''}"></label>
     ${T[3]&&r.ins?`<label for="rpIns">التأمين النقدي اللي استلمته هلأ (₪)<input id="rpIns" type="number" inputmode="decimal" value="${r.ins}"></label>`:''}
     ${rPayUI('طريقة الدفع')}</div>
+    ${T[3]?rOutExtras(r):''}
     ${T[3]?`<div class="card pcard debt"><label class="chk big"><input type="checkbox" id="rpId" checked> 🪪 استلمت ${esc(rDoc(r))} كرهن</label>${r.cidImg?'':`<label class="btn" for="roIdImg" id="roIdLbl">📷 صوّر الهوية (اختياري)</label><input id="roIdImg" type="file" accept="image/*" capture="environment" hidden>`}<small class="fh">بترجع للزبونة لما ترجّع الفستان يوم ${rDay(r.ret)}.</small></div>`:''}
     <button class="btn primary block big" data-act="rentPayGo" data-id="${r.id}" data-m="${mode}">✓ ${mode==='out'?'تم التسليم':'تسجيل الدفعة'}</button>` }
 
@@ -5420,7 +5434,7 @@ async appUpd(){ if(!navigator.onLine){ toast('لازم تكون متصل بال�
   try{ await fetch('./?u='+Date.now(),{cache:'reload'}); const r=await navigator.serviceWorker.getRegistration(); if(r){ await r.update(); const w=r.installing||r.waiting; if(w) await new Promise(ok=>{ w.addEventListener('statechange',()=>{ if(w.state==='activated'||w.state==='redundant') ok() }); setTimeout(ok,25000) }) } }catch(e){}
   setTimeout(()=>location.reload(),300) },
 rentF(d){ RENTF=d.f; render() },
-rentCfgSave(){ S.rentCfg={buffer:Math.max(0,Math.min(7,parseInt(($('#rsBuf')||{}).value)||0)),terms:String(($('#rsTerms')||{}).value||'').trim().slice(0,800),sub:String(($('#rsSub')||{}).value||'').trim().slice(0,80),hide:[...document.querySelectorAll('.rsF')].filter(e=>!e.checked).map(e=>e.dataset.k),extra:String(($('#rsExtra')||{}).value||'').trim().slice(0,400)}; save(); toast('✓ انحفظت الإعدادات') },
+rentCfgSave(){ S.rentCfg=Object.assign({},S.rentCfg||{},{lateFee:Math.max(0,r2(+(($('#rsLate')||{}).value)||0)),wg:String(($('#rsWg')||{}).value||'').trim().slice(0,200),buffer:Math.max(0,Math.min(7,parseInt(($('#rsBuf')||{}).value)||0)),terms:String(($('#rsTerms')||{}).value||'').trim().slice(0,800),sub:String(($('#rsSub')||{}).value||'').trim().slice(0,80),hide:[...document.querySelectorAll('.rsF')].filter(e=>!e.checked).map(e=>e.dataset.k),extra:String(($('#rsExtra')||{}).value||'').trim().slice(0,400)}); save(); toast('✓ انحفظت الإعدادات') },
 rentNew(){ if(rentMode()){ closeSheet(); A.go({tab:'sell'}); return } if(!S.rentOn){ S.rentOn=1; S.dresses=S.dresses||[]; S.rentals=S.rentals||[] }
   openSheet(rentForm(null)); setTimeout(()=>rentAvailUI(0),50) },
 rentEdit(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; if(tab==='sell'){ tab='more'; sub='rent'; RENTV='book'; render() } openSheet(rentForm(r)); setTimeout(()=>rentAvailUI(r.id),50) },
@@ -5457,11 +5471,12 @@ rentOut(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); RIDIMG=null; if(r) op
 async rentPayGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const a=r2(+(($('#rpAmt')||{}).value)||0), ins=r2(+(($('#rpIns')||{}).value)||0), m=RP().m; if((a>0||ins>0)&&!rpOk()) return;
   if(a<0||ins<0) return; if(a>rLeft(r)+0.001){ toast(`المبلغ أكبر من الباقي (${fx(rLeft(r))} ₪)`); return }
   if(d.m==='pay'&&a<=0){ toast('اكتب المبلغ'); return }
-  r.pays=r.pays||[]; if(a>0) r.pays.push(...rpEnt(a,'rent',Date.now())); if(d.m==='out'){ r.idHeld=($('#rpId')||{}).checked?1:0; if(RIDIMG){ try{ const k='rid'+Date.now(); await idb('readwrite',st=>st.put(RIDIMG,k)); r.cidImg=k }catch(e){} RIDIMG=null } if(ins>0) r.pays.push(...rpEnt(ins,'ins',Date.now())); r.st='out'; r.outAt=Date.now(); audit(`تسليم فستان #${r.no} لـ${r.cname}`) }
+  r.pays=r.pays||[]; if(a>0) r.pays.push(...rpEnt(a,'rent',Date.now())); if(d.m==='out'){ r.idHeld=($('#rpId')||{}).checked?1:0; if(RIDIMG){ try{ const k='rid'+Date.now(); await idb('readwrite',st=>st.put(RIDIMG,k)); r.cidImg=k }catch(e){} RIDIMG=null } if(ins>0) r.pays.push(...rpEnt(ins,'ins',Date.now())); if($('#pcsOut')) r.pcsOut=pcsGet('#pcsOut'); { const ph=rPhTake(); if(ph.length) r.phOut=ph } r.st='out'; r.outAt=Date.now(); audit(`تسليم فستان #${r.no} لـ${r.cname}`) }
   save(); closeSheet(); render(); const lt=(r.pays||[]).length?r.pays[r.pays.length-1].ts:0; if(lt&&(a>0||ins>0)) rentRcpt(r,lt,d.m==='out'?'✓ انسلّم الفستان · سند القبض':'✓ انسجلت الدفعة · سند القبض'); else A.rentView({id:r.id}); toast(d.m==='out'?'✓ انسلّم الفستان':'✓ انسجلت الدفعة') },
 rentBack(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const held=rInsHeld(r), late=Math.max(0,Math.round((ymdT2(rToday())-ymdT2(r.ret))/DAY));
   openSheet(`${sheetHead('استلام الفستان · #'+r.no)}<p style="margin:0">${late?`⚠️ الفستان متأخر <b class="num">${late}</b> يوم عن موعده.`:'✓ الفستان راجع بموعده.'}</p>
-    <div class="card pcard debt"><h2>غرامات (إذا في)</h2><div class="grid2"><label for="rbLate">غرامة تأخير (₪)<input id="rbLate" type="number" inputmode="decimal" placeholder="0"></label><label for="rbDmg">تلف أو تنظيف زيادة (₪)<input id="rbDmg" type="number" inputmode="decimal" placeholder="0"></label></div><input id="rbNote" placeholder="وصف التلف (اختياري)"></div>
+    ${rBackExtras(r)}
+    <div class="card pcard debt"><h2>غرامات (إذا في)</h2><div class="grid2"><label for="rbLate">غرامة تأخير (₪)${late&&rCfg().lateFee>0?` <small class="muted">${late} × ${fx(rCfg().lateFee)}</small>`:''}<input id="rbLate" type="number" inputmode="decimal" placeholder="0" value="${late&&rCfg().lateFee>0?r2(late*rCfg().lateFee):''}"></label><label for="rbDmg">تلف أو تنظيف زيادة (₪)<input id="rbDmg" type="number" inputmode="decimal" placeholder="0"></label></div><input id="rbNote" placeholder="وصف التلف (اختياري)"></div>
     ${held>0?`<div class="card pcard pay"><h2>التأمين النقدي</h2><p style="margin:0">محفوظ عندك <b class="num">${fx(held)}</b> ₪. الغرامات وباقي الإيجار (${fx(rLeft(r))} ₪) بينخصموا منه، والباقي بيرجع للزبونة.</p></div>`:rLeft(r)>0?`<label for="rbRent">باقي الإيجار اللي بتقبضه هلأ (₪)<input id="rbRent" type="number" inputmode="decimal" value="${rLeft(r)}"></label>`:''}
     ${held>0?'':'<p class="fh" style="margin:0">إذا في غرامة، بتنقبض هلأ قبل ما ترجع الهوية.</p>'}
     ${rPayUI(held>0?'طريقة إرجاع التأمين':'طريقة الدفع')}
@@ -5474,7 +5489,7 @@ rentBackGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; con
   if(fee-fromIns>0.004) r.pays.push(...rpEnt(r2(fee-fromIns),'fee',now).map(e=>note?Object.assign(e,{det:note}):e));
   const lr=Math.min(held,rLeft(r)); if(lr>0){ r.pays.push({ts:now,amt:lr,m:'none',k:'rent'}); held=r2(held-lr) }
   const used=r2(fromIns+lr); if(used>0) r.pays.push({ts:now,amt:-used,m:'none',k:'insback'}); if(held>0) r.pays.push(...rpEnt(-held,'insback',now));
-  if(r.idHeld&&($('#rbId')||{}).checked) r.idBack=now;
+  if(r.idHeld&&($('#rbId')||{}).checked) r.idBack=now; if($('#pcsBack')){ const all=[...document.querySelectorAll('#pcsBack .pcc')].map(b=>b.dataset.n), ok=pcsGet('#pcsBack'); r.pcsMiss=all.filter(n=>!ok.includes(n)); if(!r.pcsMiss.length) delete r.pcsMiss } { const ph=rPhTake(); if(ph.length) r.phBack=ph }
   r.st='back'; r.backAt=now; [r.dressId,...(r.ex||[]).map(x=>x.id)].forEach(i=>{ const dd=dressById(i); if(dd) dd.wash=now }); if(note) r.dmg=note; audit(`إرجاع فستان #${r.no}${fee?` · غرامات ${fx(fee)} ₪`:''}`); save(); closeSheet(); render(); if(r.pays.some(p=>p.ts===now)) rentRcpt(r,now,'✓ رجع الفستان · السند'); else A.rentView({id:r.id}); toast('✓ رجع الفستان'+(held>0?` · رجّع للزبونة ${fx(held)} ₪`:'')) },
 rentPost(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const ev=r.event||r.pick;
   openSheet(`${sheetHead(RT('📅 تأجيل موعد الحجز #')+r.no)}<p class="muted" style="margin:0">${esc(r.cname)} · ${esc(rDnames(r)||r.dname)}<br>الموعد الحالي: المناسبة ${rDay(ev)} · استلام ${rDay(r.pick)} · إرجاع ${rDay(r.ret)}</p>
@@ -5514,10 +5529,11 @@ dressEdit(d){ const x=+d.id?dressById(d.id):null, g=x||{}; RDIMG=null;
     <div class="grid2"><label for="dfColor">اللون<input id="dfColor" value="${esc(g.color||'')}"></label><label for="dfPrice">سعر الإيجار (₪)<input id="dfPrice" type="number" inputmode="decimal" value="${g.price||''}"></label></div>
     <div class="grid2"><label for="dfIns">التأمين المعتاد (₪)<input id="dfIns" type="number" inputmode="decimal" value="${g.ins||''}"></label><label for="dfCost">تكلفة الفستان (اختياري)<input id="dfCost" type="number" inputmode="decimal" value="${g.cost||''}"></label></div>
     <label for="dfNote">ملاحظة<input id="dfNote" value="${esc(g.note||'')}"></label>
+    ${pcsEditor(g,x?g.cat:d.cat)}
     ${x?`<div class="card"><h2>حجوزاته</h2><div class="list">${(S.rentals||[]).filter(r=>rHas(r,x.id)&&r.st!=='cancel').sort((a,b)=>a.pick<b.pick?1:-1).slice(0,12).map(rentRow).join('')||'<div class="empty">لسا ما انحجز</div>'}</div>${x.cost?`<p class="fh" style="margin:0">رجّع من تكلفته: <b class="num">${fx(r2((S.rentals||[]).filter(r=>r.dressId===x.id).reduce((a,r)=>a+rPaid(r)+rFees(r),0)))}</b> من <b class="num">${fx(x.cost)}</b> ₪</p>`:''}</div>`:''}
     <button class="btn primary block big" data-act="dressSave" data-id="${x?x.id:0}">حفظ الفستان</button>`) },
 dressSave(d){ const v=k=>String(($('#'+k)||{}).value||'').trim(), n=v('dfName'); if(!n){ toast('اكتب اسم الفستان'); return }
-  const data={name:n.slice(0,60),code:v('dfCode').slice(0,20),size:v('dfSize').slice(0,20),color:v('dfColor').slice(0,30),price:r2(+v('dfPrice')||0),ins:r2(+v('dfIns')||0),cost:r2(+v('dfCost')||0),note:v('dfNote').slice(0,120)}; if($('#dfCat')) data.cat=v('dfCat')==='suit'?'suit':'';
+  const data={name:n.slice(0,60),code:v('dfCode').slice(0,20),size:v('dfSize').slice(0,20),color:v('dfColor').slice(0,30),price:r2(+v('dfPrice')||0),ins:r2(+v('dfIns')||0),cost:r2(+v('dfCost')||0),note:v('dfNote').slice(0,120)}; if($('#dfCat')) data.cat=v('dfCat')==='suit'?'suit':''; if($('#dfPcs')) data.pcs=[...document.querySelectorAll('#dfPcs .pcc[aria-pressed=true]')].map(b=>b.dataset.n).slice(0,20);
   if(RDIMG) data.img=RDIMG; S.dresses=S.dresses||[]; const x=+d.id?dressById(d.id):null;
   if(x){ Object.assign(x,data); (S.rentals||[]).forEach(r=>{ if(rHas(r,x.id)&&r.st==='booked') r.dname=rDnames(r) }) } else S.dresses.push({id:S.nextId++,img:'',...data});
   S.rentOn=1; save(); closeSheet(); RENTV='dress'; render(); toast('✓ انحفظ الفستان') }
@@ -5773,6 +5789,68 @@ function dFixV(i){ const o=i.parentNode&&i.parentNode.querySelector('.dfo'); if(
 { const dAll=()=>setTimeout(()=>document.querySelectorAll('.dfw input[type=date]').forEach(dFixV),0); ['input','change','click'].forEach(ev=>document.addEventListener(ev,dAll)) }
 { let dT=0; new MutationObserver(()=>{ clearTimeout(dT); dT=setTimeout(dFix,30) }).observe(document.documentElement,{childList:true,subtree:true}); setTimeout(dFix,300) }
 { const _ds=A.dqSet; A.dqSet=function(d){ const r=_ds.call(this,d); const i=$('#'+d.id); if(i) dFixV(i); return r } }
+/* ===================== قطع الحجز، صور الحالة، شغل اليوم، الاختصارات، إرسال للعمال ===================== */
+const PCS_D=['طرحة','تاج','شنطة','شال أو جاكيت','كفوف','حزام'], PCS_B=['طرحة','طرحة طويلة','تاج','كفوف','جيبونة (كرانيش)','شنطة'], PCS_M=['جاكيت','بنطلون','قميص','صديري','ربطة أو بابيون','حزام','حذاء'];
+const pcsPre=cat=>S.rentKind==='suit'?PCS_M:cat==='suit'?PCS_B:PCS_D;
+function pcsChips(list,on,id,extra){ return `<div class="pcs" id="${id}">${list.map(n=>`<button type="button" class="pcc" data-act="pcsTog" data-n="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}</button>`).join('')}${extra||''}</div>` }
+function pcsEditor(g,cat){ const on=g.pcs||[], L=[...new Set([...pcsPre(cat),...on])];
+  return `<div class="pced"><b>📦 القطع اللي بتطلع معه</b><small class="fh">علّم القطع، وبتطلع قائمة فحص وقت التسليم ووقت الإرجاع.</small>${pcsChips(L,on,'dfPcs')}<div class="pcadd"><input id="dfPcsN" placeholder="قطعة ثانية (مثال: إكليل ورد)" maxlength="30"><button type="button" class="btn sm" data-act="pcsAdd">＋ إضافة</button></div></div>` }
+const pcsGet=sel=>[...document.querySelectorAll(sel+' .pcc[aria-pressed=true]')].map(b=>b.dataset.n);
+const rPcs=r=>r.pcsOut||[...new Set([r.dressId,...(r.ex||[]).map(x=>x.id)].flatMap(i=>(dressById(i)||{}).pcs||[]))];
+let RPH=[];
+function rPhUI(lbl){ RPH=[]; return `<div class="rph"><label class="btn sm" for="rphIn">📸 ${lbl}</label><input id="rphIn" type="file" accept="image/*" capture="environment" hidden><div class="rphl" id="rphL"></div></div>` }
+function rPhTake(){ const ids=RPH.map((x,i)=>'rph'+Date.now()+'_'+i); RPH.forEach((x,i)=>{ idb('readwrite',st=>st.put(x,ids[i])).catch(()=>{}) }); RPH=[]; return ids }
+function rOutExtras(r){ const L=rPcs(r);
+  return `<div class="card rxc"><h2>📦 شو طالع معها؟</h2>${L.length?`<small class="fh">علّم القطع اللي استلمتها الزبونة، ووقت الإرجاع بنفحصها.</small>${pcsChips(L,L,'pcsOut')}`:`<small class="fh">ما في قطع محددة ${RT('للفستان')}. بتقدر تحددها من تعديل ${RT('الفستان')}.</small>`}
+   ${rPhUI(RT('صوّر الفستان قبل ما يطلع'))}<small class="fh">صورة حالته وقت التسليم، إثبات إذا رجع فيه إشي.</small></div>` }
+const DMGQ=['بقعة','شق','سحّاب خربان','ناقص خرز','ريحة','حرق'];
+function rBackExtras(r){ const L=r.pcsOut||rPcs(r);
+  return `<div class="card rxc"><h2>🔎 فحص ${RT('الفستان')}</h2>${L.length?`<small class="fh">علّم شو رجع. اللي مش معلّم بينسجّل ناقص.</small>${pcsChips(L,L,'pcsBack')}`:''}
+   <div class="dmgq">${DMGQ.map(x=>`<button type="button" class="pcc dm" data-act="dmgQ" data-n="${x}">${x}</button>`).join('')}</div>
+   ${rPhUI(RT('صوّر الفستان وهو راجع'))}${(r.phOut||[]).length?`<button type="button" class="lnk" data-act="rPhView" data-id="${r.id}" data-k="phOut">👀 قارن مع صور التسليم (${r.phOut.length})</button>`:''}</div>` }
+function rDetExtras(r){ const out=r.pcsOut||[], miss=r.pcsMiss||[];
+  if(!out.length&&!miss.length&&!(r.phOut||[]).length&&!(r.phBack||[]).length) return '';
+  return `<div class="card rdc2">${out.length?`<div><b>📦 طلع معها</b><div class="pcs ro">${out.map(n=>`<span class="pcc ${miss.includes(n)?'miss':''}" aria-pressed="true">${miss.includes(n)?'✕ ':''}${esc(n)}</span>`).join('')}</div>${miss.length?`<small style="color:#B91C1C;font-weight:700">ناقص: ${miss.map(esc).join('، ')}</small>`:''}</div>`:''}
+   <div class="rdk">${(r.phOut||[]).length?`<button class="lnk" data-act="rPhView" data-id="${r.id}" data-k="phOut">📸 صور التسليم (${r.phOut.length})</button>`:''}${(r.phBack||[]).length?`<button class="lnk" data-act="rPhView" data-id="${r.id}" data-k="phBack">📸 صور الإرجاع (${r.phBack.length})</button>`:''}</div></div>` }
+/* شغل اليوم */
+function rWa(r,kind){ return `https://wa.me/${waNum(r.cphone)}?text=${encodeURIComponent(rentMsg(r,kind))}` }
+function rentToday(){ const t=rToday(), tm=ymd(ymdT2(t)+DAY), R=S.rentals||[];
+  const P=R.filter(r=>r.st==='booked'&&r.pick===t), B=R.filter(r=>r.st==='out'&&r.ret===t), L=R.filter(r=>rLate(r)||(r.st==='booked'&&r.pick<t)), N=R.filter(r=>r.st==='booked'&&r.pick===tm);
+  const W=(S.dresses||[]).filter(d=>d.wash&&N.some(r=>rHas(r,d.id)));
+  const row=(r,btn,sub)=>`<div class="twr"><span data-act="rentView" data-id="${r.id}"><b>${esc(r.cname)}</b><small>${esc(r.dname)}${sub?' · '+sub:''}</small></span>${btn}</div>`;
+  const sec=(ic,t,n,body,cls)=>n?`<div class="tws ${cls||''}"><div class="twh"><i>${ic}</i><b>${t}</b><span class="num">${n}</span></div>${body}</div>`:'';
+  const body=sec('🤝','تسليم اليوم',P.length,P.map(r=>row(r,`<button class="btn sm primary" data-act="rentOut" data-id="${r.id}">تسليم</button>`,rLeft(r)>0?`<b class="bad">باقي ${fx(rLeft(r))} ₪</b>`:'مدفوع ✓')).join(''))
+   +sec('↩️','إرجاع اليوم',B.length,B.map(r=>row(r,`<button class="btn sm primary" data-act="rentBack" data-id="${r.id}">استلمنا</button>`,rIdIn(r)?'🪪 '+esc(rDoc(r))+' عنا':'')).join(''))
+   +sec('⚠️','متأخرة',L.length,L.slice(0,6).map(r=>row(r,`<a class="btn sm wa" href="${rWa(r,r.st==='out'?'ret':'pick')}" target="_blank" rel="noopener">💬 ذكّرها</a>`,r.st==='out'?'كان لازم ترجع '+rDay(r.ret):'ما استلمت · '+rDay(r.pick))).join(''),'bad')
+   +sec('🧵','جهّز لبكرة',N.length,N.map(r=>row(r,`<a class="btn sm" href="${rWa(r,'pick')}" target="_blank" rel="noopener">💬 تذكير</a>`,[r.alt?'✂️ '+esc(r.alt):'',W.some(d=>rHas(r,d.id))?'🧺 لسا بالغسيل':''].filter(Boolean).join(' · ')||'جاهز؟')).join(''),'soft');
+  return `<div class="card twk"><div class="row"><h2>📋 شغل اليوم</h2><span class="muted">${rDay(t)}</span></div>${body||`<div class="twok">✓ ما في شغل مستعجل اليوم</div>`}
+   <div class="grid2 twsend"><button class="btn wa" data-act="wkSend" data-d="${t}">📤 اليوم للعمال</button><button class="btn wa" data-act="wkSend" data-d="${tm}">📤 بكرة للعمال</button></div></div>` }
+/* الاختصارات */
+function rentShort(){ const c=rentCounts(), idn=(S.rentals||[]).filter(rIdIn).length;
+  const S2=[['🪪','دوّر بالهوية','data-act="idFind"',''],['📋','حجوزات اليوم','data-act="rDayGo" data-o="0"',''],['📅','حجوزات بكرة','data-act="rDayGo" data-o="1"',''],['🗓️','اختار يوم','data-act="rDayGo" data-o="x"',''],[RT('👗'),'عند الزبونات','data-act="rentGo" data-f="out"',c.out],['⚠️','المتأخرة','data-act="rentGo" data-f="late"',c.late+c.lateBook],['🔐','هويات عندنا','data-act="idFind" data-h="1"',idn],['📤','للعمال','data-act="wkSend" data-d="'+ymd(ymdT2(rToday())+DAY)+'"','']];
+  return `<div class="rsc"><h3>اختصارات</h3><div class="rscg">${S2.map(([i,t,a,n])=>`<button class="rsb" ${a}><i>${i}</i><span>${t}</span>${n?`<b class="num">${n}</b>`:''}</button>`).join('')}</div></div>` }
+function idRes(q,held){ q=String(q||'').trim(); const dq=q.replace(/\D/g,''); const L=(S.rentals||[]).filter(r=>held?rIdIn(r):q.length>=2&&(String(r.cidNo||'').includes(dq||'~')||String(r.cphone||'').replace(/\D/g,'').includes(dq||'~')||String(r.cname||'').includes(q))).sort((a,b)=>b.id-a.id).slice(0,30);
+  return L.length?`<div class="list">${L.map(r=>`<button class="li" data-act="rentView" data-id="${r.id}"><span style="flex:1;min-width:0"><span class="t">${esc(r.cname)}</span> <span class="muted num">${esc(r.cidNo||'')}</span><br><span class="muted">${esc(r.dname)} · ${rDay(r.pick)} ← ${rDay(r.ret)}</span></span>${rIdIn(r)?`<span class="pill warn">🪪 ${esc(rDoc(r))} عنا</span>`:`<span class="pill ${(RST[r.st]||['','mute'])[1]}">${(RST[r.st]||[''])[0]}</span>`}</button>`).join('')}</div>`:`<div class="empty">${held?'ما في هويات محفوظة عندك هلأ ✓':q.length<2?'اكتب رقم الهوية أو الجوال أو الاسم':'ما لقينا حجز بهالبيانات'}</div>` }
+function wkMsg(k){ const G=rDayGroups(k), N=G.reduce((a,g)=>a+g[1].length,0), t=rToday(), lbl=k===t?'اليوم':k===ymd(ymdT2(t)+DAY)?'بكرة':'';
+  if(!N) return RT(`📋 ${S.shop}\nحجوزات ${lbl?lbl+' ':''}${rDay(k)}: ما في حجوزات ✓`);
+  return RT(`📋 ${S.shop}\nحجوزات ${lbl?lbl+' ':''}${rDay(k)} · ${N} حجز\n`)+G.map(([t2,L])=>`\n${t2} (${L.length})\n`+L.map((r,i)=>`${i+1}) ${rDayStage(r,k)} · ${r.cname}${r.cphone?' · '+r.cphone:''}\n    ${rDlist(r).map(x=>x.name).join(' + ')}${r.alt?'\n    ✂️ '+r.alt:''}${k===r.pick&&rLeft(r)>0?'\n    💰 باقي '+fx(rLeft(r))+' ₪':''}${k===r.pick?'\n    🪪 الرهن: '+rDoc(r):''}`).join('\n')).join('\n')+RT('\n\n— من كاشيرك الذكي') }
+Object.assign(A,{
+ pcsTog(d,el){ const b=el||document.activeElement; if(!b||!b.classList.contains('pcc')) return; b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true') },
+ pcsAdd(){ const i=$('#dfPcsN'), n=String((i||{}).value||'').trim().slice(0,30), box=$('#dfPcs'); if(!n||!box) return; if([...box.querySelectorAll('.pcc')].some(b=>b.dataset.n===n)){ toast('موجودة'); return } box.insertAdjacentHTML('beforeend',`<button type="button" class="pcc" data-act="pcsTog" data-n="${esc(n)}" aria-pressed="true">${esc(n)}</button>`); i.value='' },
+ dmgQ(d,el){ const b=el||document.activeElement, n=$('#rbNote'); if(!n) return; const on=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed',on); const P=String(n.value||'').split('،').map(x=>x.trim()).filter(Boolean).filter(x=>x!==d.n); if(on) P.push(d.n); n.value=P.join('، ') },
+ async rPhView(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const ids=r[d.k]||[], imgs=await Promise.all(ids.map(k=>idb('readonly',st=>st.get(k)).catch(()=>null)));
+   openSheet(`${sheetHead(d.k==='phOut'?'📸 صور التسليم':'📸 صور الإرجاع')}<p class="muted" style="margin:0">${esc(r.cname)} · ${esc(r.dname)} · ${fdate(d.k==='phOut'?r.outAt:r.backAt)}</p>${imgs.map(x=>x?`<img src="${x}" alt="" class="rphb">`:'<p class="fh">الصورة محفوظة على جهاز ثاني</p>').join('')}<button class="btn block" data-act="rentView" data-id="${r.id}">رجوع للحجز</button>`) },
+ rDayGo(d){ const t=rToday(); RDAYB=d.o==='x'?(RDAYB||t):ymd(ymdT2(t)+(+d.o)*DAY); RENTV='book'; A.openSub({s:'rent'}); setTimeout(()=>{ const b=$('.rdb0'); if(b) b.scrollIntoView({block:'start',behavior:'smooth'}); if(d.o==='x'){ const i=$('#rbDay'); if(i){ try{ i.showPicker() }catch(e){ i.focus() } } } },120) },
+ idFind(d){ openSheet(`${sheetHead(d.h?'🔐 الهويات اللي عندنا':'🪪 دوّر بالهوية')}${d.h?'':'<input id="idq" inputmode="search" placeholder="رقم الهوية أو الجوال أو الاسم" autocomplete="off">'}<div id="idr">${idRes('',!!d.h)}</div>`); if(!d.h) setTimeout(()=>{ const i=$('#idq'); if(i) i.focus() },80) },
+ async wkSend(d){ const m=wkMsg(d.d), g=String(rCfg().wg||'');
+   if(/^https:\/\/chat\.whatsapp\.com\//.test(g)){ try{ await navigator.clipboard.writeText(m) }catch(e){} try{ localStorage.setItem('ksr_wk_'+d.d,'1') }catch(e){} openSheet(`${sheetHead('📤 للعمال')}<p style="margin:0">✓ <b>انسخت الحجوزات.</b> افتح المجموعة واضغط مطوّلًا بخانة الكتابة ← «لصق» ← إرسال.</p><a class="btn primary block big" href="${esc(g)}" target="_blank" rel="noopener">💬 افتح مجموعة العمال</a><pre class="wkp">${esc(m)}</pre>`); return }
+   if(navigator.share){ try{ await navigator.share({text:m}); try{ localStorage.setItem('ksr_wk_'+d.d,'1') }catch(e){} return }catch(e){ if(e&&e.name==='AbortError') return } }
+   window.open('https://wa.me/?text='+encodeURIComponent(m),'_blank') }
+});
+['pcsTog','pcsAdd','dmgQ','rPhView','rDayGo','idFind','wkSend'].forEach(k=>VIEW_OK.add(k));
+A.rbShare=function(){ if(RDAYB) A.wkSend({d:RDAYB}) };
+document.addEventListener('input',e=>{ const t=e.target; if(t.id==='idq'){ const b=$('#idr'); if(b) b.innerHTML=idRes(t.value) } });
+document.addEventListener('change',e=>{ const t=e.target; if(t.id==='rphIn'&&t.files&&t.files[0]){ if(RPH.length>=6){ toast('6 صور كفاية'); return } docImg(t.files[0]).then(x=>{ RPH.push(x); const l=$('#rphL'); if(l) l.insertAdjacentHTML('beforeend',`<img src="${x}" alt="">`); t.value='' }).catch(()=>toast('ما قدرنا نقرأ الصورة')) } });
 function hubAuto(){ if(!navigator.onLine){ A._hubNext=null; openSheet(`${sheetHead('بدها نت')}<p style="margin:0">هاي العملية بتتحفظ على حساب المحل كله، فبدها نت على هذا الجهاز. البيع والديون بيضلوا شغّالين بدون نت.</p><button class="btn primary block" data-act="close">تمام</button>`); return } toast('لحظة… بنجهّز الحساب على هذا الجهاز'); A.takeHub() }
 VIEW_OK.add('pAlts'); VIEW_OK.add('pAltAdd');
 /* البيع: تنبيه الصلاحية ومكان الرف لما ينضاف الدواء */
