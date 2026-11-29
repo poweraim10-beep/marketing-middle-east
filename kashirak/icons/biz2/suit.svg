@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#312E81"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".28"/></filter></defs>
+<rect x="4" y="4" width="112" height="112" rx="30" fill="url(#g)"/>
+<path d="M34 4h52a30 30 0 0 1 30 30v6C90 30 56 28 4 46V34A30 30 0 0 1 34 4z" fill="url(#h)"/>
+<g filter="url(#s)"><path d="M38 30l22 10 22-10 10 8v60H28V38z" fill="#fff"/><path d="M60 40l-12 18 12 40 12-40z" fill="#C7D2FE"/><path d="M54 42h12l-6 8z" fill="#312E81"/><path d="M57 50h6l2 20-5 8-5-8z" fill="#E11D48"/><path d="M38 30l10 28-8-2zm44 0l-10 28 8-2z" fill="#E0E7FF"/><circle cx="60" cy="84" r="2" fill="#6366F1"/></g></svg>
