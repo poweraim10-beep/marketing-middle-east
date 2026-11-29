@@ -95,6 +95,8 @@ header .sub{font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-ov
 .rfhide{display:none!important}.stepn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#10B981;color:#fff;font-size:13px;margin-inline-end:6px;vertical-align:middle}
 .gsb{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:14.5px;text-align:start;cursor:pointer;margin-bottom:10px}.gsh{margin:10px 0 2px;font-size:14px}
 .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mgrid .mh{font-size:11px;text-align:center;color:var(--muted)}.mc{min-height:54px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 2px;gap:1px;cursor:pointer}.mc b{font-size:14px}.mc small{font-size:9.5px;color:#92400E;line-height:1.1}.mc i{font-style:normal;font-size:10px}.mc.on{background:#FEF3C7;border-color:#F59E0B;color:#78350F}.mc.hi{background:#FDE68A}.mc.td{outline:2px solid #10B981}
+.bzmain{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bzm{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:16px;border:2px solid var(--line);background:var(--surface);font:inherit;color:inherit;cursor:pointer;text-align:center}.bzm:first-child,.bzm:nth-child(2){border-color:#F472B6;background:linear-gradient(160deg,#FDF2F8,var(--surface))}.bzm .bzmi{font-size:34px;line-height:1;display:grid;place-items:center;height:46px}.bzm .bzmi img{width:46px;height:46px}.bzm b{font-size:15px}.bzm small{font-size:11.5px;color:var(--muted)}.bzm[aria-pressed=true]{border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.2)}.bzm .bzk{position:absolute;top:6px;inset-inline-end:8px;font-style:normal;color:#10B981;display:none}.bzm[aria-pressed=true] .bzk{display:block}.bzm.bzon{opacity:.7}.bzmain>.bzm:last-child:nth-child(odd){grid-column:1/-1}
+.bzmore summary{cursor:pointer;font-weight:700;padding:8px 2px;color:var(--muted)}
 .scol{display:flex;flex-direction:column;gap:14px;min-width:0}@media (max-width:899px){.scol.hasl>.cartc{order:-1}}
 .wchip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600}
 .wchip.on{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
@@ -4434,15 +4436,20 @@ function bizOnboard(){ try{ if(!S||!linked()||!isOwner()||isSeller2()||$('#sheet
   if(!force&&localStorage.getItem('ksr-biz-ob2')) return clearInterval(bizOnboard.t);
   localStorage.setItem('ksr-biz-ob','1'); localStorage.setItem('ksr-biz-ob2','1'); localStorage.removeItem('ksr-biz-force'); clearInterval(bizOnboard.t); const on=S.tplDone||{};
   const ks=Object.keys(TPLN).filter(k=>k!=='pharm');
-  openSheet(`${sheetHead('👋 أهلًا فيك! شو مجال شغلك؟')}<p style="margin:0">اختار مجال محلك، وبننزّلك أصنافه جاهزة بالأسماء والصور، وإنت بس بتحط الكمية والسعر. وبتقدر تضيف أو تلغي أي مجال بعدين من «المزيد ← مجال العمل».</p>
-    <button class="rbiz" data-act="rentPitch"><span class="rbi">👗🤵</span><span class="rbt"><b>تأجير فساتين أو بدل</b><small>فساتين نسائية · بدل شبابية</small></span><span class="rbg">تفعيل ‹</span></button>
-    <p class="muted" style="margin:0">✅ أو اختار مجال محلك (بتقدر تختار أكثر من مجال)، بعدين اضغط «تفعيل».</p>
-    <div class="bizgrid">${ks.map(k=>on[k]?`<div class="bizc bzon"><span class="bzi">${bizIc(k)}</span><span>${TPLN[k]}</span><small>✓ مفعّل عندك</small></div>`:`<button class="bizc" data-act="bizTog" data-k="${k}" aria-pressed="false"><span class="bzi">${bizIc(k)}</span><span>${TPLN[k]}</span><i class="bzk">✓</i></button>`).join('')}<button class="bizc" data-act="bizTog" data-k="pharm" aria-pressed="false"><span class="bzi">${bizIc('pharm')}</span><span>صيدلية</span><i class="bzk">✓</i></button></div>
+  openSheet(`${sheetHead('👋 أهلًا فيك! شو مجال شغلك؟')}<p style="margin:0">اختار مجال محلك، والتطبيق بيتجهّز إلك. بتقدر تختار أكثر من مجال، وتغيّر بعدين من «المزيد ← مجال العمل».</p>
+    <div class="bzmain">
+      <button class="bzm" data-act="rentPitch" data-k="dress"><span class="bzmi">👗</span><b>تأجير فساتين</b><small>أعراس · سهرة · خطوبة</small></button>
+      <button class="bzm" data-act="rentPitch" data-k="suit"><span class="bzmi">🤵</span><b>تأجير بدلات شبابية</b><small>أعراس · تخرّج · مناسبات</small></button>
+      ${['market','mobile','clothes'].map(k=>on[k]?`<div class="bzm bzon"><span class="bzmi">${bizIc(k)}</span><b>${BZMN[k]}</b><small>✓ مفعّل عندك</small></div>`:`<button class="bzm" data-act="bizTog" data-k="${k}" aria-pressed="false"><span class="bzmi">${bizIc(k)}</span><b>${BZMN[k]}</b><small>${BZMS[k]}</small><i class="bzk">✓</i></button>`).join('')}
+    </div>
+    <details class="bzmore"><summary>➕ مجالات ثانية (مطاعم، خضار، لحوم، صالون، مكتبة، صيدلية…)</summary>
+    <div class="bizgrid">${ks.filter(k=>!['market','mobile','clothes'].includes(k)).map(k=>on[k]?`<div class="bizc bzon"><span class="bzi">${bizIc(k)}</span><span>${TPLN[k]}</span><small>✓ مفعّل عندك</small></div>`:`<button class="bizc" data-act="bizTog" data-k="${k}" aria-pressed="false"><span class="bzi">${bizIc(k)}</span><span>${TPLN[k]}</span><i class="bzk">✓</i></button>`).join('')}<button class="bizc" data-act="bizTog" data-k="pharm" aria-pressed="false"><span class="bzi">${bizIc('pharm')}</span><span>صيدلية</span><i class="bzk">✓</i></button></div></details>
     <button class="btn primary block" data-act="bizGo" id="bizGoBtn" disabled>اختار مجالك أول</button>
     <button class="btn block" data-act="close">بعدين، بدي أضيف أصنافي بإيدي</button>`) }catch(_){} }
 bizOnboard.t=setInterval(bizOnboard,3000);
 setTimeout(tplSync,9000); window.addEventListener('online',()=>setTimeout(tplSync,5000));
 const TPLN={market:'سوبر ماركت',pharm:'صيدلية',veg:'فواكه وخضروات',meat:'لحوم ومجمدات وأسماك',deli:'لحوم باردة وألبان وأجبان',bake:'مخبوزات وحلويات',dry:'حبوب وبهارات ومخللات',nuts:'مكسرات وبزر',falafel:'فلافل وحمص وفول',shawarma:'شاورما ووجبات سريعة',cafe:'كافيه ومشروبات',nylon:'نايلون ومستلزمات تغليف',clean:'منظفات وأدوات منزلية',juice:'مرطبات وعصائر وبوظة',sweets:'حلويات عربية',clothes:'ملابس وأحذية',salon:'حلاقة وصالونات',stat:'مكتبة وقرطاسية',mobile:'جوالات وإكسسوارات'};
+const BZMN={market:'سوبر ماركت',mobile:'نقطة شحن وجوالات',clothes:'محل ملابس'}, BZMS={market:'بقالة · مواد غذائية',mobile:'شحن · إكسسوارات · كروت',clothes:'ملابس · أحذية'};
 const BIZI=new Set(['market','veg','meat','deli','bake','dry','nuts','falafel','shawarma','cafe','nylon','clean','juice','sweets','clothes','salon','stat','mobile','pharm']);
 const bizIc=(k,c='')=>BIZI.has(k)?`<img class="bzimg ${c}" src="icons/biz/${k}.webp" alt="" decoding="async">`:(TPLI[k]||'📦');
 const FOODT=['falafel','shawarma','cafe','clean','juice','sweets','clothes','salon','stat','mobile'];
@@ -4468,7 +4475,7 @@ function pBizView(){ const on=!!S.pharm;
 const rentMode=()=>!!(S&&S.rentOn&&!S.rentSide);
 const RPITCH=[['🪪','حجز بالاسم والهوية'],['💰','العربون والباقي'],['🧾','سند قبض على واتساب'],['🚫','ما في حجز مكرر'],['📅','الاستلام والإرجاع'],['📊','الدخل والأرباح']];
 let RKIND='dress', RPRE=null;
-const rentPitchBody=()=>{ if(S.rentKind) RKIND=S.rentKind; const nd=(S.dresses||[]).length, nr=(S.rentals||[]).length; return `${nd||nr?`<div class="rfcred" style="margin-bottom:8px">🔒 بياناتك محفوظة: <b class="num">${nd}</b> ${RT('فستان')} و<b class="num">${nr}</b> حجز. لما تفعّل بيرجعوا كلهم زي ما هم.</div>`:''}<div class="rpt0"><span>👗🤵</span><div><b>محل تأجير</b><small>اختار شو بتأجّر، والتطبيق كله بيتشكّل عليه بضغطة</small></div></div>
+let RPK0=''; const rentPitchBody=()=>{ if(RPK0){ RKIND=RPK0; RPK0='' } else if(S.rentKind) RKIND=S.rentKind; const nd=(S.dresses||[]).length, nr=(S.rentals||[]).length; return `${nd||nr?`<div class="rfcred" style="margin-bottom:8px">🔒 بياناتك محفوظة: <b class="num">${nd}</b> ${RT('فستان')} و<b class="num">${nr}</b> حجز. لما تفعّل بيرجعوا كلهم زي ما هم.</div>`:''}<div class="rpt0"><span>👗🤵</span><div><b>محل تأجير</b><small>اختار شو بتأجّر، والتطبيق كله بيتشكّل عليه بضغطة</small></div></div>
   <div class="rkind" role="radiogroup"><button type="button" data-act="rKind" data-k="dress" aria-pressed="${RKIND==='dress'}"><span>👗</span><b>فساتين نسائية</b><small>أعراس · سهرة · خطوبة</small></button><button type="button" data-act="rKind" data-k="suit" aria-pressed="${RKIND==='suit'}"><span>🤵</span><b>بدل رجالية</b><small>شبابية · أعراس · تخرّج</small></button></div>
   <div class="rpgrid">${RPITCH.map(([i,t])=>`<div><span>${i}</span>${t}</div>`).join('')}</div>
   <button class="addbig rpgo" data-act="rentOnGo" data-m="full"><span>✓</span>تفعيل</button>
@@ -5051,7 +5058,7 @@ async mgGo(){ if(!MG||!isOwner()||isSeller2()) return; const P=MG; MG=null;
   audit(`${tag}: ${P.newItems.length} صنف، ${P.sales.length} فاتورة، ${P.newCust.length} زبون`); save(); closeSheet(); render();
   toast(`✓ انضاف ${P.newItems.length} صنف و${P.sales.length} فاتورة و${P.newCust.length} زبون`) },
 rKind(d){ RKIND=d.k==='suit'?'suit':'dress'; document.querySelectorAll('[data-act=rKind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===RKIND)) },
-rentPitch(){ openSheet(`${sheetHead('تأجير فساتين أو بدل')}<div class="rhero">${rentPitchBody()}</div>`) },
+rentPitch(d){ RPK0=d&&(d.k==='dress'||d.k==='suit')?d.k:''; openSheet(`${sheetHead('تأجير فساتين أو بدل')}<div class="rhero">${rentPitchBody()}</div>`) },
 dressRec(d){ const x=dressById(d.id); if(x) openSheet(dressRecHTML(x)) },
 rCalNav(d){ const now=new Date(), c=RCAL[d.d]||[now.getFullYear(),now.getMonth()]; let [y,m]=c; m-= +d.n; if(m<0){m=11;y--} if(m>11){m=0;y++} RCAL[d.d]=[y,m]; const box=$('#rcal'+d.d); if(box) box.innerHTML=RT(rCalHTML(+d.d)) },
 rentDateGo(){ RENTV='date'; A.openSub({s:'rent'}) },
