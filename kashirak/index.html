@@ -1267,7 +1267,9 @@ function persist(local){ if(!S) return; if(!local) S._t=Date.now(); const j=JSON
 persist.flush=()=>{ const j=persist.j; if(!j) return; persist.j=null; return idb('readwrite',st=>{st.put(j,KEY);st.put(localStorage.getItem(DEVKEY),DEVKEY)}).catch(()=>{ persist.j=persist.j||j })};
 window.addEventListener('pagehide',()=>persist.flush&&persist.flush());
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&persist.flush) persist.flush() });
-function save(){ norm(S); if(isSeller2()){ if(!rebuild()) persist(); return } if(isViewer()&&!viewerMayKeep()) return; if(!expMayKeep()) return; persist(); cloudOnSave()}
+/* الجهاز الثاني: وقت عملية تأجير أو نقطة شحن، ما بنبني نسخة المحل من جديد إلا بعد ما التغيير ينحفظ كعملية (وإلا التغيير كان ينمسح قبل ما ينبعت) */
+let SYNCW=0;
+function save(){ norm(S); if(isSeller2()){ if(SYNCW>0) return; if(!rebuild()) persist(); return } if(isViewer()&&!viewerMayKeep()) return; if(!expMayKeep()) return; persist(); cloudOnSave()}
 /* قبل ما تشتغل نسخة جديدة من التطبيق: نسخة كاملة من بيانات المحل على نفس الجهاز (ما بتنحذف) */
 async function preUpdateBackup(){ try{ if(!S) return; const last=localStorage.getItem('ksr-bkver'); if(last===APPVER) return;
   const id='pre-'+APPVER+'-'+Date.now(); await idb('readwrite',st=>st.put(JSON.stringify(S),id)); localStorage.setItem('ksr-bkver',APPVER);
@@ -1359,6 +1361,7 @@ function opSale(op){
   return sale}
 /* أرقام الفساتين والحجوزات اللي انعطت رقم جديد لأنه رقمها كان مستعمل: بنحفظها لكل جهاز، عشان أي تعديل جاي منه يروح لنفس الفستان */
 /* نفس الفستان انضاف على جهازين؟ (نفس الرقم/الكود، أو نفس الاسم والمقاس واللون) بنعتبره فستان واحد */
+const DEDUP_TILL=Date.UTC(2026,10,29,14,20); /* الدمج بالاسم بس للفساتين القديمة اللي علقت قبل إصلاح المزامنة؛ الجديد بينضاف دايمًا */
 function sameDress(a,b){ const n=v=>arNorm(String(v||'')).replace(/\s+/g,''); if(n(a.code)||n(b.code)) return !!n(a.code)&&n(a.code)===n(b.code)&&n(a.name)===n(b.name); return !!n(a.name)&&n(a.name)===n(b.name)&&n(a.size)===n(b.size)&&n(a.color)===n(b.color)&&(a.cat||'')===(b.cat||'') }
 function idMapOf(op){ S._idm=S._idm||{}; const k=String(op.dev||'_'); return S._idm[k]=S._idm[k]||{} }
 function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null; let r=null;
@@ -1382,7 +1385,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
       S.rentals=S.rentals||[]; S.dresses=S.dresses||[]; const M=idMapOf(op), td=id=>M['d'+id]||id;
       (op.dresses||[]).forEach(x0=>{ const x=Object.assign({},x0), was=x._on, o=x.id; delete x._on; x.id=td(o); const i=S.dresses.findIndex(y=>y.id===x.id);
         if(i>=0&&(was!=null||M['d'+o])){ S.dresses[i]=x; return }
-        if(was==null&&!M['d'+o]){ const dup=S.dresses.find(y=>!M['o'+y.id]&&sameDress(y,x)); if(dup){ M['d'+o]=dup.id; if(!dup.img&&x.img) dup.img=x.img; ['code','size','color','note','price','cat'].forEach(k=>{ if((dup[k]==null||dup[k]==='')&&x[k]!=null&&x[k]!=='') dup[k]=x[k] }); return } }
+        if(was==null&&!M['d'+o]&&+op.ts<DEDUP_TILL){ const dup=S.dresses.find(y=>!M['o'+y.id]&&sameDress(y,x)); if(dup){ M['d'+o]=dup.id; if(!dup.img&&x.img) dup.img=x.img; ['code','size','color','note','price','cat'].forEach(k=>{ if((dup[k]==null||dup[k]==='')&&x[k]!=null&&x[k]!=='') dup[k]=x[k] }); return } }
         if(i>=0){ const nid=S.nextId++; M['d'+o]=nid; x.id=nid } M['o'+x.id]=1; S.dresses.push(x); if(x.id>=S.nextId) S.nextId=x.id+1 });
       (op.rentals||[]).forEach(r0=>{ const r=JSON.parse(JSON.stringify(r0)), o=r.id; r.dressId=td(r.dressId); (r.ex||[]).forEach(e=>{ e.id=td(e.id) }); if(M['r'+o]) r.id=M['r'+o];
         const i=S.rentals.findIndex(y=>y.id===r.id); if(i>=0&&S.rentals[i].created===r.created) S.rentals[i]=r; else { if(i>=0){ r.id=S.nextId++; M['r'+o]=r.id } S.rentals.push(r) } if(r.id>=S.nextId) S.nextId=r.id+1 });
@@ -5589,7 +5592,7 @@ dressSave(d){ const v=k=>String(($('#'+k)||{}).value||'').trim(), n=v('dfName');
 /* نقطة الشحن من أي جهاز: الجوالات والبطاقات اللي تغيّرت بتوصل للمحل كعملية */
 ['chOnGo','chOff','chCfgSave','chNewGo','chPay','chOut','chCardGo'].forEach(k=>{ const f=A[k]; if(!f) return; A[k]=function(d,el){ if(!isSeller2()) return f.call(this,d,el);
   const b4=new Map((S.charges||[]).map(x=>[x.id,JSON.stringify(x)])), b4c=new Map((S.chCards||[]).map(x=>[x.id,JSON.stringify(x)])), c0=JSON.stringify(S.chg||{});
-  const res=f.call(this,d,el); const R=(S.charges||[]).filter(x=>b4.get(x.id)!==JSON.stringify(x)), C=(S.chCards||[]).filter(x=>b4c.get(x.id)!==JSON.stringify(x)), cf=JSON.stringify(S.chg||{});
+  SYNCW++; let res; try{ res=f.call(this,d,el) } finally { SYNCW=Math.max(0,SYNCW-1) } const R=(S.charges||[]).filter(x=>b4.get(x.id)!==JSON.stringify(x)), C=(S.chCards||[]).filter(x=>b4c.get(x.id)!==JSON.stringify(x)), cf=JSON.stringify(S.chg||{});
   if(R.length||C.length||cf!==c0) opQueue({id:opId(),k:'chg',ts:Date.now(),charges:JSON.parse(JSON.stringify(R)),cards:JSON.parse(JSON.stringify(C)),cfg:cf!==c0?S.chg:null}); return res } });
 /* كل الأجهزة متساوية بالتأجير: على أي جهاز غير الأساسي، التغيير بيتسجّل عملية وبيوصل للمحل زي البيع */
 /* مقارنة الفستان قبل وبعد: الصورة بتنقارن ببصمتها، عشان تحميل الصورة ما ينحسب تعديل */
@@ -5598,8 +5601,10 @@ function rSyncWrap(k){ const f=A[k]; if(!f) return; A[k]=function(d,el){ if(!isS
   const FL=()=>JSON.stringify([S.rentOn,S.rentSide,S.rentKind,S.rentCfg]), b4r=new Map((S.rentals||[]).map(r=>[r.id,JSON.stringify(r)])), b4d=new Map((S.dresses||[]).map(x=>[x.id,dJ(x)])), fl0=FL();
   const fin=()=>{ const R=(S.rentals||[]).filter(r=>b4r.get(r.id)!==JSON.stringify(r)), D=(S.dresses||[]).filter(x=>b4d.get(x.id)!==dJ(x)).map(x=>Object.assign(JSON.parse(JSON.stringify(x)),{_on:b4d.has(x.id)?1:null})), fl=FL();
     const DR=[...b4r.keys()].filter(id=>!(S.rentals||[]).some(r=>r.id===id)).map(id=>({id,created:JSON.parse(b4r.get(id)).created}));
-    if(!R.length&&!D.length&&!DR.length&&fl===fl0) return; opQueue({id:opId(),k:'rent',ts:Date.now(),...(DR.length?{delR:DR}:{}),rentals:JSON.parse(JSON.stringify(R)),dresses:D,flags:fl!==fl0?{rentOn:S.rentOn,rentSide:S.rentSide,rentKind:S.rentKind,rentCfg:S.rentCfg}:null}) };
-  const res=f.call(this,d,el); if(res&&typeof res.then==='function') return res.then(v=>{ fin(); return v }); fin(); return res } }
+    if(!R.length&&!D.length&&!DR.length&&fl===fl0) return false; opQueue({id:opId(),k:'rent',ts:Date.now(),...(DR.length?{delR:DR}:{}),rentals:JSON.parse(JSON.stringify(R)),dresses:D,flags:fl!==fl0?{rentOn:S.rentOn,rentSide:S.rentSide,rentKind:S.rentKind,rentCfg:S.rentCfg}:null}); return true };
+  SYNCW++; let res; const end=()=>{ SYNCW=Math.max(0,SYNCW-1); const q=fin(); if(!q&&!SYNCW&&isSeller2()){ if(!rebuild()) persist() } };
+  try{ res=f.call(this,d,el) }catch(e){ SYNCW=Math.max(0,SYNCW-1); throw e }
+  if(res&&typeof res.then==='function') return res.then(v=>{ end(); return v },e=>{ SYNCW=Math.max(0,SYNCW-1); throw e }); end(); return res } }
 ['rentNew','rcptSave','rentOnGo','rentOff','rentOffAsk','rentModeSet','rentKindSet','rentRevAsk','rentRevGo','rentCfgSave','rentEdit','rentSave','rentPay','rentOut','rentPayGo','rentBack','rentBackGo','rentCancel','rentCancelGo','dressEdit','dressSave','washSet','washDone','trfOkR','rentPostGo','rentDelGo','trashBack'].forEach(rSyncWrap);
 document.addEventListener('change',e=>{ const t=e.target; if(!t) return;
   if(['rfEvent','rfPick','rfRet'].includes(t.id)) setTimeout(()=>{ rWdUI(); rfDqUI() },0);
