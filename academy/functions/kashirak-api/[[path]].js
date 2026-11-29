@@ -887,6 +887,19 @@ async function admin(env, request, b) {
     for (const i of it) { const q = +i.qty || 0; if (q < 0) neg++; if (q <= 0) continue; inStock++; units += q; cost += q * (+i.cost || 0); price += q * (+i.price || 0); if (!(+i.cost > 0)) noCost++; }
     return json({ ok: true, name: sh.name, updated: sh.updated, items: it.length, inStock, units: r2(units), cost: r2(cost), price: r2(price), noCost, neg });
   }
+  if (b === 'debtdiag' && m === 'GET') { // فحص ديون الزبائن لمحل: قراءة فقط. حسابات مكررة بأسماء متشابهة، وحركات آخر أيام
+    const id = clean(new URL(request.url).searchParams.get('id'), 40), days = Math.min(30, Math.max(1, +new URL(request.url).searchParams.get('d') || 3)); if (!id) return err('محل غير معروف');
+    const sh = await env.DB.prepare('SELECT id, name, updated FROM ksr_shops WHERE id = ?').bind(id).first(); if (!sh) return err('ما في محل', 404);
+    let st = {}; try { st = JSON.parse(await stateText(await readState(env, sh.id))); } catch { return err('ما قدرنا نقرأ بيانات المحل'); }
+    const r2 = (n) => Math.round(n * 100) / 100, cs = Array.isArray(st.customers) ? st.customers : [], since = Date.now() - days * 864e5;
+    const nrm = (x) => String(x || '').toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, '');
+    const bal = (c) => r2((c.ledger || []).reduce((a, l) => a + (l.cur && l.cur !== 'ILS' ? 0 : +l.amt || 0), 0));
+    const grp = new Map(); for (const c of cs) { const k = nrm(c.name); if (!k) continue; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(c); }
+    const dups = [...grp.values()].filter((g) => g.length > 1).map((g) => g.map((c) => ({ id: c.id, name: c.name, bal: bal(c), n: (c.ledger || []).length })));
+    const recent = cs.map((c) => ({ id: c.id, name: c.name, bal: bal(c), rows: (c.ledger || []).filter((l) => +l.ts >= since).map((l) => ({ ts: l.ts, amt: l.amt, note: l.note, det: l.det, cur: l.cur, urg: l.urg })) })).filter((c) => c.rows.length).sort((a, b) => Math.max(...b.rows.map((x) => x.ts)) - Math.max(...a.rows.map((x) => x.ts))).slice(0, 60);
+    const aud = (Array.isArray(st.audit) ? st.audit : []).filter((x) => +x.ts >= since && /دين|دفعة|سداد|تسديد|زبون|حساب/.test(String(x.what || ''))).slice(-120).reverse();
+    return json({ ok: true, name: sh.name, updated: sh.updated, customers: cs.length, total: r2(cs.reduce((a, c) => a + Math.max(0, bal(c)), 0)), dups, recent, aud, days });
+  }
   if (b === 'costdiag' && m === 'GET') { // فحص تكلفة المبيعات لمحل: قراءة فقط. بيطلّع الفواتير والأصناف اللي تكلفتها مش منطقية
     const id = clean(new URL(request.url).searchParams.get('id'), 40); if (!id) return err('محل غير معروف');
     const sh = await env.DB.prepare('SELECT id, name, updated FROM ksr_shops WHERE id = ?').bind(id).first(); if (!sh) return err('ما في محل', 404);
