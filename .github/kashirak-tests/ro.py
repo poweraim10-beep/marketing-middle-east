@@ -15,6 +15,10 @@ with sync_playwright() as p:
             await A.rentSave({id:0}); closeSheet(); const r=S.rentals.find(r=>r.cname==='سلمى التجربة'); if(r&&!rPaid(r)){ r.pays=r.pays||[]; r.pays.push({ts:Date.now(),amt:50,m:'cash',k:'dep'}) } save(); return r.id }""")
         pg.evaluate(f"()=>{{ A.rentCancel({{id:{rid}}}) }}"); pg.click('[data-act=rentCancelGo]'); pg.wait_for_timeout(200)
         ok(f'[{sf}] الحجز انلغى والعربون صار رصيد', pg.evaluate(f"()=>{{ const r=S.rentals.find(x=>x.id==={rid}); return [r.st,r.keep] }}")==['cancel',50])
+        # زر «رجّع الحجز» داخل الحجز الملغي نفسه (مش بس من داخل الفستان)
+        pg.evaluate(f"()=>{{ A.rentView({{id:{rid}}}) }}"); pg.wait_for_timeout(150)
+        ok(f'[{sf}] الحجز الملغي: زر «رجّع الحجز» بيشتغل', pg.evaluate("()=>{ const b=document.querySelector('#sheet.open [data-act=rentReviveAsk]'); if(!b) return false; b.click(); return !!document.querySelector('#sheet.open [data-act=rentReviveGo]') }"))
+        pg.evaluate("()=>closeSheet()")
         # الرئيسية: اختصار التأجير المفتوح والمؤجّلة
         pg.evaluate("()=>{ closeSheet(); tab='home'; sub=''; render() }")
         sc=pg.evaluate("()=>[...document.querySelectorAll('.rsb')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
