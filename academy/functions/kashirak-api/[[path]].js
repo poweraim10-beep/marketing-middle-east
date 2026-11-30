@@ -159,6 +159,8 @@ const isBoss = (s, dev) => !!dev && (dev === s.main || activeDevs(s).some((x) =>
 // mainSeen/now: الأجهزة بتعرف إذا الجهاز اللي ماسك الدور غايب، فبتستلمه لحالها (كل الأجهزة أساسية)
 const mainSeenOf = (s) => { try { const d = JSON.parse(s.devices || '{}'); return (d[s.main] || {}).last || 0; } catch { return 0; } };
 const pubShop = (s) => ({ mainSeen: mainSeenOf(s), now: nowMs(), multi: true, sellers: sellersOf(s), restored: s.restored || 0, wa: s.wa || '', id: s.id, acct: s.acct, owner: s.owner, phone: s.phone, name: s.name, main: s.main, version: s.version, updated: s.updated, size: s.size, haspass: !!s.hash });
+// الجهاز الماسك للدور بيبلّغ إذا صار بالخلفية (اللابتوب انسكّر أو انتقل لنافذة ثانية، الجوال انقفل): هيك جهاز مفتوح بيستلم بسرعة بدل ما يستنى
+async function mainHidOf(env, shop) { try { const h = await env.DB.prepare("SELECT v, t FROM ksr_sig WHERE shop = ? AND k = 'hid'").bind(shop.id).first(); return !!(h && h.v && h.v === shop.main && nowMs() - h.t < 12 * 3600e3); } catch { return false; } }
 async function seen(env, shop, device, label) {
   if (!device) return;
   let d = {}; try { d = JSON.parse(shop.devices || '{}'); } catch {}
@@ -626,8 +628,13 @@ export async function onRequest({ request, env, params }) {
       if (device && device === shop.main && (dq === '1' || dq === '0')) {
         await env.DB.prepare("INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'dirty', ?, ?) ON CONFLICT(shop, k) DO UPDATE SET v = excluded.v, t = excluded.t").bind(shop.id, dq === '1' ? device : '', nowMs()).run().catch(() => {});
       }
+      const vq = url.searchParams.get('vis');
+      if (device && device === shop.main && (vq === '0' || vq === '1')) {
+        await env.DB.prepare("INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'hid', ?, ?) ON CONFLICT(shop, k) DO UPDATE SET v = excluded.v, t = excluded.t").bind(shop.id, vq === '0' ? device : '', nowMs()).run().catch(() => {});
+      }
       const have = parseInt(url.searchParams.get('have') || '-1', 10);
       const out = { shop: pubShop(shop) };
+      out.shop.mainHid = await mainHidOf(env, shop);
       if (shop.version > have && shop.version > 0) out.data = await readState(env, shop.id);
       const ops = (await env.DB.prepare('SELECT data FROM ksr_ops WHERE shop = ? ORDER BY t LIMIT 800').bind(shop.id).all()).results || [];
       if (ops.length) out.ops = ops.map((x) => { try { return JSON.parse(x.data); } catch { return null; } }).filter(Boolean);
@@ -674,9 +681,10 @@ export async function onRequest({ request, env, params }) {
       if (!dev) return err('رقم الجهاز ناقص');
       if (shop.main && shop.main !== dev && !q.force && !q.password) {
         const dg = await env.DB.prepare("SELECT v, t FROM ksr_sig WHERE shop = ? AND k = 'dirty'").bind(shop.id).first().catch(() => null);
-        const dirty = !!(dg && dg.v && dg.v === shop.main), away = nowMs() - mainSeenOf(shop);
+        const dirty = !!(dg && dg.v && dg.v === shop.main), away = nowMs() - mainSeenOf(shop), hid = await mainHidOf(env, shop);
         // استلام تلقائي: بس إذا الجهاز الماسك غايب (دقيقة ونص، أو 10 دقايق إذا عليه شغل ما انرفع — وشغله بيرجع ينضاف لما يفتح)
-        if (q.auto) { if (away < (dirty ? 600e3 : 90e3)) return err('الجهاز الثاني شغّال', 409, { code: 'main_here' }); }
+        // الماسك بالخلفية: 15 ثانية (أو دقيقة إذا عليه شغل ما انرفع، وشغله بيرجع ينضاف لما يفتح)
+        if (q.auto) { if (away < (hid ? (dirty ? 60e3 : 15e3) : (dirty ? 600e3 : 90e3))) return err('الجهاز الثاني شغّال', 409, { code: 'main_here' }); }
         else if (dirty) return err('الجهاز الثاني عنده شغل لسا ما انرفع', 409, { code: 'main_dirty', label: (devsOf(shop)[shop.main] || {}).label || '' });
       }
       if (q.auto) {
