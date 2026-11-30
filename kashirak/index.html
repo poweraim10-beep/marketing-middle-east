@@ -3506,13 +3506,13 @@ function docPages(title,sub,blocks){
         x.fillStyle='#E2E8F0';x.fillRect(M,y+rowH-1,tw,1);y+=rowH});
       if(!t.rows.length){need(50);txt('لا يوجد',W/2,y+24,'center',22,0,'#64748B');y+=50}
       y+=24}
-    else if(bl.cards){ const tw=W-2*M, P=22, gap=18, wR=Math.round(tw*0.54), wL=tw-wR;
+    else if(bl.cards){ const tw=W-2*M, P=22, gap=64, wR=Math.round(tw*0.54), wL=tw-wR;
       const wrap=(t,sz,b,mw)=>{ x.font=F(sz,b); const out=[]; String(t||'').split('\n').forEach(par=>{ let ln=''; par.split(/\s+/).forEach(w=>{ const tt=ln?ln+' '+w:w; if(x.measureText(tt).width>mw&&ln){ out.push(ln); ln=w } else ln=tt }); if(ln) out.push(ln) }); return out.length?out:[''] };
       if(!bl.cards.length){need(50);txt('لا يوجد',W/2,y+24,'center',24,0,'#64748B');y+=50}
-      bl.cards.forEach(c=>{ const nmL=wrap(c.name,30,1,wR-2*P-150), drL=wrap(c.dress||'—',27,1,wL-2*P), nt=(c.lines||[]).filter(Boolean), ntL=[]; nt.forEach(l=>wrap(l,25,0,tw-2*P).forEach(z=>ntL.push(z)));
+      bl.cards.forEach((c,ci)=>{ const nmL=wrap(c.name,30,1,wR-2*P-150), drL=wrap(c.dress||'—',27,1,wL-2*P), nt=(c.lines||[]).filter(Boolean), ntL=[]; nt.forEach(l=>wrap(l,25,0,tw-2*P).forEach(z=>ntL.push(z)));
         const topH=Math.max(P+nmL.length*40+(c.phone?44:0)+P-4, P+34+drL.length*38+P-4), hlL=(c.hl||[]).filter(z=>z&&z.t).map(z=>({...z,L:wrap(z.t,26,1,tw-2*P-24)})), hlH=hlL.reduce((a,z)=>a+z.L.length*36+16+10+(ntL.length?12:0),0), botH=P+(ntL.length?ntL.length*36:(hlL.length?0:36))+hlH+(c.amt!=null?64:0)+P-6, h=topH+botH;
         need(h+gap);
-        x.fillStyle='#FFFFFF';x.fillRect(M,y,tw,h);x.strokeStyle='#CBD5E1';x.lineWidth=2;x.strokeRect(M+1,y+1,tw-2,h-2);
+        x.fillStyle='#FFFFFF';x.fillRect(M,y,tw,h);x.strokeStyle='#0B1B2B';x.lineWidth=3;x.strokeRect(M+1.5,y+1.5,tw-3,h-3);
         x.fillStyle='#F1F5F9';x.fillRect(M+2,y+2,tw-4,topH-2);x.fillStyle='#CBD5E1';x.fillRect(M,y+topH,tw,2);x.fillRect(M+wL,y,2,topH);
         let yy=y+P+18; const R=W-M-P;
         if(c.tag){ x.font=F(24,1); const tgw=x.measureText(c.tag).width+28; x.fillStyle=c.tagc||'#0B1B2B'; x.fillRect(R-tgw,yy-20,tgw,40); txt(c.tag,R-14,yy,'right',24,1,'#FFFFFF') ; nmL.forEach((l,i)=>txt(l,R-tgw-16,yy+i*40,'right',30,1)) } else nmL.forEach((l,i)=>txt(l,R,yy+i*40,'right',30,1));
@@ -3524,6 +3524,7 @@ function docPages(title,sub,blocks){
           x.font=F(28,1); const lw=x.measureText(c.amtLbl||'الباقي').width, aw=x.measureText(c.amt).width;
           txt(c.amtLbl||'الباقي',R-14,by+bh/2,'right',28,1,c.amtCol||'#B91C1C'); x.direction='ltr'; txt(c.amt,M+P+6,by+bh/2,'left',30,1,c.amtCol||'#B91C1C'); x.direction='rtl';
           x.strokeStyle=c.amtCol||'#B91C1C'; x.lineWidth=2; x.setLineDash([3,7]); x.beginPath(); x.moveTo(M+P+aw+22,by+bh/2+8); x.lineTo(R-14-lw-16,by+bh/2+8); x.stroke(); x.setLineDash([]) }
+        if(ci<bl.cards.length-1&&y+h+gap<H-110){ x.fillStyle='#0B1B2B'; x.fillRect(M,y+h+gap/2-4,tw,8) }
         y+=h+gap });
       y+=10 }
   });
