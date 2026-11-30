@@ -3506,6 +3506,22 @@ function docPages(title,sub,blocks){
         x.fillStyle='#E2E8F0';x.fillRect(M,y+rowH-1,tw,1);y+=rowH});
       if(!t.rows.length){need(50);txt('لا يوجد',W/2,y+24,'center',22,0,'#64748B');y+=50}
       y+=24}
+    else if(bl.cards){ const tw=W-2*M, P=22, gap=18, wR=Math.round(tw*0.54), wL=tw-wR;
+      const wrap=(t,sz,b,mw)=>{ x.font=F(sz,b); const out=[]; String(t||'').split('\n').forEach(par=>{ let ln=''; par.split(/\s+/).forEach(w=>{ const tt=ln?ln+' '+w:w; if(x.measureText(tt).width>mw&&ln){ out.push(ln); ln=w } else ln=tt }); if(ln) out.push(ln) }); return out.length?out:[''] };
+      if(!bl.cards.length){need(50);txt('لا يوجد',W/2,y+24,'center',24,0,'#64748B');y+=50}
+      bl.cards.forEach(c=>{ const nmL=wrap(c.name,30,1,wR-2*P-150), drL=wrap(c.dress||'—',27,1,wL-2*P), nt=(c.lines||[]).filter(Boolean), ntL=[]; nt.forEach(l=>wrap(l,25,0,tw-2*P).forEach(z=>ntL.push(z)));
+        const topH=Math.max(P+nmL.length*40+(c.phone?44:0)+P-4, P+34+drL.length*38+P-4), botH=P+Math.max(1,ntL.length)*36+(c.amt!=null?44:0)+P-6, h=topH+botH;
+        need(h+gap);
+        x.fillStyle='#FFFFFF';x.fillRect(M,y,tw,h);x.strokeStyle='#CBD5E1';x.lineWidth=2;x.strokeRect(M+1,y+1,tw-2,h-2);
+        x.fillStyle='#F1F5F9';x.fillRect(M+2,y+2,tw-4,topH-2);x.fillStyle='#CBD5E1';x.fillRect(M,y+topH,tw,2);x.fillRect(M+wL,y,2,topH);
+        let yy=y+P+18; const R=W-M-P;
+        if(c.tag){ x.font=F(24,1); const tgw=x.measureText(c.tag).width+28; x.fillStyle=c.tagc||'#0B1B2B'; x.fillRect(R-tgw,yy-20,tgw,40); txt(c.tag,R-14,yy,'right',24,1,'#FFFFFF') ; nmL.forEach((l,i)=>txt(l,R-tgw-16,yy+i*40,'right',30,1)) } else nmL.forEach((l,i)=>txt(l,R,yy+i*40,'right',30,1));
+        yy+=nmL.length*40; if(c.phone){ x.direction='ltr'; txt(c.phone,M+wL+P+4,yy+2,'left',28,1,'#0B1B2B'); x.direction='rtl'; txt('جوال:',R,yy+2,'right',24,0,'#475569') }
+        let yl=y+P+14; txt(c.dlbl||'الفستان',M+wL-P,yl,'right',22,1,'#047857'); yl+=36; drL.forEach((l,i)=>txt(l,M+wL-P,yl+i*38,'right',27,1));
+        let yb=y+topH+P+16; (ntL.length?ntL:['—']).forEach((l,i)=>txt(l,R,yb+i*36,'right',25,0,'#0B1B2B')); yb+=Math.max(1,ntL.length)*36;
+        if(c.amt!=null){ txt(c.amtLbl||'الباقي:',R,yb+6,'right',26,1,'#0B1B2B'); x.direction='ltr'; txt(c.amt,M+P,yb+6,'left',28,1,c.amtCol||'#0B1B2B'); x.direction='rtl' }
+        y+=h+gap });
+      y+=10 }
   });
   pages.forEach((c,i)=>{const g=c.getContext('2d');g.direction='rtl';g.textBaseline='middle';g.font=F(20);g.fillStyle='#64748B';g.textAlign='center';
     g.fillText(`${S.shop} · صفحة ${i+1} من ${pages.length} · أُنشئ ${fdate(Date.now())} · كاشيرك الذكي`,W/2,H-50,W-2*M)});
@@ -3612,8 +3628,9 @@ function debtsPdf(){ const dn=t=>{const d=new Date(t),z=n=>String(n).padStart(2,
   if(CR.length) B.push({h:'زبائن إلهم رصيد عند المحل'},{table:{cols:[['الزبون',4],['الجوال',2.2,'n'],['الرصيد ₪',1.8,'n']],rows:CR.map(x=>[x.c.name,x.c.phone||'',fx(-x.b)])}});
   if(SU.length) B.push({h:'المستحق للموردين'},{table:{cols:[['المورد',4],['الجوال',2.2,'n'],['المستحق له ₪',1.8,'n']],rows:SU.map(x=>[x.c.name,x.c.phone||'',fx(x.b)]),foot:['المجموع','',fx(SU.reduce((a,x)=>a+x.b,0))]}});
   return makePdf(docPages(`سجل الديون · ${S.shop}`,`محدّث بتاريخ ${dn(now)}`,B)) }
-async function sharePdf(bytes,name,text){
+async function sharePdf(bytes,name,text,aName){
   if(!bytes){toast('تعذّر تجهيز الملف');return}
+  if(aName&&/Android/i.test(navigator.userAgent)&&/[^\x20-\x7E]/.test(name)) name=aName;
   const file=new File([bytes],name,{type:'application/pdf'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name,text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('تم تنزيل الملف، ابعته من واتساب')}catch(e){toast('التنزيل غير متاح هنا')}
@@ -6488,7 +6505,10 @@ function rWorkPg(){ const k=RWD||rToday(), f=ymdT2(k), to=f+DAY, ev=[], A2=(r,ts
 /* PDF للعمال */
 function wkPdf(k){ const G=rDayGroups(k), t=rToday(), lbl=k===t?'اليوم':k===rTm()?'بكرة':'', ttl=RT(`حجوزات ${lbl?lbl+' ':''}${rDay(k)}`), B=[], N=G.reduce((a,g)=>a+g[1].length,0);
   if(!N) B.push({p:'ما في حجوزات بهاليوم ✓'});
-  G.forEach(([tt,L])=>{ B.push({h:tt.replace(/^\S+\s/,'')+' ('+L.length+')'}); B.push({table:{cols:[['شو بهاليوم',1.3],['الزبونة والجوال',2.6],[RT('الفستان'),2.6],['تعديلات وملاحظات',2.2],['الباقي ₪',1,'n']],rows:L.map(r=>[rDayStage(r,k).replace(/^\S+\s/,''),r.cname+(r.cphone?' · '+r.cphone:''),rDlist(r).map(x=>x.name).join(' + '),[r.alt?'تعديل: '+r.alt:'',k===r.pick?'الرهن: '+rDoc(r):'',(r.pcsOut||rPcs(r)).length&&k===r.ret?'ترجع معها: '+(r.pcsOut||rPcs(r)).join('، '):''].filter(Boolean).join(' · ')||'—',fx(rLeft(r))])}}) });
+  G.forEach(([tt,L])=>{ B.push({h:tt.replace(/^\S+\s/,'')+' ('+L.length+')'}); B.push({cards:L.map(r=>{ const stg=rDayStage(r,k).replace(/^\S+\s/,''), lf=rLeft(r), D=rDlist(r);
+      return {tag:stg, tagc:/استلام/.test(stg)?'#B45309':/إرجاع|ترجع/.test(stg)?'#1D4ED8':'#047857', name:r.cname+(r.no?`  #${r.no}`:''), phone:r.cphone||'', dlbl:RT('الفستان')+(D.length>1?` (${D.length})`:''), dress:D.map((x,i)=>x.name+(i&&x.alt?` (${x.alt})`:'')).join('\n'),
+        lines:[r.alt?'تعديلات: '+r.alt:'', r.note?'ملاحظات: '+r.note:'', k===r.pick?'الرهن: '+rDoc(r):'', (r.pcsOut||rPcs(r)).length&&k===r.ret?'ترجع معها: '+(r.pcsOut||rPcs(r)).join('، '):''],
+        amt:fx(lf)+' ₪', amtCol:lf>0?'#B91C1C':'#047857' } })}) });
   return [makePdf(docPages(ttl,`${S.shop} · ${N} حجز`,B)),fileSafe(ttl)+'.pdf',ttl] }
 Object.assign(A,{
  rpgD(d){ RPGD=d.v; render() },
@@ -6497,7 +6517,7 @@ Object.assign(A,{
  idRet(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||!confirm(`سلّمت ${rDoc(r)} لـ${r.cname}؟`)) return; r.idBack=Date.now(); delete r.idKeep; audit(`تسليم ${rDoc(r)} لـ${r.cname} · حجز #${r.no}`); save(); render(); toast('✓ انسجّل إنك سلّمت الهوية') },
  rCanPick(){ openSheet(`${sheetHead('❌ إلغاء حجز')}<p class="muted" style="margin:0">دوّر على الحجز واضغط عليه، وبعدها بتقرر: ترجّع العربون كامل، ولا يضل رصيد باسمها لحجز جاي.</p><input id="rcpQ" inputmode="search" placeholder="🔎 الاسم أو الجوال أو رقم الحجز" autocomplete="off"><div id="rcpL">${rCanList('')}</div>`); setTimeout(()=>{ const i=$('#rcpQ'); if(i) i.focus() },80) },
  wkPick(){ openSheet(`${sheetHead('📤 إرسال للعمال')}<p class="muted" style="margin:0">بيطلع ملف PDF مرتّب، فساتين السهرة لحال والبدل لحال، وبتبعته لمجموعة العمال.</p><button class="btn wa block big" data-act="wkSend" data-d="${rToday()}">📤 حجوزات اليوم · إرسالها للعمال</button><button class="btn wa block big" data-act="wkSend" data-d="${rTm()}">📤 حجوزات غدًا · إرسالها للعمال</button>${isOwner()?`<button class="btn block" data-act="smsStaff">✉️ رسالة SMS للعمال</button>`:''}<button class="btn block" data-act="go" data-tab="staff">👷 صفحة العمال (الدوام والبصمة)</button>${/^https:\/\/chat\.whatsapp\.com\//.test(String(rCfg().wg||''))?`<a class="btn block" href="${esc(rCfg().wg)}" target="_blank" rel="noopener">💬 افتح مجموعة العمال</a>`:`<p class="fh" style="margin:0">💡 اعمل مجموعة واتساب للعمال، وبعد ما يطلع الملف اختار المجموعة من المشاركة. وبتقدر تحفظ رابط المجموعة من إعدادات التأجير.</p>`}`) },
- async wkSend(d){ const [b,n,t]=wkPdf(d.d); try{ localStorage.setItem('ksr_wk_'+d.d,'1') }catch(e){} await sharePdf(b,n,t) }
+ async wkSend(d){ const [b,n,t]=wkPdf(d.d); try{ localStorage.setItem('ksr_wk_'+d.d,'1') }catch(e){} const z=String(d.d||'').split('-'), lb=d.d===rToday()?'Today':d.d===rTm()?'Tomorrow':'Day'; await sharePdf(b,n,t,`Bookings ${lb} ${z[2]}-${z[1]}-${z[0]} (${new Date(ymdT2(d.d)).toLocaleDateString('en-GB',{weekday:'long'})}).pdf`) }
 });
 A.rbShare=function(){ if(RDAYB) A.wkSend({d:RDAYB}) }; A.rbPdf=A.rbShare;
 ['idRet'].forEach(rSyncWrap); ['rpgD','ridV','idQ','rCanPick','wkPick','wkSend'].forEach(k=>VIEW_OK.add(k));
