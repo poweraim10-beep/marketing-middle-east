@@ -5378,6 +5378,8 @@ function rfAltSync(){ const box=$('#rfAltX'), lb=$('#rfAltL'), d=$('#rfDress'); 
   const old={}; box.querySelectorAll('.rfxa').forEach(i=>old[i.dataset.k]=i.value);
   box.innerHTML=rows.map(r=>{ const k=r.dataset.k, v=k in old?old[k]:(r.dataset.alt||''), x=dressById(r.querySelector('.rfx').value); return `<label>${esc(RT('✂️ تعديلات '+nm(x)))}<input class="rfxa" data-k="${k}" value="${esc(v)}" placeholder="مثال: تقصير 3 سم، توسيع الخصر"></label>` }).join('') }
 /* كل فستان بالوصل: اسمه، لمين، سعره، تعديلاته */
+/* أرقام فساتين الحجز الحقيقية (rDlist بيرجّع أسماء بس) */
+const rDids=r=>[r.dressId,...(r.ex||[]).map(e=>e.id)].filter(x=>x!=null).map(id=>dressById(id)||{id,name:''});
 function rDlist(r){ const m=dressById(r.dressId), mn=m?m.name:String(r.dname||'').split(' + ')[0]; return [{name:mn,who:r.who||'',price:r.dp!=null?r.dp:r.price,alt:(r.ex||[]).length?r.alt||'':''},...(r.ex||[]).map(x=>({name:x.name,who:x.who||'',price:x.price||0,alt:x.alt||''}))] }
 function rfSum(){ const d=$('#rfDress'); if(!d||d.disabled) return; const rows=[...document.querySelectorAll('.rfxr')], dp=$('#rfDp'), w=$('#rfMainX'), m=dressById(d.value); if(w) w.hidden=!rows.length;
   if(dp&&m&&(!dp.dataset.t||dp.dataset.d!==d.value)){ dp.value=m.price||''; dp.dataset.d=d.value; delete dp.dataset.t }
@@ -5457,10 +5459,10 @@ function rentViewRest(tabs,c){
 ` }
   const t=rToday(), q=RENTQ.trim();
   const F={today:r=>(r.st==='booked'&&r.pick===t)||(r.st==='out'&&r.ret===t),soon:r=>r.st==='booked'&&r.pick>=t,out:r=>r.st==='out',late:r=>rLate(r)||(r.st==='booked'&&r.pick<t),back:r=>r.st==='back',cancel:r=>r.st==='cancel',all:()=>true};
-  const L=(S.rentals||[]).filter(F[RENTF]||F.all).filter(rcPassR).filter(r=>!q||[r.cname,r.cphone,r.cidNo,r.dname,String(r.no)].some(x=>String(x||'').includes(q))).sort((a,b)=>RENTF==='back'||RENTF==='cancel'||RENTF==='all'?b.id-a.id:(a.pick<b.pick?-1:a.pick>b.pick?1:0));
+  const L=(S.rentals||[]).filter(q?F.all:(F[RENTF]||F.all)).filter(rcPassR).filter(r=>!q||rMatch(r,q)).sort((a,b)=>RENTF==='back'||RENTF==='cancel'||RENTF==='all'?b.id-a.id:(a.pick<b.pick?-1:a.pick>b.pick?1:0));
   const chips=[['today','اليوم',c.pick+c.ret],['soon','القادمة',c.soon],['out','عند الزبونات',c.out],['late','متأخرة',c.late+c.lateBook],['back','رجعت'],['cancel','ملغية'],['all','الكل']];
   return tabs+`<button class="addbig" data-act="rentNew"><span>＋</span>${RT('حجز فستان جديد')}</button>${catTabs()}${rDayBox()}
-  <div class="card"><input id="rentQ" value="${esc(RENTQ)}" placeholder="🔎 دوّر بالاسم أو الجوال أو الهوية أو رقم الحجز" inputmode="search">
+  <div class="card"><input id="rentQ" value="${esc(RENTQ)}" placeholder="🔎 دوّر بالاسم، الجوال، الهوية، رقم الحجز، أو كود الفستان" inputmode="search">${q?`<small class="fh" style="margin:0">بندوّر بكل الحجوزات (مش بس «${({today:'اليوم',soon:'القادمة',out:'عند الزبونات',late:'متأخرة',back:'رجعت',cancel:'ملغية',all:'الكل'})[RENTF]||''}»)</small>`:''}
   <div class="chips rchips">${chips.map(([k,l,n])=>`<button class="chip" data-act="rentF" data-f="${k}" aria-pressed="${RENTF===k}">${l}${n?` <span class="num">${n}</span>`:''}</button>`).join('')}</div>
   <div class="list" id="rentL">${L.map(rentRow).join('')||'<div class="empty">ما في حجوزات هون</div>'}</div></div>` }
 
@@ -5915,12 +5917,12 @@ rentBackGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; con
   r.st='back'; r.backAt=now; [r.dressId,...(r.ex||[]).map(x=>x.id)].forEach(i=>{ const dd=dressById(i); if(dd) dd.wash=now }); if(note) r.dmg=note; audit(`إرجاع فستان #${r.no}${fee?` · غرامات ${fx(fee)} ₪`:''}`); save(); closeSheet(); render(); if(r.pays.some(p=>p.ts===now)) rentRcpt(r,now,'✓ رجع الفستان · السند'); else A.rentView({id:r.id}); toast('✓ رجع الفستان'+(held>0?` · رجّع للزبونة ${fx(held)} ₪`:'')) },
 rDateFix(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const ev0=r.event||r.pick, ev=dSwap(ev0); if(!ev){ toast('ما قدرنا نعرف التاريخ الصح. عدّله من «تأجيل»'); return }
   const dl=Math.round((ymdT2(ev)-ymdT2(ev0))/DAY), sh=k=>k?ymd(ymdT2(k)+dl*DAY+12*36e5):k, pick=sh(r.pick), ret=sh(r.ret);
-  for(const x of rDlist(r)){ const c=rClash(x.id,pick,ret,r.id); if(c){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بالتاريخ الصح. افتح الحجز ← «تأجيل» واختار`); A.rentView({id:r.id}); return } }
+  for(const x of rDids(r)){ const c=rClash(x.id,pick,ret,r.id); if(c){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بالتاريخ الصح. افتح الحجز ← «تأجيل» واختار`); A.rentView({id:r.id}); return } }
   if(!confirm(`تصحيح حجز ${r.cname}:\nالمناسبة: ${rWdF(ev0)} ← ${rWdF(ev)}\nالاستلام: ${rWdF(r.pick)} ← ${rWdF(pick)}\nالإرجاع: ${rWdF(r.ret)} ← ${rWdF(ret)}`)) return;
   (r.dfix=r.dfix||[]).push({ts:Date.now(),from:ev0,to:ev}); if(r.event) r.event=ev; r.pick=pick; r.ret=ret; audit(`تصحيح تاريخ حجز #${r.no} (الشهر واليوم كانوا متبدّلين): ${ev0} ← ${ev}`); save(); render(); toast(`✓ صار الحجز ${rWdF(ev)}`) },
 rentReviveAsk(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||r.st!=='cancel') return;
   if(r.keep>0&&rCredit(r.cphone,r.cname)+0.001<r.keep){ openSheet(`${sheetHead('↩️ رجّع الحجز #'+r.no)}<p style="margin:0;line-height:1.8">عربون هالحجز (<b class="num">${fx(r.keep)} ₪</b>) انحسب للزبونة بحجز ثاني، فما بنقدر نرجّع هالحجز زي ما كان.</p><p class="muted" style="margin:0">اعمل لها حجز جديد للفستان.</p><button class="btn primary block" data-act="rentBookOn" data-d="${r.dressId}">＋ حجز جديد للفستان</button>`); return }
-  const cl=rDlist(r).map(x=>[x,rClash(x.id,r.pick,r.ret,r.id)]).filter(z=>z[1]), past=(r.event||r.pick)<rToday(), p=rPaid(r);
+  const cl=rDids(r).map(x=>[x,rClash(x.id,r.pick,r.ret,r.id)]).filter(z=>z[1]), past=(r.event||r.pick)<rToday(), p=rPaid(r);
   openSheet(`${sheetHead('↩️ رجّع الحجز #'+r.no)}<p style="margin:0">${esc(r.cname)} · ${esc(rDnames(r)||r.dname)}<br><span class="muted">${rDay(r.pick)} ← ${rDay(r.ret)}</span></p>
     <p style="margin:0">الحجز بيرجع «محجوز» زي ما كان${p>0?`، والمدفوع (<b class="num">${fx(p)} ₪</b>) بيرجع ينحسب عليه${r.keep>0?' بدل ما يضل رصيد مفتوح':''}`:''}.</p>
     ${past?`<p class="banner" style="margin:0">📅 موعده فات. بعد ما ترجّعه بتختار موعد جديد.</p>`:''}
@@ -5928,7 +5930,7 @@ rentReviveAsk(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||r.st!=='
     <button class="btn primary block big" data-act="rentReviveGo" data-id="${r.id}">✓ رجّع الحجز</button>`) },
 rentReviveGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||r.st!=='cancel') return; if(r.keep>0&&rCredit(r.cphone,r.cname)+0.001<r.keep){ A.rentReviveAsk(d); return }
   const past=(r.event||r.pick)<rToday(), ov=!!(($('#rvOv')||{}).checked);
-  if(!past) for(const x of rDlist(r)){ const c=rClash(x.id,r.pick,r.ret,r.id); if(c&&!ov){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بنفس الأيام`); return } }
+  if(!past) for(const x of rDids(r)){ const c=rClash(x.id,r.pick,r.ret,r.id); if(c&&!ov){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بنفس الأيام`); return } }
   (r.revs=r.revs||[]).push({ts:Date.now(),cancelAt:r.cancelAt||0,keep:r.keep||0}); r.st='booked'; delete r.cancelAt; delete r.keep; if(ov) r.over=1;
   audit(`إرجاع حجز ملغي #${r.no} · ${r.cname}`); save(); closeSheet(); render(); toast('✓ رجع الحجز'); setTimeout(()=>{ if(past&&A.rentPost) A.rentPost({id:r.id}); else if(A.rentView) A.rentView({id:r.id}) },60) },
 ropenBook(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; closeSheet(); tab='sell'; sub=''; render();
@@ -5942,7 +5944,7 @@ rentPost(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const
 rentPostGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const ev0=r.event||r.pick, ev=String(($('#rpEv')||{}).value||'');
   if(!ev){ toast('اختار يوم المناسبة الجديد'); return } const dl=Math.round((ymdT2(ev)-ymdT2(ev0))/DAY); if(!dl){ toast('نفس الموعد، اختار يوم ثاني'); return }
   const sh=k=>k?ymd(ymdT2(k)+dl*DAY+12*36e5):k, pick=sh(r.pick), ret=sh(r.ret), ov=!!(($('#rpOv')||{}).checked);
-  for(const x of rDlist(r)){ const c=rClash(x.id,pick,ret,r.id); if(c&&!ov){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بالموعد الجديد`); const l=$('#rpOvL'); if(l) l.style.display=''; return } }
+  for(const x of rDids(r)){ const c=rClash(x.id,pick,ret,r.id); if(c&&!ov){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بالموعد الجديد`); const l=$('#rpOvL'); if(l) l.style.display=''; return } }
   (r.postp=r.postp||[]).push({ts:Date.now(),from:ev0,to:ev}); r.event=ev; r.pick=pick; r.ret=ret; if(ov) r.over=1;
   audit(`تأجيل حجز #${r.no} من ${ev0} إلى ${ev}`); save(); closeSheet(); render(); toast(`✓ تأجّل الحجز إلى ${rDay(ev)}`); setTimeout(()=>A.rentView&&A.rentView({id:r.id}),60) },
 dressDelAsk(d){ const x=dressById(d.id); if(!x) return; const act=(S.rentals||[]).filter(r=>rHas(r,x.id)&&(r.st==='booked'||r.st==='out'));
@@ -6463,6 +6465,13 @@ function rPostPg(){ const q=RCQ.trim(), m=r=>!q||String(r.cname).includes(q)||St
    ${(()=>{ const D=L.filter(r=>r.st==='back'||r.st==='cancel'); return D.length?pSec('📁','مؤجّلة وخلصت',D,r=>pRow(r,{noAct:1,sub:sub(r)})):'' })()}` }
 function rDateBad(){ return (S.rentals||[]).filter(r=>{ if(r.st!=='booked'||!r.created) return false; const ev=r.event||r.pick, sw=dSwap(ev); return ev<ymd(r.created-7*DAY)&&sw&&sw>=ymd(r.created-DAY) }) }
 function rDateBan(){ const L=rDateBad(); if(!L.length) return ''; return `<div class="card dfixc"><h2>⚠️ ${L.length===1?'حجز تاريخه متبدّل':`${L.length} حجوزات تاريخها متبدّل`}</h2><p class="muted" style="margin:0">انحفظت بتاريخ فات، غالبًا لأنه الجهاز قرأ الشهر مكان اليوم. راجع كل واحد وصحّحه بضغطة.</p><div class="list">${L.map(r=>{ const ev=r.event||r.pick, sw=dSwap(ev); return `<div class="li"><button class="lnk" data-act="rentView" data-id="${r.id}" style="text-align:start"><span class="t">${esc(r.cname)} · ${esc(rDnames(r)||r.dname)}</span><br><span class="muted">انحفظ: ${rWdF(ev)} ← الصح غالبًا: <b>${rWdF(sw)}</b></span></button><button class="btn sm primary" data-act="rDateFix" data-id="${r.id}">✓ صحّح</button></div>` }).join('')}</div></div>` }
+/* بحث الحجوزات: الاسم، الجوال، الهوية، رقم الحجز، اسم الفستان أو كوده. الأرقام العربية (٠٥٩٩) والمسافات و# بتنفهم، والجوال بآخر أرقامه */
+const qDig=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+function rMatch(r,q0){ const q=qDig(q0).trim(); if(!q) return true; const n=v=>arNorm(qDig(v)).replace(/[\s#\-]/g,'').toLowerCase(), qq=n(q), dg=q.replace(/\D/g,'');
+  if(String(r.no)===qq.replace(/^0+/,'')) return true;
+  if(dg.length>=4){ const ph=qDig(r.cphone).replace(/\D/g,''); if(ph&&(ph.includes(dg)||ph.slice(-9).includes(dg.slice(-9)))) return true; const id=qDig(r.cidNo).replace(/\D/g,''); if(id&&id.includes(dg)) return true }
+  const D=rDids(r);
+  return [r.cname,r.cphone,r.cidNo,r.dname,...D.map(d=>d.name),...D.map(d=>d.code)].some(x=>x!=null&&x!==''&&n(x).includes(qq)) }
 function rCanPg(){ const q=RCQ.trim(), m=r=>!q||String(r.cname).includes(q)||String(r.cphone||'').includes(q)||String(r.no)===q||String(r.dname).includes(q), L=(S.rentals||[]).filter(r=>r.st==='cancel'&&m(r)).sort((a,b)=>(b.cancelAt||0)-(a.cancelAt||0));
   return pHead('❌','الحجوزات الملغية','كل حجز انلغى، وشو صار بعربونه.')+`<div class="card pnav"><input id="rcQ" inputmode="search" placeholder="🔎 دوّر بالاسم أو الجوال أو رقم الحجز" autocomplete="off" value="${esc(RCQ)}"><button class="btn danger block" data-act="rCanPick">＋ إلغاء حجز</button></div>
    ${pSec('❌','ملغية',L,r=>{ const rf=-(r.pays||[]).filter(p=>p.k==='refund').reduce((a,p)=>a+p.amt,0); return pRow(r,{noAct:1,sub:`انلغى ${r.cancelAt?fdate(r.cancelAt):''}`,tag:r.keep>0?`🔒 عربون رصيد ${fx(r.keep)} ₪`:rf>0?`↩️ رجّعنا ${fx(rf)} ₪`:'بدون عربون',tagc:r.keep>0?'warn':'mute'}) },q?'ما لقينا':'ما في حجوزات ملغية')}` }
