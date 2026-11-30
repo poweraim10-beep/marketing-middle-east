@@ -1435,7 +1435,7 @@ setTimeout(()=>{ syncOpsLoad() },0);
 function mainMerge(ops){ if(!isMain()||!S) return; CL.done=CL.done||[]; let n=0; const had=new Set(S._ops||[]);
   (ops||[]).slice().sort((a,b)=>a.ts-b.ts).forEach(o=>{ if(!had.has(o.id)){applyOp(o); n++; if(!sops().some(x=>x.id===o.id)){ sops().push(o); syncOpsSave() } } if(!CL.done.includes(o.id)) CL.done.push(o.id) });
   clSave(); if(!(ops||[]).length) return;
-  if(n){ save(); if(!document.querySelector('#sheet.open')) render(); if(ops.some(o=>o.proof)) setTimeout(cloudPullBlobs,4000); toast(n===1?'📱 وصلت عملية من جهاز ثاني':`📱 وصلت ${n} عمليات من جهاز ثاني`) }
+  if(n){ save(); syncRender(); if(ops.some(o=>o.proof)) setTimeout(cloudPullBlobs,4000); toast(n===1?'📱 وصلت عملية من جهاز ثاني':`📱 وصلت ${n} عمليات من جهاز ثاني`) }
   else { CLS.dirty=true; clearTimeout(cloudOnSave.t); cloudOnSave.t=setTimeout(cloudPush,3000) }}
 function cloudOnSave(){ if(!isMain()) return; CLS.dirty=true; clearTimeout(cloudOnSave.t); cloudOnSave.t=setTimeout(cloudPush,4000); setCloudUI()}
 /* في تغييرات على الجهاز الأساسي لسا ما انرفعت؟ محفوظة بالتخزين (مش بالذاكرة بس)، فلو انسكّر التطبيق وهو بدون نت، بيرفعها أول ما يفتح مع نت */
@@ -1508,13 +1508,13 @@ async function cloudPull(full){
     if(restored&&!r.data){ CLS.busy=false; CL.ver=-1; clSave(); return cloudPull(true) }
     if(r.data&&(!isMain()||full||restored)){
       if(restored&&S){ await idb('readwrite',st=>st.put(JSON.stringify(S),'unsynced-'+Date.now())); CL.rseen=sh.restored }
-      applyRemote(await gunz(r.data),sh.version,sh.updated); if(!document.querySelector('#sheet.open')) render(); cloudPullBlobs();
+      applyRemote(await gunz(r.data),sh.version,sh.updated); syncRender(); cloudPullBlobs();
       if(restored) toast('✓ رجعت بيانات المحل لنسخة سابقة من الإدارة') }
     const ops=r.ops||[];
     if(isMain()) mainMerge(ops);
     else { const k=o=>o.map(x=>x.id).join(','), ch=k(ops)!==k(SRVOPS)||wasS2!==isSeller2(); SRVOPS=ops;
-      if((ch||r.data)&&rebuild()&&!document.querySelector('#sheet.open')) render();
-      if(wasS2!==isSeller2()){ licRefresh(); render() } if(isSeller2()) opSend(); autoHubMaybe(sh,ops) }
+      if((ch||r.data)&&rebuild()) syncRender();
+      if(wasS2!==isSeller2()){ licRefresh(); syncRender() } if(isSeller2()) opSend(); autoHubMaybe(sh,ops) }
     CLS.state='ok'; CLS.err='';
   }catch(e){ if(e.status===401) cloudSignedOut(); else {CLS.state=e.status?'err':'off'; CLS.err=e.message} }
   finally{CLS.busy=false; setCloudUI()}
@@ -3184,7 +3184,13 @@ function plansShow(){ const L=plansLog(); L.push(Date.now()); try{ localStorage.
     <a class="btn wa block big" id="planWa" href="${planWaHref()}" target="_blank" rel="noopener">${WAIC}<span>${planWaTxt()}</span></a>
     <button class="btn block" data-act="close">لاحقًا</button>`) }
 setInterval(origCheck,20000); setTimeout(origCheck,3500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(origCheck,2500) });
-function render(){ try{ imgHyd() }catch(e){} setTimeout(verUI,80); setTimeout(cdPush,30);
+/* المزامنة ما بتمسح اللي الموظف عم يكتبه: إذا في نافذة مفتوحة أو بلّش يكتب بالشاشة (زي شاشة الحجز)، البيانات بتتحدّث من تحت والشاشة بتتجدّد مع أول ضغطة إله */
+let VIEWDIRTY=0;
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.closest&&t.closest('#view')&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) VIEWDIRTY=Date.now() },true);
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.closest&&t.closest('#view')&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) VIEWDIRTY=Date.now() },true);
+const viewBusy=()=>!!(document.querySelector('#sheet.open')||(VIEWDIRTY&&Date.now()-VIEWDIRTY<15*60000&&document.querySelector('#view input,#view textarea,#view select')));
+function syncRender(){ if(viewBusy()) return; render() }
+function render(){ VIEWDIRTY=0; try{ imgHyd() }catch(e){} setTimeout(verUI,80); setTimeout(cdPush,30);
   if(!S){renderSetup();return}
   norm(S); if(tab==='staff') facePrewarm();
   $('.app>header').hidden=false; $('#nav').hidden=false; $('#hdrLogo').innerHTML=LOGO('h'); { const av=$('#hdrAv'); if(av){ av.hidden=false; av.innerHTML=avHTML() } }
