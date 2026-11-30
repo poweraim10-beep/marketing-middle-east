@@ -1391,6 +1391,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
       (op.rentals||[]).forEach(r0=>{ const r=JSON.parse(JSON.stringify(r0)), o=r.id; r.dressId=td(r.dressId); (r.ex||[]).forEach(e=>{ e.id=td(e.id) }); if(M['r'+o]) r.id=M['r'+o];
         const i=S.rentals.findIndex(y=>y.id===r.id); if(i>=0&&S.rentals[i].created===r.created) S.rentals[i]=r; else { if(i>=0){ r.id=S.nextId++; M['r'+o]=r.id } S.rentals.push(r) } if(r.id>=S.nextId) S.nextId=r.id+1 });
       (op.delR||[]).forEach(x=>{ const id=M['r'+x.id]||x.id, i=S.rentals.findIndex(y=>y.id===id&&y.created===x.created); if(i>=0) S.rentals.splice(i,1) });
+      (op.delD||[]).forEach(x=>{ const id=td(x.id), i=S.dresses.findIndex(y=>y.id===id&&y.name===x.name); if(i<0) return; const dd=S.dresses[i]; if(S.rentals.some(r=>rHas(r,dd.id)&&(r.st==='booked'||r.st==='out'))) return; trashPut('dress',JSON.parse(JSON.stringify(dd)),`فستان · ${dd.name}`); S.dresses.splice(i,1) });
       if(op.flags) Object.assign(S,op.flags); opAudit(op,'تأجير من جهاز ثاني') }
     else if(op.k==='rec'){ /* شغل جهاز كان ماسك الدور وما لحق ينرفع: دفعات وديون وزبائن وموردين، ومصاريف */
       if(op.t==='led'){ const kd=op.kind==='suppliers'?'suppliers':'customers'; S[kd]=S[kd]||[]; const nm=v=>String(v||'').trim();
@@ -1559,8 +1560,9 @@ async function recoverOps(){ try{
   const bR=new Map((base.rentals||[]).map(r=>[r.id,J(r)])), bD=new Map((base.dresses||[]).map(x=>[x.id,dJ(x)]));
   const R=(cur.rentals||[]).filter(r=>bR.get(r.id)!==J(r)), D=(cur.dresses||[]).filter(x=>bD.get(x.id)!==dJ(x)).map(x=>Object.assign(JSON.parse(J(x)),{_on:bD.has(x.id)?1:null}));
   const DR=[...bR.keys()].filter(id=>!(cur.rentals||[]).some(r=>r.id===id)).map(id=>({id,created:JSON.parse(bR.get(id)).created}));
+  const DD=[...bD.keys()].filter(id=>!(cur.dresses||[]).some(x=>x.id===id)).map(id=>({id,name:(JSON.parse(bD.get(id))||{}).name||''}));
   const FL=o=>J([o.rentOn,o.rentSide,o.rentKind,o.rentCfg]);
-  if(R.length||D.length||DR.length||FL(base)!==FL(cur)) ops.push(mk({k:'rent',ts:Date.now(),...(DR.length?{delR:DR}:{}),rentals:R,dresses:D,flags:FL(base)!==FL(cur)?{rentOn:cur.rentOn,rentSide:cur.rentSide,rentKind:cur.rentKind,rentCfg:cur.rentCfg}:null}));
+  if(R.length||D.length||DR.length||DD.length||FL(base)!==FL(cur)) ops.push(mk({k:'rent',ts:Date.now(),...(DR.length?{delR:DR}:{}),...(DD.length?{delD:DD}:{}),rentals:R,dresses:D,flags:FL(base)!==FL(cur)?{rentOn:cur.rentOn,rentSide:cur.rentSide,rentKind:cur.rentKind,rentCfg:cur.rentCfg}:null}));
   if((base.dresses||[]).some(b=>!(cur.dresses||[]).some(x=>x.id===b.id))) other.push('فساتين');
   const bC=new Map((base.charges||[]).map(x=>[x.id,J(x)])), bK=new Map((base.chCards||[]).map(x=>[x.id,J(x)]));
   const CH=(cur.charges||[]).filter(x=>bC.get(x.id)!==J(x)), CK=(cur.chCards||[]).filter(x=>bK.get(x.id)!==J(x)), cf=J(cur.chg||{})!==J(base.chg||{});
@@ -4597,7 +4599,7 @@ const SELLER_NO=new Set(['urgMark','supPre','permStaff','trashBack','edInv','sal
 function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتابعة')}<p style="margin:0">البيع والتعديل بيصير من الجهاز الأساسي للمحل. هذا الجهاز بيعرض كل شي ويتحدّث لحاله.</p><button class="btn primary block" data-act="cloudTake">خلّي هذا الجهاز هو الأساسي</button>`)}
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
-const OWNER_ONLY=new Set(['chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
+const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
@@ -4835,7 +4837,7 @@ function dressRecHTML(d){ const x=rDStats(d), [st,cl]=dressNow(d);
   <div class="card"><h2>📅 الأيام الفاضية والمحجوزة</h2><div id="rcal${d.id}">${rCalHTML(d.id)}</div></div>
   ${x.up.length?`<div class="card"><h2>الحجوزات الجاية</h2><div class="list">${x.up.map(rentRow).join('')}</div></div>`:''}
   <div class="card"><h2>سجل اللبس <span class="pill mute">${x.L.length}</span></h2><div class="list">${x.L.sort((a,b)=>a.pick<b.pick?1:-1).slice(0,40).map(rentRow).join('')||'<div class="empty">لسا ما انحجز</div>'}</div></div>
-  <div class="grid2"><button class="btn primary big" data-act="rentBookOn" data-d="${d.id}">＋ احجز هالفستان</button><button class="btn big" data-act="dressEdit" data-id="${d.id}">✏️ تعديل الفستان</button></div>` }
+  <div class="grid2"><button class="btn primary big" data-act="rentBookOn" data-d="${d.id}">＋ احجز هالفستان</button><button class="btn big" data-act="dressEdit" data-id="${d.id}">✏️ تعديل الفستان</button></div>${isOwner()?`<button class="btn danger block" data-act="dressDelAsk" data-id="${d.id}">🗑️ حذف الفستان</button>`:''}` }
 /* ===== البحث بالتاريخ: شو المتاح وشو المحجوز بيوم مناسبة معيّن ===== */
 /* مرحلة الفستان بيوم معيّن: استلام، عند الزبونة، المناسبة، إرجاع، غسيل، أو فاضي */
 /* اختيار التاريخ بضغطة: اليوم، بكرة، وأيام الأسبوع الجاي */
@@ -4906,10 +4908,11 @@ function costWarn(){ if(!isOwner()) return ''; const B=(S.sales||[]).filter(x=>(
     <p style="margin:0;font-size:13px">تواصل مع الدعم عشان نصلّحها معك بأمان.</p></div>` }
 /* سلة المحذوفات: كل إشي بينحذف بيتخزن هون وبيرجع بضغطة. ما بينحذف منها إشي تلقائيًا أبدًا */
 function trashPut(k,d,t){ (S.trash=S.trash||[]).push({id:S.nextId++,k,ts:Date.now(),t,d}) }
-const TRK={sale:'🧾 فاتورة',item:'📦 صنف',party:'👤 زبون',rental:'👗 حجز'};
+const TRK={sale:'🧾 فاتورة',item:'📦 صنف',party:'👤 زبون',rental:'👗 حجز',dress:'👗 فستان'};
 function trashRestore(x){ const d=x.d;
   if(x.k==='item'){ if(itemById(d.id)) return 'الصنف موجود أصلًا'; S.items.push(d); return '' }
   if(x.k==='party'){ if(S.customers.some(c=>c.id===d.id)) return 'الحساب موجود أصلًا'; S.customers.push(d); return '' }
+  if(x.k==='dress'){ if((S.dresses||[]).some(y=>y.id===d.id)) return 'الفستان موجود أصلًا'; (S.dresses=S.dresses||[]).push(d); return '' }
   if(x.k==='rental'){ if((S.rentals||[]).some(r=>r.id===d.id)) return 'الحجز موجود أصلًا'; (S.rentals=S.rentals||[]).push(d); return '' }
   if(x.k==='sale'){ const sl=d.s; if(S.sales.some(y=>y.id===sl.id)) return 'الفاتورة موجودة أصلًا';
     sl.lines.forEach((l,k)=>{ const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-((sl.ret||{})[k]||0)); if(left>0) it.qty=r3(it.qty-(l.baseQty/l.count)*left) });
@@ -5767,7 +5770,7 @@ supOrderGo(){ const L=[...document.querySelectorAll('.soq')].filter(x=>+x.value>
 gsOpen(){ openSheet(`${sheetHead('🔎 بحث')}<input id="gsQ" type="search" inputmode="search" autocomplete="off" placeholder="اسم صنف، زبون، رقم فاتورة أو جوال"><div class="list" id="gsR">${gsRes('')}</div>`); setTimeout(()=>{ const i=$('#gsQ'); if(i) i.focus() },80) },
 gsNone(){ toast('تعديل الأصناف للمالك') },
 trashOpen(){ const L=(S.trash||[]).filter(x=>!x.back).slice().reverse(), B=(S.trash||[]).filter(x=>x.back).slice(-15).reverse();
-  openSheet(`${sheetHead('🗑️ سلة المحذوفات')}<p class="muted" style="margin:0">أي فاتورة أو صنف أو حساب زبون أو حجز بينحذف بيضل هون، وبترجّعه بضغطة. ما بينحذف منها إشي لحاله.</p>
+  openSheet(`${sheetHead('🗑️ سلة المحذوفات')}<p class="muted" style="margin:0">أي فاتورة أو صنف أو حساب زبون أو حجز أو فستان بينحذف بيضل هون، وبترجّعه بضغطة. ما بينحذف منها إشي لحاله.</p>
   <div class="list">${L.map(x=>`<div class="li"><span><span class="t">${TRK[x.k]||''} · ${esc(x.t||'')}</span><br><span class="muted">انحذف ${fdate(x.ts)}</span></span><button class="btn sm primary" data-act="trashBack" data-id="${x.id}">↩️ رجّعه</button></div>`).join('')||'<div class="empty">السلة فاضية ✓</div>'}</div>
   ${B.length?`<h3 style="margin:8px 0 0;font-size:14px">رجعوا من السلة</h3><div class="list">${B.map(x=>`<div class="li"><span class="muted">${TRK[x.k]||''} · ${esc(x.t||'')} · رجع ${fdate(x.back)}</span></div>`).join('')}</div>`:''}`) },
 trashBack(d){ const x=(S.trash||[]).find(y=>y.id===+d.id); if(!x||x.back) return; const e=trashRestore(x); if(e){ toast(e); return } x.back=Date.now(); audit(`استرجاع من المحذوفات: ${x.t}`); save(); render(); A.trashOpen(); toast('✓ رجع زي ما كان') },
@@ -5844,6 +5847,16 @@ rentPostGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; con
   for(const x of rDlist(r)){ const c=rClash(x.id,pick,ret,r.id); if(c&&!ov){ toast(`⚠️ ${x.name} محجوز لـ${c.cname} بالموعد الجديد`); const l=$('#rpOvL'); if(l) l.style.display=''; return } }
   (r.postp=r.postp||[]).push({ts:Date.now(),from:ev0,to:ev}); r.event=ev; r.pick=pick; r.ret=ret; if(ov) r.over=1;
   audit(`تأجيل حجز #${r.no} من ${ev0} إلى ${ev}`); save(); closeSheet(); render(); toast(`✓ تأجّل الحجز إلى ${rDay(ev)}`); setTimeout(()=>A.rentView&&A.rentView({id:r.id}),60) },
+dressDelAsk(d){ const x=dressById(d.id); if(!x) return; const act=(S.rentals||[]).filter(r=>rHas(r,x.id)&&(r.st==='booked'||r.st==='out'));
+  if(act.length){ openSheet(`${sheetHead('🗑️ حذف الفستان')}<p style="margin:0;line-height:1.8">ما بنقدر نحذف «${esc(x.name)}» هلأ، لأنه عليه <b class="num">${act.length}</b> ${act.length===1?'حجز شغّال':'حجوزات شغّالة'} (محجوز أو عند الزبونة).</p><p class="muted" style="margin:0">خلّص الحجز (إرجاع) أو الغيه أول، وبعدها بتقدر تحذفه.</p><div class="list">${act.map(rentRow).join('')}</div>`); return }
+  openSheet(`${sheetHead('🗑️ حذف الفستان')}<div class="rrec">${x.img?`<img src="${x.img}" alt="">`:'<span class="rdi big">👗</span>'}<div><b class="rrn">${esc(x.name)}</b><span class="muted">${[x.code?'#'+esc(x.code):'',x.size?'مقاس '+esc(x.size):'',x.color?esc(x.color):''].filter(Boolean).join(' · ')}</span></div></div>
+    <p style="margin:0;line-height:1.8">الفستان بينشال من قائمة الفساتين ومن البحث والحجز، على كل الأجهزة.</p>
+    <p class="muted" style="margin:0">الحجوزات القديمة والمصاري اللي دخلت منه بتضل بالسجل والتقارير. ولو حذفته بالغلط، بترجعه بضغطة من «سلة المحذوفات» بالمزيد.</p>
+    <button class="btn danger block big" data-act="dressDelGo" data-id="${x.id}">نعم، احذف الفستان</button>`) },
+dressDelGo(d){ const i=(S.dresses||[]).findIndex(x=>x.id===+d.id); if(i<0) return; const x=S.dresses[i];
+  if((S.rentals||[]).some(r=>rHas(r,x.id)&&(r.st==='booked'||r.st==='out'))){ A.dressDelAsk(d); return }
+  trashPut('dress',JSON.parse(JSON.stringify(x)),`${rcOn()&&x.cat==='suit'?'بدلة':'فستان'} · ${x.name}`); S.dresses.splice(i,1);
+  audit(`حذف فستان: ${x.name}${x.code?' #'+x.code:''}`); save(); closeSheet(); RENTV='dress'; render(); toast('✓ انحذف الفستان، وبيرجع من سلة المحذوفات إذا بدك') },
 rentDelAsk(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const p=rPaid(r);
   openSheet(`${sheetHead(RT('🗑 حذف الحجز #')+r.no)}<p style="margin:0">الحجز بينحذف كامل من السجل، ومعه كل سنداته${p>0?` (المدفوع ${fx(p)} ₪ بينشال من الصندوق والتقارير)`:''}. ما في رجوع عنه.</p>
     <p class="muted" style="margin:0">إذا الزبونة لغت وبدك يضل الحجز بالسجل، استخدم «إلغاء الحجز» بدل الحذف.</p>
@@ -5872,7 +5885,7 @@ dressEdit(d){ const x=+d.id?dressById(d.id):null, g=x||{}; RDIMG=null;
     <label for="dfNote">ملاحظة<input id="dfNote" value="${esc(g.note||'')}"></label>
     ${pcsEditor(g,x?g.cat:d.cat)}
     ${x?`<div class="card"><h2>حجوزاته</h2><div class="list">${(S.rentals||[]).filter(r=>rHas(r,x.id)&&r.st!=='cancel').sort((a,b)=>a.pick<b.pick?1:-1).slice(0,12).map(rentRow).join('')||'<div class="empty">لسا ما انحجز</div>'}</div>${x.cost?`<p class="fh" style="margin:0">رجّع من تكلفته: <b class="num">${fx(r2((S.rentals||[]).filter(r=>r.dressId===x.id).reduce((a,r)=>a+rPaid(r)+rFees(r),0)))}</b> من <b class="num">${fx(x.cost)}</b> ₪</p>`:''}</div>`:''}
-    <button class="btn primary block big" data-act="dressSave" data-id="${x?x.id:0}">حفظ الفستان</button>`) },
+    <button class="btn primary block big" data-act="dressSave" data-id="${x?x.id:0}">حفظ الفستان</button>${x&&isOwner()?`<button class="btn danger block" data-act="dressDelAsk" data-id="${x.id}">🗑️ حذف الفستان</button>`:''}`) },
 dressSave(d){ const v=k=>String(($('#'+k)||{}).value||'').trim(), n=v('dfName'); if(!n){ toast('اكتب اسم الفستان'); return }
   const data={name:n.slice(0,60),code:v('dfCode').slice(0,20),size:v('dfSize').slice(0,20),color:v('dfColor').slice(0,30),price:r2(+v('dfPrice')||0),ins:r2(+v('dfIns')||0),cost:r2(+v('dfCost')||0),note:v('dfNote').slice(0,120)}; if($('#dfCat')) data.cat=v('dfCat')==='suit'?'suit':''; if($('#dfPcs')) data.pcs=[...document.querySelectorAll('#dfPcs .pcc[aria-pressed=true]')].map(b=>b.dataset.n).slice(0,20);
   if(RDIMG) data.img=RDIMG; S.dresses=S.dresses||[]; const x=+d.id?dressById(d.id):null;
@@ -5891,11 +5904,12 @@ function rSyncWrap(k){ const f=A[k]; if(!f) return; A[k]=function(d,el){ if(!isS
   const FL=()=>JSON.stringify([S.rentOn,S.rentSide,S.rentKind,S.rentCfg]), b4r=new Map((S.rentals||[]).map(r=>[r.id,JSON.stringify(r)])), b4d=new Map((S.dresses||[]).map(x=>[x.id,dJ(x)])), fl0=FL();
   const fin=()=>{ const R=(S.rentals||[]).filter(r=>b4r.get(r.id)!==JSON.stringify(r)), D=(S.dresses||[]).filter(x=>b4d.get(x.id)!==dJ(x)).map(x=>Object.assign(JSON.parse(JSON.stringify(x)),{_on:b4d.has(x.id)?1:null})), fl=FL();
     const DR=[...b4r.keys()].filter(id=>!(S.rentals||[]).some(r=>r.id===id)).map(id=>({id,created:JSON.parse(b4r.get(id)).created}));
-    if(!R.length&&!D.length&&!DR.length&&fl===fl0) return false; opQueue({id:opId(),k:'rent',ts:Date.now(),...(DR.length?{delR:DR}:{}),rentals:JSON.parse(JSON.stringify(R)),dresses:D,flags:fl!==fl0?{rentOn:S.rentOn,rentSide:S.rentSide,rentKind:S.rentKind,rentCfg:S.rentCfg}:null}); return true };
+    const DD=[...b4d.keys()].filter(id=>!(S.dresses||[]).some(x=>x.id===id)).map(id=>({id,name:(JSON.parse(b4d.get(id))||{}).name||''}));
+    if(!R.length&&!D.length&&!DR.length&&!DD.length&&fl===fl0) return false; opQueue({id:opId(),k:'rent',ts:Date.now(),...(DR.length?{delR:DR}:{}),...(DD.length?{delD:DD}:{}),rentals:JSON.parse(JSON.stringify(R)),dresses:D,flags:fl!==fl0?{rentOn:S.rentOn,rentSide:S.rentSide,rentKind:S.rentKind,rentCfg:S.rentCfg}:null}); return true };
   SYNCW++; let res; const end=()=>{ SYNCW=Math.max(0,SYNCW-1); const q=fin(); if(!q&&!SYNCW&&isSeller2()){ if(!rebuild()) persist() } };
   try{ res=f.call(this,d,el) }catch(e){ SYNCW=Math.max(0,SYNCW-1); throw e }
   if(res&&typeof res.then==='function') return res.then(v=>{ end(); return v },e=>{ SYNCW=Math.max(0,SYNCW-1); throw e }); end(); return res } }
-['rentNew','rcptSave','rentOnGo','rentOff','rentOffAsk','rentModeSet','rentKindSet','rentRevAsk','rentRevGo','rentCfgSave','rentEdit','rentSave','rentPay','rentOut','rentPayGo','rentBack','rentBackGo','rentCancel','rentCancelGo','dressEdit','dressSave','washSet','washDone','trfOkR','rentPostGo','rentDelGo','trashBack'].forEach(rSyncWrap);
+['rentNew','rcptSave','rentOnGo','rentOff','rentOffAsk','rentModeSet','rentKindSet','rentRevAsk','rentRevGo','rentCfgSave','rentEdit','rentSave','rentPay','rentOut','rentPayGo','rentBack','rentBackGo','rentCancel','rentCancelGo','dressEdit','dressSave','washSet','washDone','trfOkR','rentPostGo','rentDelGo','trashBack','dressDelGo'].forEach(rSyncWrap);
 document.addEventListener('change',e=>{ const t=e.target; if(!t) return;
   if(['rfEvent','rfPick','rfRet'].includes(t.id)) setTimeout(()=>{ rWdUI(); rfDqUI() },0);
   if(t.id==='rdDate'&&t.value){ RDATE=t.value; render() } else if(t.id==='rdDateB'&&t.value){ RDATE2B=t.value; render() }
