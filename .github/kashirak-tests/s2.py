@@ -1,0 +1,28 @@
+from playwright.sync_api import sync_playwright
+exec(open('genhelp.py').read().split("SPECS=[")[0].split("only=")[0])
+import subprocess,time
+subprocess.Popen('cd /home/claude/marketing-middle-east && setsid nohup python3 -m http.server 8765 >/dev/null 2>&1 &',shell=True); time.sleep(1)
+R=[]
+def ok(n,c,e=''): R.append((n,bool(c),e))
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); pg=b.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
+    pg.route('**/kashirak-api/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"n":1,"skipped":[]}'))
+    pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1200); pg.evaluate(X)
+    pg.evaluate("()=>{closeSheet(); LICREADY=false; "+RENT2+" closeSheet(); S.chg={on:0,slots:10,fee:2,seq:0,cseq:0}; save(); CL={token:'t',main:'OTHER',multi:true,sellers:[]}; BASE=JSON.stringify(S); OPQ=[]; SRVOPS=[];}")
+    r=pg.evaluate("async()=>{ const n0=S.dresses.length; A.dressEdit({id:0}); document.querySelector('#dfName').value='فستان الجهاز الثاني'; await A.dressSave({id:0}); return [S.dresses.length-n0, OPQ.filter(o=>o.k==='rent').length] }")
+    ok('2nd device: add dress (shows + queued)', r[0]==1 and r[1]>=1, r)
+    r=pg.evaluate("async()=>{ const n0=S.dresses.length, ex=S.dresses[1]; A.dressEdit({id:0}); document.querySelector('#dfName').value=ex.name; const z=document.querySelector('#dfSize'); if(z) z.value=ex.size||''; await A.dressSave({id:0}); return [S.dresses.length-n0] }")
+    ok('2nd device: identical copy of existing dress is added (not merged)', r[0]==1, r)
+    r=pg.evaluate("async()=>{ const d=S.dresses[0]; A.dressEdit({id:d.id}); document.querySelector('#dfName').value='اسم معدّل'; await A.dressSave({id:d.id}); return [S.dresses[0].name] }")
+    ok('2nd device: edit dress', r[0]=='اسم معدّل', r)
+    r=pg.evaluate("async()=>{ const n0=S.rentals.length; A.go({tab:'sell'}); const pick=S.dresses.find(d=>!S.rentals.some(r=>r.st!=='cancel'&&rHas(r,d.id))); A.rpkOpen({}); A.rpkTap({id:pick.id}); document.querySelector('#rfName').value='زبونة الجهاز الثاني'; document.querySelector('#rfPhone').value='0599111222'; document.querySelector('#rfPrice').value='100'; await A.rentSave({id:0}); closeSheet(); return [S.rentals.length-n0, OPQ.filter(o=>o.k==='rent').length] }")
+    ok('2nd device: new booking', r[0]==1, r)
+    r=pg.evaluate("async()=>{ const r=S.rentals.find(x=>x.cname==='زبونة الجهاز الثاني'); if(!r) return ['no booking']; r.pick=rToday(); A.rentOut({id:r.id}); await A.rentPayGo({id:r.id,m:'out'}); closeSheet(); const r2=S.rentals.find(x=>x.cname==='زبونة الجهاز الثاني'); return [r2&&r2.st] }")
+    ok('2nd device: hand over booking', r[0]=='out', r)
+    r=pg.evaluate("async()=>{ S.rentOn=0; S.chg.on=1; render(); const n0=(S.charges||[]).length; A.chNew&&A.chNew({slot:1}); const nm=document.querySelector('#chN'); if(nm) nm.value='زبون شحن'; const ph=document.querySelector('#chP'); if(ph) ph.value='0599000000'; A.chNewGo&&await A.chNewGo({slot:1}); closeSheet(); return [(S.charges||[]).length-n0, OPQ.filter(o=>o.k==='chg').length] }")
+    ok('2nd device: charging point new phone', r[0]==1, r)
+    ops=pg.evaluate("()=>JSON.stringify(OPQ)"); base=pg.evaluate("()=>BASE")
+    m=b.new_page(); m.goto('http://localhost:8765/kashirak/index.html'); m.wait_for_timeout(1000)
+    r=m.evaluate("([base,ops])=>{ closeSheet(); LICREADY=false; S=norm(JSON.parse(base)); JSON.parse(ops).forEach(o=>applyOp(o)); const d=S.dresses.find(x=>x.name==='فستان الجهاز الثاني'), r=S.rentals.find(x=>x.cname==='زبونة الجهاز الثاني'), c=(S.charges||[]).find(x=>x.name==='زبون شحن'); return [!!d, r&&r.st, !!c, S.dresses.some(x=>x.name==='اسم معدّل'), new Set(S.dresses.map(x=>x.id)).size===S.dresses.length] }",[base,ops])
+    ok('main receives: dress, booking(out), charge, edit, no dup ids', r[0] and r[1]=='out' and r[2] and r[3] and r[4], r)
+    print('\n'.join(f"{'✅' if c else '❌'} {n} {e}" for n,c,e in R)); print('errors', errs); b.close()

@@ -1,0 +1,72 @@
+from playwright.sync_api import sync_playwright
+exec(open('genhelp.py').read().split("SPECS=[")[0].split("only=")[0])
+import subprocess,time
+subprocess.Popen('cd /home/claude/marketing-middle-east && setsid nohup python3 -m http.server 8765 >/dev/null 2>&1 &',shell=True); time.sleep(1)
+R=[]
+def ok(n,c,e=''): R.append((n,bool(c),e)); print(('✅' if c else '❌'),n,e,flush=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); errs=[]
+    for dark in (0,1):
+        sf='dark' if dark else 'light'
+        pg=b.new_page(viewport={'width':390,'height':844},color_scheme=sf); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
+        pg.route('**/kashirak-api/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true}'))
+        pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1200); pg.evaluate(X)
+        pg.evaluate("()=>{closeSheet(); LICREADY=false; "+RENT2+" closeSheet(); expMayKeep=()=>true; window.__open=[]; window.open=(u)=>{window.__open.push(u)}; smsOpen=(n,t)=>{ window.__sms=[n,t] }; A.go({tab:'home'}) }")
+        # --- إضافة فستان للبيع من قسم الفساتين
+        pg.click('.qg5 .qk:nth-child(3)'); pg.wait_for_timeout(150)
+        pg.click('.addbig.sale'); pg.wait_for_timeout(150)
+        f=pg.evaluate("()=>['dfName','dfCat','dfCode','dfSize','dfColor','dfPrice','dfQty','dfCost','dfImg'].filter(k=>!document.querySelector('#'+k))")
+        ok(f'[{sf}] نموذج البيع نفس نموذج الإيجار (صورة، اسم، قسم، رقم، مقاس، لون) + سعر البيع والكمية', not f, f)
+        pg.fill('#dfName','فستان خطوبة أبيض'); pg.fill('#dfCode','S5'); pg.fill('#dfSize','38'); pg.fill('#dfColor','أبيض'); pg.fill('#dfPrice','500'); pg.fill('#dfQty','2'); pg.fill('#dfCost','300')
+        pg.click('[data-act=dSaleSave]'); pg.wait_for_timeout(200)
+        it=pg.evaluate("()=>{ const i=S.items.find(x=>x.name==='فستان خطوبة أبيض'); return i&&[i.cat,i.price,i.qty,i.cost,i.dcode,i.dsize,i.dcolor,DSALE,!!document.querySelector(`.dsl [data-act=dSell][data-id=\"${i.id}\"]`)] }")
+        ok(f'[{sf}] انحفظ وظهر بقائمة البيع بشكل الفساتين', it and it[:7]==['rd_sale',500,2,300,'S5','38','أبيض'] and it[7]==1 and it[8], it)
+        pg.screenshot(path=f'/tmp/q1_{sf}.png')
+        # --- الضغط على الفستان = شاشة بيع
+        pg.click('.dsl .dslm'); pg.wait_for_timeout(200)
+        r=pg.evaluate("()=>[!!document.querySelector('#sheet.open [data-act=dSellGo]'), document.querySelector('#dsPr').value]")
+        ok(f'[{sf}] الضغط على الفستان بيفتح شاشة البيع (مش حجز)', r[0] and r[1]=='500', r)
+        pg.screenshot(path=f'/tmp/q2_{sf}.png')
+        pg.click('[data-act=dSellM][data-v=part]'); pg.fill('#dsN','زبونة جديدة للبيع'); pg.fill('#dsP','0599777666'); pg.fill('#dsPd','200')
+        n0=pg.evaluate("()=>S.sales.length")
+        pg.click('[data-act=dSellGo]'); pg.wait_for_timeout(400)
+        r=pg.evaluate("([n0])=>{ const s=S.sales.at(-1), c=S.customers.find(x=>x.name==='زبونة جديدة للبيع'), i=S.items.find(x=>x.name==='فستان خطوبة أبيض'); return [S.sales.length-n0, s.total, payOf(s).cash, payOf(s).debt, c?balance(c):null, i.qty] }",[n0])
+        ok(f'[{sf}] بيعة: 500، دفعت 200 كاش، 300 دين على الزبونة، الكمية صارت 1', r==[1,500,200,300,300,1], r)
+        pg.evaluate("()=>closeSheet()")
+        # --- من شاشة الحجز: تبويب للبيع
+        pg.evaluate("()=>{ A.go({tab:'home'}); A.rpkOpen({}) }"); pg.wait_for_timeout(150)
+        has=pg.evaluate("()=>!!document.querySelector('#rpk [data-act=rpkSale][data-v=\"1\"]')")
+        if has:
+            pg.click('#rpk [data-act=rpkSale][data-v="1"]'); pg.wait_for_timeout(150); pg.screenshot(path=f'/tmp/q3_{sf}.png')
+            pg.click('#rpk [data-act=rpkSaleTap]'); pg.wait_for_timeout(200)
+        r=pg.evaluate("()=>[!!document.querySelector('#sheet.open [data-act=dSellGo]'), !(document.querySelector('#rpk')||{classList:{contains:()=>false}}).classList.contains('open')]")
+        ok(f'[{sf}] من شاشة الحجز: «للبيع» → الضغط على الفستان بيحوّل للبيع', has and all(r), [has,r])
+        pg.evaluate("()=>{ closeSheet(); A.rpkClose(); RPKS.sale=false }")
+        # --- صفحة العمال
+        pg.evaluate("()=>A.go({tab:'home'})"); pg.click('.qg5 .qk:nth-child(5)'); pg.wait_for_timeout(150)
+        ok(f'[{sf}] زر العمال بيفتح صفحة العمال', pg.evaluate("()=>sub==='rwk'&&!!document.querySelector('#wkN')"))
+        pg.fill('#wkN','خالد'); pg.fill('#wkP','0599 111 222'); pg.click('[data-act=wkAdd]'); pg.wait_for_timeout(150)
+        pg.fill('#wkN','رامي'); pg.fill('#wkP','0566333444'); pg.click('[data-act=wkAdd]'); pg.wait_for_timeout(150)
+        r=pg.evaluate("()=>S.staff.filter(x=>['خالد','رامي'].includes(x.name)).map(x=>x.phone)")
+        ok(f'[{sf}] إضافة عامل باسم ورقم', r==['0599111222','0566333444'], r)
+        pg.screenshot(path=f'/tmp/q4_{sf}.png', full_page=False)
+        pg.fill('#wkT','بكرة الدوام 9 الصبح')
+        pg.click('[data-act=wkAll][data-v="0"]'); pg.check(f'.wkC[value="{pg.evaluate("()=>S.staff.find(x=>x.name===`خالد`).id")}"]')
+        pg.click('[data-act=wkMsgGo][data-v=wa]'); pg.wait_for_timeout(100)
+        r=pg.evaluate("()=>window.__open.at(-1)")
+        ok(f'[{sf}] عامل واحد → واتساب مباشرة برقمه الدولي والرسالة', r and 'wa.me/970599111222' in r and 'text=' in r, r)
+        pg.click('[data-act=wkAll][data-v="1"]'); pg.click('[data-act=wkMsgGo][data-v=sms]'); pg.wait_for_timeout(100)
+        r=pg.evaluate("()=>window.__sms")
+        ok(f'[{sf}] الكل → SMS رسالة وحدة لكل الأرقام', r and '0599111222' in r[0] and '0566333444' in r[0] and r[1]=='بكرة الدوام 9 الصبح', r)
+        pg.click('[data-act=wkMsgGo][data-v=wa]'); pg.wait_for_timeout(100)
+        r=pg.evaluate("()=>[...document.querySelectorAll('#wkOut a.li')].map(a=>a.href.split('?')[0])")
+        ok(f'[{sf}] الكل → واتساب: زر لكل عامل', len(r)>=2 and any('970566333444' in x for x in r), r)
+        pg.close()
+    # --- جهاز ثاني: إضافة فستان للبيع وبيعه بيوصلوا كعمليات
+    pg=b.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
+    pg.route('**/kashirak-api/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"n":1,"skipped":[]}'))
+    pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1200); pg.evaluate(X)
+    pg.evaluate("()=>{closeSheet(); LICREADY=false; "+RENT2+" closeSheet(); expMayKeep=()=>true; save(); CL={token:'t',main:'OTHER',multi:true,sellers:[]}; BASE=JSON.stringify(S); OPQ=[]; SRVOPS=[]; }")
+    r=pg.evaluate("async()=>{ A.dSaleEdit({id:0}); document.querySelector('#dfName').value='بدلة للبيع ج2'; document.querySelector('#dfPrice').value='800'; document.querySelector('#dfQty').value='1'; A.dSaleSave({id:0}); const i=S.items.find(x=>x.name==='بدلة للبيع ج2'); A.dSell({id:i.id}); A.dSellGo(); return [!!i, OPQ.map(o=>o.k).join(','), S.items.find(x=>x.name==='بدلة للبيع ج2').qty, S.sales.some(s=>s.lines.some(l=>l.name==='بدلة للبيع ج2'))] }")
+    ok('جهاز ثاني: إضافة فستان للبيع وبيعه بيتسجّلوا وبيوصلوا', r[0] and r[1]=='item,sale' and r[2]==0 and r[3], r)
+    print('errors', errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

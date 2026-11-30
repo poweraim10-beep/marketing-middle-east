@@ -1,0 +1,48 @@
+name: Kashirak gate (فحص قبل النشر)
+# أي تحديث بينرفع على staging بس. هون بتشتغل كل الفحوصات؛ إذا كلها نجحت بينزل على main (للزبائن) لحاله، وإذا فحص واحد فشل ما بينزل.
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kashirak-gate
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: حماية البيانات — الفحوصات ما بتقدر توصل للسيرفر الحقيقي
+        run: |
+          for h in academy.marketingmiddleeast.com marketingmiddleeast.com www.marketingmiddleeast.com marketing-middle-east.pages.dev marketing-middle-east-academy.pages.dev; do echo "127.0.0.2 $h" | sudo tee -a /etc/hosts >/dev/null; done
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: تجهيز
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps webkit
+          sudo mkdir -p /home/claude
+          sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/marketing-middle-east
+          sudo ln -sfn "$GITHUB_WORKSPACE/.github/kashirak-tests" /home/claude/al
+          git show origin/main:kashirak/index.html > kashirak/old_cmp.html
+          cp kashirak/old_cmp.html /tmp/old_index.html
+          (python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 1
+      - name: الفحوصات
+        run: |
+          set -o pipefail
+          node --check <(python3 -c "import re;s=open('kashirak/index.html').read();print('\n'.join(re.findall(r'<script>([\s\S]*?)</script>',s)))")
+          node --input-type=module --check < "academy/functions/kashirak-api/[[path]].js"
+          PAR=4 .github/kashirak-tests/run.sh
+      - name: الصور ونتائج الفحص
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: kashirak-results, path: .github/kashirak-tests/out, retention-days: 14 }
+      - name: النشر للزبائن (بس إذا كل الفحوصات نجحت)
+        run: |
+          rm -f kashirak/old_cmp.html
+          git push origin HEAD:main
