@@ -35,7 +35,8 @@ jobs:
       - name: الفحوصات
         run: |
           set -o pipefail
-          node --check <(python3 -c "import re;s=open('kashirak/index.html').read();print('\n'.join(re.findall(r'<script>([\s\S]*?)</script>',s)))")
+          python3 -c "import re;s=open('kashirak/index.html').read();open('/tmp/app.js','w').write('\n'.join(re.findall(r'<script>([\s\S]*?)</script>',s)))"
+          node --check /tmp/app.js
           node --input-type=module --check < "academy/functions/kashirak-api/[[path]].js"
           PAR=4 .github/kashirak-tests/run.sh
       - name: الصور ونتائج الفحص
