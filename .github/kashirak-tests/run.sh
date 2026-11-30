@@ -13,5 +13,5 @@ judge(){ local t=$1 f=out/$1.txt
 runone(){ local t=$1; for try in 1 2; do timeout 400 python3 $t.py > out/$t.txt 2>&1; if judge $t; then echo "✅ $t"; return 0; fi; done; echo "❌ $t"; return 1; }
 export -f judge runone
 cat LIST | tr ' ' '\n' | grep . | xargs -P ${PAR:-4} -I{} bash -c 'runone {}' | tee out/summary.txt
-if grep -q '^❌' out/summary.txt; then echo "=== فشل:"; grep '^❌' out/summary.txt; for t in $(grep '^❌' out/summary.txt | cut -c5-); do echo "----- $t"; grep -E '❌|FAIL|Error|Traceback|errors' out/$t.txt | head -15; done; exit 1; fi
+if grep -q '^❌' out/summary.txt; then echo "=== فشل:"; grep '^❌' out/summary.txt; for t in $(grep '^❌' out/summary.txt | sed 's/^❌ //'); do echo "----- $t"; tail -25 out/$t.txt | cut -c1-300; done; exit 1; fi
 echo "=== كل الفحوصات نجحت ($(grep -c '^✅' out/summary.txt))"
