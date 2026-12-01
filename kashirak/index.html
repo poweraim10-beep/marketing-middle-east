@@ -1342,6 +1342,7 @@ const opWho=()=>(isSeller2()?devLabel()+' · ':'')+(isOwner()?'المالك':'ا
 const opPending=id=>!isMain()&&(OPQ.some(o=>o.id===id)||SRVOPS.some(o=>o.id===id));
 function opAudit(op,what){S.audit.push({ts:op.ts,who:op.who||'الكاشير',what}); if(S.audit.length>800) S.audit.splice(0,S.audit.length-800)}
 function opSale(op){
+  if(op.s2&&op.id){ const was=S.sales.find(x=>x.op===op.id); if(was) return was } /* نفس البيعة وصلت مرتين: ما بتنسجل مرة ثانية */
   const pays=op.pays, dName=String(op.dName||'').trim(); let debtor=null;
   if(pays.debt>0){debtor=S.customers.find(x=>x.name.trim()===dName);
     if(!debtor){debtor={id:S.nextId++,name:dName,phone:op.dPhone||'',ledger:[]};S.customers.push(debtor)}
@@ -1549,7 +1550,7 @@ async function recoverOps(){ try{
   newS.forEach(x=>(x.lines||[]).forEach(l=>{ sold[l.itemId]=r3((sold[l.itemId]||0)+(+l.baseQty||0)) }));
   const cOf=id=>(cur.customers||[]).find(c=>c.id===id);
   newS.forEach(x=>{ const cu=x.custId?cOf(x.custId):(x.ptsCust?cOf(x.ptsCust):null);
-    ops.push(mk({k:'sale',ts:x.ts,...(x.late?{late:1}:{}),who:x.who||who,lines:JSON.parse(J(x.lines||[])),disc:x.discount||0,promo:x.promo||0,wholesale:!!x.wholesale,fee:x.fee||0,total:x.total,cost:x.cost,pays:JSON.parse(J(x.pays||{})),appMethod:x.appMethod||'',ref:x.ref||'',payer:x.payer||'',proof:x.proof||'',proofHash:x.proofHash||'',extra:x.extra||0,extraNote:x.extraNote||'',dName:cu?cu.name:'',dPhone:cu?cu.phone||'':'',addTo:x.addTo||null,...(x.rcv?{rcv:x.rcv}:{}),...(x.note?{note:x.note}:{}),...(x.dsale?{dsale:1}:{})})) });
+    ops.push(mk({id:dv+'-r'+Number(x.id||0).toString(36)+'-'+Number(x.ts||0).toString(36),k:'sale',ts:x.ts,...(x.late?{late:1}:{}),who:x.who||who,lines:JSON.parse(J(x.lines||[])),disc:x.discount||0,promo:x.promo||0,wholesale:!!x.wholesale,fee:x.fee||0,total:x.total,cost:x.cost,pays:JSON.parse(J(x.pays||{})),appMethod:x.appMethod||'',ref:x.ref||'',payer:x.payer||'',proof:x.proof||'',proofHash:x.proofHash||'',extra:x.extra||0,extraNote:x.extraNote||'',dName:cu?cu.name:'',dPhone:cu?cu.phone||'':'',addTo:x.addTo||null,...(x.rcv?{rcv:x.rcv}:{}),...(x.note?{note:x.note}:{}),...(x.dsale?{dsale:1}:{})})) });
   (base.sales||[]).forEach(x=>{ const c=(cur.sales||[]).find(y=>y.id===x.id); if(c&&c.confirmed&&!x.confirmed&&J(Object.assign({},c,{confirmed:x.confirmed}))===J(x)){ ops.push(mk({k:'rec',t:'conf',ts:Date.now(),sid:c.id,sts:c.ts,tot:c.total})); return } if(!c||J(c)!==J(x)) other.push('فواتير') });
   /* أصناف: الجديدة والمعدّلة (الكمية بس اللي تغيّرت بإيدك، مش اللي انباعت) */
   const bI=by(base.items), t0=newS.length?newS[0].ts-1:Date.now(), strip=o=>{ const c=Object.assign({},o); delete c.qty; return J(c) };
@@ -1607,7 +1608,9 @@ async function autoHub(){ if(autoHubMaybe.b||!isSeller2()||!navigator.onLine) re
     if(!document.querySelector('#sheet.open')&&(typeof idleNow!=='function'||idleNow())) render(); setCloudUI();
   }catch(e){ /* جهاز ثاني شغّال أو استلم قبلنا: عادي، بنضل زي ما احنا */ }
   finally{ autoHubMaybe.b=0 } }
-async function cloudLostMain(sh){ const hadPend=!!(S&&CLS.dirty);
+/* حماية من التكرار: لو انطلبت مرتين ورا بعض (رفع + سحب بنفس اللحظة) بتشتغل مرة وحدة بس، عشان المبيعات ما تنبعت مرتين */
+async function cloudLostMain(sh){ if(cloudLostMain.b) return; cloudLostMain.b=1; try{ return await cloudLostMain0(sh) } finally{ cloudLostMain.b=0 } }
+async function cloudLostMain0(sh){ const hadPend=!!(S&&CLS.dirty);
   if(sh&&sh.main===devInfo().id){ const id='unsynced-'+Date.now(); if(S) await idb('readwrite',st=>st.put(JSON.stringify(S),id)); CLS.busy=false; CL.ver=-1; clSave(); await cloudPull(true); return }
   /* جهاز ثاني صار هو الأساسي: بنحفظ نسخة من بيانات هذا الجهاز قبل ما نستبدلها، عشان ما يضيع إشي */
   const id='unsynced-'+Date.now(); if(S) await idb('readwrite',st=>st.put(JSON.stringify(S),id));
