@@ -1,0 +1,895 @@
+{
+ "client:functions": {
+  "applyOp": [
+   "applyOp",
+   1,
+   "3df5867d5b2f"
+  ],
+  "applyRemote": [
+   "applyRemote",
+   1,
+   "111c43f4fb7a"
+  ],
+  "cloudLostMain": [
+   "cloudLostMain",
+   1,
+   "0dea5435fa95"
+  ],
+  "cloudPull": [
+   "cloudPull",
+   1,
+   "9b82f59cda7c"
+  ],
+  "cloudPush": [
+   "cloudPush",
+   1,
+   "7a24ec2e2731"
+  ],
+  "dupFix": [
+   "dupFix",
+   1,
+   "827a2391170d"
+  ],
+  "ledDupFix": [
+   "ledDupFix",
+   1,
+   "93318f08eec6"
+  ],
+  "mainMerge": [
+   "mainMerge",
+   1,
+   "a67422d906e0"
+  ],
+  "norm": [
+   "norm",
+   1,
+   "0def9852b549"
+  ],
+  "opQueue": [
+   "opQueue",
+   1,
+   "6150a4029dc0"
+  ],
+  "opSale": [
+   "opSale",
+   1,
+   "43da12bec13f"
+  ],
+  "opSend": [
+   "opSend",
+   1,
+   "768a42bab226"
+  ],
+  "persist": [
+   "persist",
+   1,
+   "434cfded301e"
+  ],
+  "preUpdateBackup": [
+   "preUpdateBackup",
+   1,
+   "f2723094e9ab"
+  ],
+  "rebuild": [
+   "rebuild",
+   1,
+   "a6e5a76ab1e5"
+  ],
+  "receive": [
+   "receive",
+   1,
+   "6ff45e6be533"
+  ],
+  "recoverOps": [
+   "recoverOps",
+   1,
+   "715941fa4e86"
+  ],
+  "restoreFromIdb": [
+   "restoreFromIdb",
+   1,
+   "41bc830c7381"
+  ],
+  "save": [
+   "save",
+   1,
+   "ca6861fa88ea"
+  ]
+ },
+ "client:ledger": {
+  "005bdfc8b93a": [
+   "c.ledger.push({ts:Date.now(),amt:-v,note:`استبدال ${c.points} نقطة`,noCash:true}); audit(`",
+   1
+  ],
+  "075ad175783b": [
+   "else c.ledger.push({ts:Date.now(),amt:-a,note:'تسديد دين مستعجل'+(app?' (تحويل)':''),urg:+",
+   1
+  ],
+  "0ec93ce6842e": [
+   "(S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.led",
+   1
+  ],
+  "2a91431c50f8": [
+   "if(!p){ p={id:S.nextId++,name:nm(op.pname),phone:op.pphone||'',ledger:[]}; S[kd].push(p) }",
+   1
+  ],
+  "2f949631bd85": [
+   "c.ledger.push({ts:Date.now(),amt:-a,note:WORD[d.kind].note,photo:pid,...(det?{det}:{}),...",
+   1
+  ],
+  "336fd68282de": [
+   "c.ledger.push({ts:Date.now(),amt:a,note:'دين سابق'+(note?': '+note:''),photo:pid||undefine",
+   1
+  ],
+  "3593fe9fa948": [
+   "for(const e of (c.ledger||[])){ if(have.has(e.ts+'|'+e.amt)) continue; t.ledger.push({...e",
+   1
+  ],
+  "4014edc96620": [
+   "if(c) c.ledger.push({ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)'",
+   1
+  ],
+  "4531d21c5201": [
+   "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:tot,note:`فاتورة شراء: ${L.map(x=>x.it.na",
+   1
+  ],
+  "48edca1f99f4": [
+   "G.forEach(({c,g})=>{ const drop=new Set(g.slice(1)); c.ledger=c.ledger.filter(e=>!drop.has",
+   1
+  ],
+  "4a76f19ce2fb": [
+   "if(op.e) p.ledger.push(JSON.parse(JSON.stringify(op.e))) }",
+   1
+  ],
+  "51b1e53b65a0": [
+   "c.ledger.push({ts:Date.now(),amt:-a,note:'دفع مسبق للمورد',...(det?{det}:{})}); audit(`دفع",
+   1
+  ],
+  "5c5b3d6dc8d6": [
+   "if(s.custId&&net!==0){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({t",
+   1
+  ],
+  "60f38f477913": [
+   "if(s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:Date.no",
+   1
+  ],
+  "731093712276": [
+   "S.cheques.push(q); if(pt) pt.ledger.push({ts:Date.now(),amt:-amt,note:`شيك رقم ${no||'—'} ",
+   1
+  ],
+  "78e1044e1a55": [
+   "if(d.s==='bounced'&&q.partyId){const pt=S[q.partyKind].find(x=>x.id===q.partyId); if(pt) p",
+   1
+  ],
+  "7cdd7ae6f137": [
+   "for(const c of (B.customers||[])){ const tid=P.cMap[c.id], t=S.customers.find(x=>x.id===ti",
+   1
+  ],
+  "8844f10d85ea": [
+   "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`});",
+   1
+  ],
+  "97afa544d84e": [
+   "c.ledger.push({ts:Date.now(),amt:a,sid:s.id,note:`فاتورة رقم ${s.id} (تسجيل دين لاحق)`,noC",
+   1
+  ],
+  "a8269b9f9b94": [
+   "if(sale.custId){debtor.ledger.push({ts:sale.ts,amt:pays.debt,sid:orig?orig.id:sale.id,note",
+   1
+  ],
+  "cc180f394e34": [
+   "else c.ledger.push({ts:Date.now(),amt:-a,note:(full?'تسديد دين مستعجل':'دفعة على دين مستعج",
+   1
+  ],
+  "cca42f2983b7": [
+   "if(s.custId&&dDebt){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:",
+   1
+  ],
+  "d9ead8c2d76f": [
+   "const det=String(($('#topDet')||{}).value||'').trim().slice(0,120); c.ledger.push({ts:Date",
+   1
+  ],
+  "de0f2e7b9116": [
+   "if(method==='debt'&&s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger",
+   1
+  ],
+  "f1cfa3fd6049": [
+   "sup.ledger.push({ts:Date.now(),amt:-tot,note:`مرتجع للمستودع: ${it.name} × ${q}${lot?' تشغ",
+   1
+  ],
+  "fc00d9bf2c7a": [
+   "c.ledger.push({ts,amt:a,note:(DNQ?'دين مستعجل':'دين سابق')+(note?': '+note:''),...(DNQ?{ur",
+   1
+  ],
+  "ffddd8a2cbc1": [
+   "if(sl.custId&&d.net){ const c=S.customers.find(y=>y.id===sl.custId); if(c) c.ledger.push({",
+   1
+  ]
+ },
+ "client:records": {
+  "1a4ff622f7cd": [
+   "S.charges=S.charges||[]; S.chCards=S.chCards||[]; const cm={}; (op.cards||[]).forEach(c=>{",
+   1
+  ],
+  "1d627e252caf": [
+   "sv.forEach(i=>{ const bc=String(i.barcode||'').trim(); if(ids.has(i.id)||(bc&&bars.has(bc)",
+   1
+  ],
+  "1d7e6b12313d": [
+   "delItem(d){const di=itemById(d.id); if(di){ audit(`حذف صنف ${di.name}`); trashPut('item',J",
+   1
+  ],
+  "2b3bc648fc3c": [
+   "S.rentals=S.rentals||[]; S.dresses=S.dresses||[]; const M=idMapOf(op), td=id=>knHas(op,'d'",
+   1
+  ],
+  "2fbee28bf9f0": [
+   "S.tplOff=Object.assign({},S.tplOff,{[k]:[...((S.tplOff||{})[k]||[]),...off]}); S.items=S.i",
+   1
+  ],
+  "36f0500868cc": [
+   "rentDelGo(d){ const i=(S.rentals||[]).findIndex(x=>x.id===+d.id); if(i<0) return; const r=",
+   1
+  ],
+  "3bd8ccb7f83b": [
+   "S.items.push(it); if(bc) bars.add(bc); names.add(nm); add++;",
+   1
+  ],
+  "40cd91c9652f": [
+   "if(!debtor){debtor={id:S.nextId++,name:dName,phone:op.dPhone||'',ledger:[]};S.customers.pu",
+   1
+  ],
+  "4d60a391fa4d": [
+   "if(i>=0){ const nid=S.nextId++; M['d'+o]=nid; x.id=nid } M['o'+x.id]=1; S.dresses.push(x);",
+   1
+  ],
+  "522d575ee743": [
+   "else { S.items.push({id:S.nextId++,...d}); opAudit(op,`إضافة صنف ${d.name}`) } }",
+   1
+  ],
+  "5254cf1280a1": [
+   "for(const it of P.newItems){ const n={...it,id:S.nextId++}; delete n._t; P.iMap[it.id]=n.i",
+   1
+  ],
+  "5514afd7caf7": [
+   "if(x.k==='party'){ if(S.customers.some(c=>c.id===d.id)) return 'الحساب موجود أصلًا'; S.cus",
+   1
+  ],
+  "553a0f1601c7": [
+   "const cNew={}; for(const c of P.newCust){ const n={...c,id:S.nextId++,ledger:[]}; cNew[c.i",
+   1
+  ],
+  "5cd974e5536b": [
+   "if(!dr){ const n=v('rfDname'); if(!n){ toast('اكتب اسم الفستان'); return } dr={id:(S.nextI",
+   1
+  ],
+  "63962aa3598b": [
+   "trashPut('dress',JSON.parse(JSON.stringify(x)),`${rcOn()&&x.cat==='suit'?'بدلة':'فستان'} ·",
+   1
+  ],
+  "64f82e94444c": [
+   "if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c) }",
+   1
+  ],
+  "652bb26a818f": [
+   "(op.delD||[]).forEach(x=>{ const id=td(x.id), i=S.dresses.findIndex(y=>y.id===id&&y.name==",
+   1
+  ],
+  "68524b7f638d": [
+   "if(x){ Object.assign(x,data); (S.rentals||[]).forEach(r=>{ if(rHas(r,x.id)&&r.st==='booked",
+   1
+  ],
+  "70a670286fe9": [
+   "(op.delR||[]).forEach(x=>{ const id=knHas(op,'r',x.id)?x.id:(M['r'+x.id]||x.id), i=S.renta",
+   1
+  ],
+  "85701f49ac67": [
+   "S.staff.push({id:S.nextId++,name:n,pin:'',wage:0,...(ph?{phone:ph}:{})}); audit(`إضافة عام",
+   1
+  ],
+  "8889bf151dac": [
+   "S.staff.push({id:S.nextId++,name:n,pin,wage:r2(w),...(mob?{phone:mob}:{})}); audit(`إضافة ",
+   1
+  ],
+  "8c2f58791823": [
+   "if(x.k==='dress'){ if((S.dresses||[]).some(y=>y.id===d.id)) return 'الفستان موجود أصلًا'; ",
+   1
+  ],
+  "8dfa83bf1e88": [
+   "if(ex){Object.assign(ex,data);upd++} else {S.items.push({id:S.nextId++,...data,min:5,carto",
+   1
+  ],
+  "927bb458f696": [
+   "refShoot(n,null,async(id,face)=>{S.staff.push({id:S.nextId++,name:n,pin,wage:r2(w),ref:id,",
+   1
+  ],
+  "9b2f98b377df": [
+   "if(x.k==='item'){ if(itemById(d.id)) return 'الصنف موجود أصلًا'; S.items.push(d); return '",
+   1
+  ],
+  "9cb0f3d08aad": [
+   "if(typeof x.img==='string'&&x.img.startsWith('data:image/')) it.img=x.img; S.items.push(it",
+   1
+  ],
+  "a5cf5abec37f": [
+   "delStaff(d){const st=S.staff.find(x=>x.id===+d.id); S.staff=S.staff.filter(x=>x.id!==+d.id",
+   1
+  ],
+  "aac5b362c3e2": [
+   "if(RDIMG) data.img=RDIMG; S.dresses=S.dresses||[]; const x=+d.id?dressById(d.id):null;",
+   1
+  ],
+  "ad9b498ce916": [
+   "rentOnGo(d){ closeSheet(); if(S.chg&&S.chg.on){ S.chg=Object.assign({},S.chg,{on:0}); audi",
+   1
+  ],
+  "b0f687c2b36e": [
+   "else { S.items.push({id:S.nextId++,...data}); audit(`إضافة ${data.name} للبيع`) }",
+   1
+  ],
+  "ba420675fbfd": [
+   "trashPut('party',JSON.parse(JSON.stringify(c)),'حساب زبون: '+c.name+(b>0?` (دين ${fx(b)} ₪",
+   1
+  ],
+  "c0e042586919": [
+   "S.rentals.push(r); audit(`حجز فستان #${no}: ${dr.name} لـ${name}`); save(); closeSheet(); ",
+   1
+  ],
+  "c477189597d3": [
+   "chOnGo(){ const c=chC(); c.on=1; c.slots=Math.max(1,Math.min(CHMAX,parseInt(($('#chSl0')||",
+   1
+  ],
+  "c57239d3bb9f": [
+   "(S.chCards=S.chCards||[]).push({id:S.nextId++,no:c.cseq,name:nm,phone:ph,n,left:n,price:pr",
+   1
+  ],
+  "c9426f6300f4": [
+   "if(x.k==='rental'){ if((S.rentals||[]).some(r=>r.id===d.id)) return 'الحجز موجود أصلًا'; (",
+   1
+  ],
+  "cba76d7c4275": [
+   "(S.charges=S.charges||[]).push(x); audit(`استلام ${chKind(x)} للشحن #${x.no} · غرفة ${x.sl",
+   1
+  ],
+  "cbca36947ba0": [
+   "const i=S.rentals.findIndex(y=>y.id===r.id); if(i>=0&&S.rentals[i].created===r.created) S.",
+   1
+  ],
+  "cf1b21336028": [
+   "else {S.items.push({id:S.nextId++,...data}); audit(`إضافة صنف ${data.name}`)}",
+   1
+  ],
+  "eb3f2b1dba1c": [
+   "if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c); isNew=true }",
+   1
+  ],
+  "f2521d7e15f3": [
+   "rentNew(){ if(rentMode()){ closeSheet(); A.go({tab:'sell'}); return } if(!S.rentOn){ S.ren",
+   1
+  ],
+  "f6ee0142578a": [
+   "if(S.loyal.on&&dName){let cu=debtor||S.customers.find(x=>x.name.trim()===dName); if(!cu){c",
+   1
+  ]
+ },
+ "client:returns": {
+  "917809d55f5d": [
+   "S.returns.push({id:Date.now(),ts:Date.now(),saleId:s.id,lines,amount,cost,method}); s.retu",
+   1
+  ],
+  "a1f63318b570": [
+   "(d.rets||[]).forEach(r=>{ if(!S.returns.some(y=>y.id===r.id)) S.returns.push(r) }); S.sale",
+   1
+  ],
+  "c746567c38b6": [
+   "S.returns=S.returns.filter(x=>x.saleId!==s.id);",
+   1
+  ]
+ },
+ "client:sales": {
+  "3c447def4f02": [
+   "S.sales=S.sales.filter(x=>x.id!==s.id); save(); closeSheet(); render(); toast('تم إرجاع ال",
+   1
+  ],
+  "4e32fcbd23de": [
+   "S.sales=S.sales.filter(x=>x.id!==s.id);",
+   1
+  ],
+  "5f6919af6e44": [
+   "(n.lines||[]).forEach(l=>{ if(P.iMap[l.itemId]!=null) l.itemId=P.iMap[l.itemId] }); if(n.c",
+   1
+  ],
+  "733afe0b2a01": [
+   "S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }) });",
+   1
+  ],
+  "a1f63318b570": [
+   "(d.rets||[]).forEach(r=>{ if(!S.returns.some(y=>y.id===r.id)) S.returns.push(r) }); S.sale",
+   1
+  ],
+  "f82d631ef3cc": [
+   "S.sales.push(sale);",
+   1
+  ]
+ },
+ "client:stock": {
+  "04c4f22ddaca": [
+   "for(const id of new Set([...Object.keys(need),...Object.keys(had)])){const it=itemById(id)",
+   1
+  ],
+  "1a0e13b323e3": [
+   "for(const [id,q] of Object.entries(P.qtyDec)){ const it=itemById(+id); if(it) it.qty=r3((+",
+   1
+  ],
+  "2dc0311c53f2": [
+   "if(it&&!can('itemCost')){ data.cost=it.cost; data.qty=it.qty; data.min=it.min }",
+   1
+  ],
+  "35e5f28f090d": [
+   "s.lines.forEach((l,k)=>{const it=itemById(l.itemId); if(!it) return; const left=r3(l.count",
+   1
+  ],
+  "38f150d036e6": [
+   "it.qty=nq; save(); closeSheet(); render(); toast(`تم: ${why} ${diff>0?'+':''}${diff}`)},",
+   1
+  ],
+  "38f85bf99e00": [
+   "(d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.i",
+   1
+  ],
+  "398b0bf93a15": [
+   "function pTake(it,bi,q){ const b=it.batches[bi]; if(!b||q<=0||q>b.q) return false; b.q=r3(",
+   1
+  ],
+  "39a2b3dde378": [
+   "sl.lines.forEach((l,k)=>{ const it=itemById(l.itemId); if(!it) return; const left=r3(l.cou",
+   1
+  ],
+  "50b546909820": [
+   "e.qty=r3(e.qty+l.baseQty);e.rev=r2(e.rev+l.price*l.count);e.cost=r2(e.cost+l.cost*l.baseQt",
+   1
+  ],
+  "7881800da2f8": [
+   "Object.assign(it,d); if(dq){ it.qty=r3(it.qty+dq); opAudit(op,`تعديل كمية ${it.name} (${dq",
+   1
+  ],
+  "7e85906754f1": [
+   "op.lines.forEach(l=>{const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.f",
+   1
+  ],
+  "97f25c871c47": [
+   "xfer(){ const it=itemById(+$('#xItem').value), q=r3(parseFloat($('#xQty').value)); if(!it)",
+   1
+  ],
+  "bb06bc33b9a8": [
+   "lines.forEach(l=>{const it=itemById(l.itemId); if(it) it.qty=r3(it.qty+l.baseQty)});",
+   1
+  ],
+  "d440a1517a03": [
+   "s.lines.forEach(l=>{const it=itemById(l.itemId); if(it) it.qty=r3(it.qty+l.baseQty)});",
+   1
+  ],
+  "d675e7fe0b72": [
+   "const old=Math.max(it.qty,0); it.cost=r2(old+qty>0?(old*it.cost+qty*cost)/(old+qty):cost);",
+   1
+  ],
+  "dc9050f4e849": [
+   "(S.returns||[]).filter(x=>x.ts>=from&&x.ts<to).forEach(x=>x.lines.forEach(l=>{const e=m[l.",
+   1
+  ]
+ },
+ "server:sql": {
+  "013ec1921090": [
+   "await env.DB.prepare('UPDATE ksr_shops SET multi = ?, sellers = ? WHERE id = ?').bind(on, ",
+   1
+  ],
+  "02de5e2fea61": [
+   "env.DB.prepare('DELETE FROM ksr_ops WHERE shop = ?').bind(shop.id), env.DB.prepare('UPDATE",
+   1
+  ],
+  "04a3d92e6bf2": [
+   "await env.DB.prepare('DELETE FROM ksr_join WHERE t < ?').bind(day).run(); const j = await ",
+   1
+  ],
+  "06896f75c9e8": [
+   "await env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEX",
+   1
+  ],
+  "07bddc59fc86": [
+   "env.DB.prepare('DELETE FROM ksr_scans WHERE t < ?').bind(nowMs() - 10 * 60e3), ]); return ",
+   1
+  ],
+  "08219065fed7": [
+   "if (!sh.owner) await env.DB.prepare('UPDATE ksr_shops SET owner = ? WHERE id = ?').bind(ow",
+   1
+  ],
+  "0a5f51f567b2": [
+   "const stmts = [...(why ? snapStmts(env, shop, why) : []), env.DB.prepare('DELETE FROM ksr_",
+   1
+  ],
+  "0be23786328e": [
+   "const q = await body(request); await env.DB.prepare('DELETE FROM ksr_push WHERE endpoint =",
+   1
+  ],
+  "0bf63e7102c2": [
+   "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
+   1
+  ],
+  "0f1182ae0929": [
+   "await env.DB.prepare('UPDATE ksr_shops SET stopped = ? WHERE id = ?').bind(nowMs(), sh.id)",
+   1
+  ],
+  "0fa38349627c": [
+   "await env.DB.prepare(\"INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'dirty', ?, ?) ON CON",
+   1
+  ],
+  "12b2b101ccc0": [
+   "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('app_ad', ?) ON CONFLICT(k) DO UPD",
+   1
+  ],
+  "1579ae55a62f": [
+   "'ALTER TABLE ksr_shops ADD COLUMN restored INTEGER', 'ALTER TABLE ksr_shops ADD COLUMN wa ",
+   1
+  ],
+  "1759e3b78e9a": [
+   "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
+   1
+  ],
+  "1d71e654e38a": [
+   "'ALTER TABLE ksr_shops ADD COLUMN fp TEXT', 'ALTER TABLE ksr_shops ADD COLUMN ip TEXT', 'A",
+   1
+  ],
+  "1ea7a4855f83": [
+   "'ALTER TABLE ksr_shops ADD COLUMN sellers TEXT', 'ALTER TABLE ksr_shops ADD COLUMN multi I",
+   1
+  ],
+  "2060a5c8145f": [
+   "'CREATE TABLE IF NOT EXISTS ksr_push (endpoint TEXT PRIMARY KEY, shop TEXT NOT NULL, dev T",
+   1
+  ],
+  "21c04f80e8b2": [
+   "await env.DB.prepare('UPDATE ksr_shops SET salt = ?, hash = ? WHERE id = ?').bind(salt, aw",
+   1
+  ],
+  "24c4c4ab68d1": [
+   "env.DB.prepare('UPDATE ksr_shops SET version = 0, size = 0, meta = ?, updated = ? WHERE id",
+   1
+  ],
+  "25fda8143493": [
+   "for (let i = 0; i < done.length; i += 90) { const part = done.slice(i, i + 90); await env.",
+   1
+  ],
+  "274b7c5426c4": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_fail (ip TEXT NOT NULL, t INTEGER NOT NULL)",
+   1
+  ],
+  "2889d91f36c3": [
+   "'CREATE TABLE IF NOT EXISTS ksr_hist_chunks (shop TEXT NOT NULL, ver INTEGER NOT NULL, i I",
+   1
+  ],
+  "29475f22ac5f": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_lic (id TEXT PRIMARY KEY, exp INTEGER NOT N",
+   1
+  ],
+  "2d399c7c5c9e": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_blobs (shop TEXT NOT NULL, id TEXT NOT NULL",
+   1
+  ],
+  "339ad640c3b4": [
+   "await env.DB.prepare('UPDATE ksr_push SET bc = ? WHERE endpoint = ?').bind(bc.id, e).run()",
+   1
+  ],
+  "33f35fcae977": [
+   "await env.DB.prepare('UPDATE ksr_shops SET salt = ?, hash = ? WHERE id = ?').bind(salt2, a",
+   1
+  ],
+  "3543ce100539": [
+   "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
+   1
+  ],
+  "35b5e0d78dbd": [
+   "env.DB.prepare('INSERT INTO ksr_scan (shop, code, dev, t) VALUES (?, ?, ?, ?)').bind(shop.",
+   1
+  ],
+  "39ccb7e4002b": [
+   "'ALTER TABLE ksr_shops ADD COLUMN multi INTEGER', 'ALTER TABLE ksr_shops ADD COLUMN stoppe",
+   1
+  ],
+  "3c6ce768640f": [
+   "await env.DB.prepare('DELETE FROM ksr_fail WHERE t < ?').bind(since).run(); const r = awai",
+   1
+  ],
+  "3f91479ff642": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_shops (id TEXT PRIMARY KEY, phone TEXT UNIQ",
+   1
+  ],
+  "4433ddc3e0c1": [
+   "await env.DB.prepare('UPDATE ksr_shops SET main = ? WHERE id = ?').bind(dev, sh.id).run();",
+   1
+  ],
+  "462c6455c8ce": [
+   "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
+   1
+  ],
+  "464851e5daaf": [
+   "for (let i = 0, k = 0; i < data.length; i += CHUNK, k++) stmts.push(env.DB.prepare('INSERT",
+   1
+  ],
+  "560b563f2e85": [
+   "await env.DB.prepare('INSERT INTO ksr_dev (id, shop, phone, first, last, trial_end, sales,",
+   1
+  ],
+  "560b6476da63": [
+   "if (r.status === 404 || r.status === 410) { await env.DB.prepare('DELETE FROM ksr_push WHE",
+   1
+  ],
+  "562259257233": [
+   "const c = { ...(await kvJson(env, 'cfg')), xv, t: nowMs() }; await env.DB.prepare('INSERT ",
+   1
+  ],
+  "56e2a492cac9": [
+   "await env.DB.prepare('UPDATE ksr_shops SET version = ?, updated = ?, size = ?, meta = ? WH",
+   1
+  ],
+  "575cb14a3710": [
+   "await env.DB.prepare(\"INSERT INTO ksr_codes (code, plan, days, price, note, created, statu",
+   1
+  ],
+  "5a193ab07184": [
+   "env.DB.prepare('DELETE FROM ksr_scan WHERE shop = ? AND t < ?').bind(shop.id, nowMs() - 60",
+   1
+  ],
+  "5dc9288bbed1": [
+   "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('admin_books', ?) ON CONFLICT(k) D",
+   1
+  ],
+  "6369204bc61e": [
+   "async function noteFail(env, ip) { await env.DB.prepare('INSERT INTO ksr_fail (ip, t) VALU",
+   1
+  ],
+  "64427e9205a7": [
+   "for (const x of subs) { await env.DB.prepare('UPDATE ksr_push SET last = ? WHERE endpoint ",
+   1
+  ],
+  "6593772290f1": [
+   "await env.DB.prepare('INSERT INTO ksr_join (ip, t) VALUES (?, ?)').bind(ip, nowMs()).run()",
+   1
+  ],
+  "68b0deeb3ca8": [
+   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
+   1
+  ],
+  "6ac94c6c3a7c": [
+   "await env.DB.prepare('UPDATE ksr_shops SET devices = ? WHERE id = ?').bind(JSON.stringify(",
+   1
+  ],
+  "6b64ddf797ef": [
+   "const r = await env.DB.prepare(\"UPDATE ksr_codes SET status = 'void' WHERE code = ? AND st",
+   1
+  ],
+  "6d0dc40b63e4": [
+   "'CREATE TABLE IF NOT EXISTS ksr_hist (shop TEXT NOT NULL, ver INTEGER NOT NULL, t INTEGER ",
+   1
+  ],
+  "6d11a591ad61": [
+   "await env.DB.prepare('UPDATE ksr_shops SET acct = ?, trial_end = COALESCE(trial_end, ?) WH",
+   1
+  ],
+  "719a0aac5cab": [
+   "await env.DB.prepare('INSERT INTO ksr_shops (id, phone, name, salt, hash, main, version, s",
+   1
+  ],
+  "72061c1c869c": [
+   "env.DB.prepare('INSERT INTO ksr_chunks (shop, i, data) SELECT shop, i, data FROM ksr_hist_",
+   1
+  ],
+  "77441495ab2d": [
+   "env.DB.prepare('UPDATE ksr_codes SET used_for = ? WHERE used_for = ?').bind('shop:' + shop",
+   1
+  ],
+  "7d32876ed173": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_chunks (shop TEXT NOT NULL, i INTEGER NOT N",
+   1
+  ],
+  "7fb43a5dac6f": [
+   "'ALTER TABLE ksr_shops ADD COLUMN acct INTEGER', 'ALTER TABLE ksr_shops ADD COLUMN owner T",
+   1
+  ],
+  "808957354fdb": [
+   "await env.DB.prepare('UPDATE ksr_shops SET trial_end = ? WHERE id = ?').bind(base + days *",
+   1
+  ],
+  "84ad22622776": [
+   "try { const r = await env.DB.prepare('SELECT v FROM ksr_kv WHERE k = ?').bind('tpl:' + k).",
+   1
+  ],
+  "88b244bb54c3": [
+   "await env.DB.prepare('UPDATE ksr_shops SET main = ?, sellers = ? WHERE id = ?').bind(dev, ",
+   1
+  ],
+  "8917b0211e08": [
+   "const id = 'bc' + nowMs(); await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('push_b",
+   1
+  ],
+  "92949de9d285": [
+   "'CREATE TABLE IF NOT EXISTS ksr_scan (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT ",
+   1
+  ],
+  "93474b90ab5a": [
+   "'CREATE TABLE IF NOT EXISTS ksr_scans (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT",
+   1
+  ],
+  "94a31961b66a": [
+   "env.DB.prepare('DELETE FROM ksr_hist_chunks WHERE shop = ? AND ver = ?').bind(shop.id, sho",
+   1
+  ],
+  "94ed26690e71": [
+   "await env.DB.prepare('INSERT INTO ksr_codes (code, plan, days, price, note, created, statu",
+   1
+  ],
+  "98d797f2e723": [
+   "await env.DB.prepare(\"UPDATE ksr_push SET bc = ? WHERE shop <> ?\").bind(id, clean(q.shop, ",
+   1
+  ],
+  "9a6dbaa5f93f": [
+   "await env.DB.prepare('UPDATE ksr_shops SET devices = ?, sellers = ? WHERE id = ?').bind(JS",
+   1
+  ],
+  "9cd6cc5a3248": [
+   "await env.DB.prepare('INSERT INTO ksr_push (endpoint, shop, dev, t, last) VALUES (?, ?, ?,",
+   1
+  ],
+  "9d01e580a973": [
+   "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
+   1
+  ],
+  "9d0d65025ec7": [
+   "await env.DB.prepare('UPDATE ksr_shops SET salt = ?, hash = ?, devices = ? WHERE id = ?').",
+   1
+  ],
+  "9e2f4b518c5c": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)'),",
+   1
+  ],
+  "a3053830ee03": [
+   "await env.DB.prepare(\"INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'dirty', '', ?) ON CO",
+   1
+  ],
+  "a8a4b385bb4b": [
+   "await env.DB.prepare('INSERT INTO ksr_shops (id, phone, name, salt, hash, main, version, s",
+   1
+  ],
+  "ac8636dae2d2": [
+   "env.DB.prepare('DELETE FROM ksr_lic WHERE id = ?').bind('dev:' + device), env.DB.prepare('",
+   1
+  ],
+  "aef23233b724": [
+   "env.DB.prepare('UPDATE ksr_shops SET version = ?, updated = ?, size = ?, meta = ?, restore",
+   1
+  ],
+  "b52876c40d86": [
+   "env.DB.prepare('DELETE FROM ksr_chunks WHERE shop = ?').bind(sh.id), env.DB.prepare('INSER",
+   1
+  ],
+  "b5e0a279299e": [
+   "env.DB.prepare('DELETE FROM ksr_chunks WHERE shop = ?').bind(shop.id), env.DB.prepare('DEL",
+   1
+  ],
+  "b7fa70a49ed5": [
+   "await env.DB.prepare(\"INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'hid', ?, ?) ON CONFL",
+   1
+  ],
+  "b8e39e91323c": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_dev (id TEXT PRIMARY KEY, shop TEXT, phone ",
+   1
+  ],
+  "b9f83cc5434b": [
+   "'ALTER TABLE ksr_codes ADD COLUMN acct INTEGER', 'ALTER TABLE ksr_codes ADD COLUMN owner T",
+   1
+  ],
+  "ba74ade9f19c": [
+   "'ALTER TABLE ksr_shops ADD COLUMN wa TEXT', 'ALTER TABLE ksr_shops ADD COLUMN sellers TEXT",
+   1
+  ],
+  "bd994ca651d3": [
+   "await env.DB.prepare('UPDATE ksr_shops SET stopped = ? WHERE id = ?').bind(q.on ? nowMs() ",
+   1
+  ],
+  "c0dcf376c1df": [
+   "env.DB.prepare('DELETE FROM ksr_hist_chunks WHERE shop = ? AND ver NOT IN (SELECT ver FROM",
+   1
+  ],
+  "c2337293c628": [
+   "await env.DB.prepare('INSERT INTO ksr_lic (id, exp, plan, updated, label) VALUES (?, ?, ?,",
+   1
+  ],
+  "c31af1504825": [
+   "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
+   1
+  ],
+  "c3a8360433e0": [
+   "env.DB.prepare('INSERT OR REPLACE INTO ksr_hist (shop, ver, t, size, meta, why) VALUES (?,",
+   1
+  ],
+  "c6693f1ccb73": [
+   "await env.DB.prepare('INSERT INTO ksr_lic (id, exp, plan, updated) VALUES (?, ?, ?, ?) ON ",
+   1
+  ],
+  "c72948eec24f": [
+   "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_codes (code TEXT PRIMARY KEY, plan TEXT NOT",
+   1
+  ],
+  "cc8fa1f29d2b": [
+   "const upd = await env.DB.prepare('UPDATE ksr_shops SET version = version + 1, updated = ?,",
+   1
+  ],
+  "d3558136484e": [
+   "await env.DB.prepare('INSERT OR REPLACE INTO ksr_blobs (shop, id, data, t) VALUES (?, ?, ?",
+   1
+  ],
+  "dc5fc3cc0dfe": [
+   "await env.DB.prepare('INSERT INTO ksr_lic (id, exp, plan, updated, note) VALUES (?, 0, NUL",
+   1
+  ],
+  "de17a430cc1e": [
+   "env.DB.prepare('INSERT INTO ksr_hist_chunks (shop, ver, i, data) SELECT shop, ?, i, data F",
+   1
+  ],
+  "df89e97ef398": [
+   "await env.DB.prepare('UPDATE ksr_shops SET owner = COALESCE(owner, ?), name = COALESCE(nam",
+   1
+  ],
+  "e09743a2b99c": [
+   "await env.DB.prepare(\"UPDATE ksr_codes SET status = 'used', used_at = ?, used_for = ?, use",
+   1
+  ],
+  "e29243019eee": [
+   "env.DB.prepare('INSERT INTO ksr_scans (shop, code, t) VALUES (?, ?, ?)').bind(shop.id, cod",
+   1
+  ],
+  "e6050671e72e": [
+   "try { await env.DB.prepare(\"INSERT INTO ksr_codes (code, plan, days, price, status, acct, ",
+   1
+  ],
+  "e6ba60eda4d2": [
+   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
+   1
+  ],
+  "e913ff6cc8a4": [
+   "const u = await env.DB.prepare('UPDATE ksr_shops SET main = ?, sellers = ? WHERE id = ? AN",
+   1
+  ],
+  "ea645859e784": [
+   "await env.DB.prepare('UPDATE ksr_shops SET owner = ?, name = ?, phone = ?, wa = ? WHERE id",
+   1
+  ],
+  "f783ad1684fe": [
+   "env.DB.prepare('INSERT OR REPLACE INTO ksr_lic (id, exp, plan, updated, label, note) VALUE",
+   1
+  ],
+  "f79a4e726575": [
+   "await env.DB.prepare('UPDATE ksr_shops SET sellers = ? WHERE id = ?').bind(JSON.stringify(",
+   1
+  ],
+  "f7c16281eafd": [
+   "'CREATE TABLE IF NOT EXISTS ksr_join (ip TEXT NOT NULL, t INTEGER NOT NULL)', 'CREATE TABL",
+   1
+  ],
+  "f8948fd6b4df": [
+   "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('push_bc', ?) ON CONFLICT(k) DO UP",
+   1
+  ],
+  "f90920439805": [
+   "'ALTER TABLE ksr_shops ADD COLUMN stopped INTEGER', 'CREATE TABLE IF NOT EXISTS ksr_scan (",
+   1
+  ],
+  "f9be06451024": [
+   "env.DB.prepare('DELETE FROM ksr_hist WHERE shop = ? AND ver NOT IN (SELECT ver FROM ksr_hi",
+   1
+  ],
+  "fc38c776d1f3": [
+   "await env.DB.prepare('INSERT OR REPLACE INTO ksr_sig (shop, k, v, t) VALUES (?, ?, ?, ?)')",
+   1
+  ]
+ }
+}

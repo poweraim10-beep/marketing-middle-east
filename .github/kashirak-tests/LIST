@@ -4,3 +4,5 @@ bscan
 dup3
 dupfix
 dupled
+contract
+datalock
