@@ -1398,7 +1398,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
         Object.assign(it,d); if(dq){ it.qty=r3(it.qty+dq); opAudit(op,`تعديل كمية ${it.name} (${dq>0?'+':''}${dq})`) } }
       else { S.items.push({id:S.nextId++,...d}); opAudit(op,`إضافة صنف ${d.name}`) } }
     else if(op.k==='chg'){ /* نقطة الشحن من جهاز ثاني: بننزّل اللي تغيّر مكانه أو بنضيفه */
-      const M=idMapOf(op), up=(arr,x0,pf)=>{ const x=JSON.parse(JSON.stringify(x0)), o=x.id; if(!knHas(op,pf,o)&&M[pf+o]) x.id=M[pf+o]; const i=arr.findIndex(y=>y.id===x.id); if(i>=0&&arr[i].created===x.created) arr[i]=x; else { if(i>=0){ x.id=S.nextId++; M[pf+o]=x.id } arr.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1; return x };
+      const M=idMapOf(op), up=(arr,x0,pf)=>{ const x=JSON.parse(JSON.stringify(x0)), o=x.id; if((S.chgDel||[]).some(g=>g.k===pf&&g.id===o&&g.created===x.created)) return x; if(!knHas(op,pf,o)&&M[pf+o]) x.id=M[pf+o]; const i=arr.findIndex(y=>y.id===x.id); if(i>=0&&arr[i].created===x.created) arr[i]=x; else { if(i>=0){ x.id=S.nextId++; M[pf+o]=x.id } arr.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1; return x };
       S.charges=S.charges||[]; S.chCards=S.chCards||[]; const cm={}; (op.cards||[]).forEach(c=>{ const o=c.id, n=up(S.chCards,c,'k'); if(n.id!==o) cm[o]=n.id }); (op.charges||[]).forEach(x=>{ if(x.cardId) x.cardId=cm[x.cardId]||(knHas(op,'k',x.cardId)?x.cardId:(M['k'+x.cardId]||x.cardId)); up(S.charges,x,'c') });
       if(op.cfg){ const c=Object.assign({},S.chg||{},op.cfg); c.seq=Math.max(+(S.chg||{}).seq||0,+op.cfg.seq||0); c.cseq=Math.max(+(S.chg||{}).cseq||0,+op.cfg.cseq||0); S.chg=c } opAudit(op,'نقطة الشحن من جهاز ثاني') }
     else if(op.k==='rent'){ /* تأجير من أي جهاز: الحجوزات والفساتين اللي تغيّرت بتوصل كاملة وبتنحط مكانها (أو بتنضاف) */
@@ -1713,7 +1713,7 @@ async function recoverOps(){ try{
   if(CH.length||CK.length||cf) ops.push(mk({k:'chg',ts:Date.now(),charges:CH,cards:CK,cfg:cf?cur.chg:null}));
   { const bs=idSets(base); ops.forEach(o=>{ if((o.k==='rent'||o.k==='chg')&&!o.kn) o.kn=knOf(bs,o) }) }
   /* أي إشي ثاني تغيّر (إعدادات، موظفين…) ما بينقل لحاله: بنحفظ نسخة وبنحكي */
-  const done=new Set(['sales','items','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk',...LOCALF]);
+  const done=new Set(['sales','items','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk','chgDel',...LOCALF]);
   Object.keys(Object.assign({},base,cur)).forEach(k=>{ if(!done.has(k)&&J(base[k])!==J(cur[k])) other.push('إعدادات') });
   return {ops,other:[...new Set(other)]} }catch(e){ return null } }
 /* كل الأجهزة أساسية: إذا الجهاز اللي ماسك الدور غايب (مسكّر أو بدون نت) وفي شغل مستني، هذا الجهاز بيستلم لحاله بدون ما حدا يضغط إشي */
@@ -4865,6 +4865,7 @@ const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
 SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale','addBuy','edInv','edInvQ','edInvRm','edInvAdd','edInvSave','editSaleAsk','editSale'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+['chDelAsk','chDelGo','chCardDelAsk','chCardDelGo'].forEach(a=>OWNER_ONLY.add(a)); /* حذف شحنة/بطاقة: للمالك بس، وبينبعت كعملية من أي جهاز */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
@@ -5174,7 +5175,7 @@ function costWarn(){ if(!isOwner()) return ''; const B=(S.sales||[]).filter(x=>(
     <p style="margin:0;font-size:13px">تواصل مع الدعم عشان نصلّحها معك بأمان.</p></div>` }
 /* سلة المحذوفات: كل إشي بينحذف بيتخزن هون وبيرجع بضغطة. ما بينحذف منها إشي تلقائيًا أبدًا */
 function trashPut(k,d,t){ (S.trash=S.trash||[]).push({id:S.nextId++,k,ts:Date.now(),t,d}) }
-const TRK={sale:'🧾 فاتورة',item:'📦 صنف',party:'👤 زبون',rental:'👗 حجز',dress:'👗 فستان'};
+const TRK={sale:'🧾 فاتورة',item:'📦 صنف',party:'👤 زبون',rental:'👗 حجز',dress:'👗 فستان',chg:'📱 شحنة',chcard:'💳 بطاقة'};
 function trashRestore(x){ const d=x.d;
   if(x.k==='item'){ if(itemById(d.id)) return 'الصنف موجود أصلًا'; S.items.push(d); return '' }
   if(x.k==='party'){ if(S.customers.some(c=>c.id===d.id)) return 'الحساب موجود أصلًا'; S.customers.push(d); return '' }
@@ -5185,6 +5186,10 @@ function trashRestore(x){ const d=x.d;
     if(sl.custId&&d.net){ const c=S.customers.find(y=>y.id===sl.custId); if(c) c.ledger.push({ts:Date.now(),amt:d.net,note:`استرجاع فاتورة رقم ${sl.id} من المحذوفات`,noCash:true}) }
     if(sl.addTo){ const o=S.sales.find(y=>y.id===sl.addTo); if(o) o.adds=[...new Set([...(o.adds||[]),sl.id])] }
     (d.rets||[]).forEach(r=>{ if(!S.returns.some(y=>y.id===r.id)) S.returns.push(r) }); S.sales.push(sl); S.sales.sort((a,b)=>a.ts-b.ts); return '' }
+  if(x.k==='chg'){ const c=d.x; if((S.charges||[]).some(y=>y.id===c.id)) return 'الشحنة موجودة أصلًا'; if(chOpen().some(y=>y.slot===c.slot)) return `الغرفة ${c.slot} مشغولة. فضّيها وجرّب مرة ثانية`;
+    if(d.card){ const cd=(S.chCards||[]).find(k=>k.id===d.card); if(!cd) return 'بطاقة الزبون انحذفت. رجّع البطاقة أول'; if(d.back1){ if(cd.left<=0) return 'البطاقة خلص رصيدها'; cd.left-- } }
+    (S.charges=S.charges||[]).push(c); S.chgDel=(S.chgDel||[]).filter(t=>!(t.k==='c'&&t.id===c.id&&t.created===c.created)); return '' }
+  if(x.k==='chcard'){ if((S.chCards||[]).some(y=>y.id===d.id)) return 'البطاقة موجودة أصلًا'; (S.chCards=S.chCards||[]).push(d); S.chgDel=(S.chgDel||[]).filter(t=>!(t.k==='k'&&t.id===d.id&&t.created===d.created)); return '' }
   return 'نوع غير معروف' }
 /* حماية من تكلفة غلط (باركود أو سعر كرتونة بخانة تكلفة الحبة): بنسأل قبل الحفظ */
 function costSane(c,p,u){ c=+c||0; p=+p||0; if(c<=0) return true; const odd=(p>0&&c>p*10)||c>=100000; if(!odd) return true;
@@ -5217,6 +5222,7 @@ const chExt=x=>(x.ext||[]);
 const chTot=x=>r2((+x.fee||0)+chExt(x).reduce((a,e)=>a+(+e.a||0),0));
 const chDue=x=>r2((x.paid?0:(+x.fee||0))+chExt(x).filter(e=>!e.paid).reduce((a,e)=>a+(+e.a||0),0));
 const chOpen=()=>(S.charges||[]).filter(x=>!x.out);
+const chCardUsed=c=>!!c&&(c.left<c.n||(S.charges||[]).some(x=>x.cardId===c.id)); /* بطاقة انستعمل منها (أو في شحنة مربوطة فيها): ما بتنحذف */
 const chPh=p=>String(p||'').replace(/\D/g,'').slice(-9);
 function chPays(){ const L=[]; (S.charges||[]).forEach(x=>{ if(x.paid&&x.pm!=='card'&&x.fee>0) L.push({ts:x.pts||x.ts,amt:r2(x.fee),m:x.pm,am:x.am,doc:'شحن جوال #'+x.no}); chExt(x).forEach(e=>{ if(e.paid&&e.a>0) L.push({ts:e.pts||x.ts,amt:r2(e.a),m:e.pm,am:e.am,doc:'إضافة شحن #'+x.no+' · '+(e.n||'')}) }) }); (S.chCards||[]).forEach(c=>{ if(c.price>0) L.push({ts:c.ts,amt:r2(c.price),m:c.pm,am:c.am,doc:'بطاقة شحن #'+c.no}) }); return L }
 function chIncome(from,to=Infinity){ return r2(chPays().filter(x=>x.ts>=from&&x.ts<to).reduce((a,x)=>a+x.amt,0)) }
@@ -5239,7 +5245,7 @@ function chView(){ const c=chC(), open=chOpen(), t0=sod(), today=(S.charges||[])
   if(CHV==='cards'){ const L=(S.chCards||[]).slice().reverse();
     return tabs+`<div class="card"><h2>💳 بطاقات الشحن المسبقة</h2><p class="muted" style="margin:0">زي بطاقات النت: الزبون بيدفع مرة وحدة (مثلًا ${fx(c.cardP)} ₪ لـ${c.cardN} شحنات)، وكل مرة بيشحن بتنخصم شحنة من بطاقته برقم جواله.</p>
       <button class="btn primary block big" data-act="chCardNew">＋ بيع بطاقة جديدة</button></div>
-    <div class="card"><div class="list">${L.map(x=>`<div class="li"><span><span class="t">${esc(x.name||'—')} · <span class="num">${esc(x.phone||'')}</span></span><br><span class="muted">بطاقة #${x.no} · ${fdate(x.ts)} · ${fx(x.price)} ₪</span></span><span class="pill ${x.left>0?'ok':'mute'}">باقي <b class="num">${x.left}</b> من ${x.n}</span></div>`).join('')||'<div class="empty">لسا ما انباعت بطاقات</div>'}</div></div>`; }
+    <div class="card"><div class="list">${L.map(x=>`<div class="li"><span><span class="t">${esc(x.name||'—')} · <span class="num">${esc(x.phone||'')}</span></span><br><span class="muted">بطاقة #${x.no} · ${fdate(x.ts)} · ${fx(x.price)} ₪</span></span><span style="display:flex;gap:8px;align-items:center"><span class="pill ${x.left>0?'ok':'mute'}">باقي <b class="num">${x.left}</b> من ${x.n}</span>${chCardUsed(x)?'':`<button class="btn sm" data-act="chCardDelAsk" data-id="${x.id}" aria-label="حذف البطاقة">🗑️</button>`}</span></div>`).join('')||'<div class="empty">لسا ما انباعت بطاقات</div>'}</div></div>`; }
   if(CHV==='day'&&(c.dayStart||chDays().length)) return tabs+chSessPg();
   if(CHV==='day'){ const d0=sod(CHD||Date.now()), d1=d0+DAY, isT=d0===sod(), inDay=t=>t>=d0&&t<d1;
     const took=(S.charges||[]).filter(x=>inDay(x.ts)).sort((a,b)=>b.ts-a.ts), gave=(S.charges||[]).filter(x=>x.out&&inDay(x.out)).sort((a,b)=>b.out-a.out), cardsT=(S.chCards||[]).filter(x=>inDay(x.ts)), dinc=chIncome(d0,d1);
@@ -6009,7 +6015,8 @@ chView(d){ const x=(S.charges||[]).find(y=>y.id===+d.id); if(!x) return; const c
   ${!x.out?`<button class="btn primary block big" data-act="chOut" data-id="${x.id}">✅ تسليم الجوال للزبون</button>${x.phone?`<a class="btn wa block" href="https://wa.me/${waNum(x.phone)}?text=${encodeURIComponent(`مرحبًا ${x.name||''} 🌷\nجوالك صار جاهز عند ${S.shop||''}، تفضّل استلمه. رقم الورقة ${x.no}.`)}" target="_blank" rel="noopener">${WAIC}📲 جوالك جاهز</a>`:''}`:'<div class="rfcred" style="background:#ECFDF5;border-color:#34D399;color:#065F46">✅ الجوال انسلّم للزبون</div>'}
   ${chExt(x).length?`<div class="card" style="gap:4px">${chExt(x).map(e=>`<div class="row"><span>➕ ${esc(e.n)}</span><b class="num">${fx(e.a)} ₪ ${e.paid?'✓':'· ما دفع'}</b></div>`).join('')}<div class="row"><b>عليه</b><b class="num">${fx(chDue(x))} ₪</b></div></div>`:''}
   <div class="grid2">${!x.out?`<button class="btn" data-act="chExtAdd" data-id="${x.id}">➕ إضافة</button>`:'<span></span>'}${x.phone||x.nid?`<button class="btn" data-act="chCust" data-id="${x.id}">👤 صفحة الزبون</button>`:'<span></span>'}</div>
-  <button class="btn block" data-act="chTicket" data-id="${x.id}">🎫 الورقة وطباعتها</button>`) },
+  <button class="btn block" data-act="chTicket" data-id="${x.id}">🎫 الورقة وطباعتها</button>
+  ${!x.out?`<button class="btn danger block" data-act="chDelAsk" data-id="${x.id}">🗑️ حذف الشحنة (الزبون ألغى)</button>`:''}`) },
 chPayAll(d){ const x=(S.charges||[]).find(y=>y.id===+d.id); if(!x) return; const m=d.m==='app'?'app':'cash', t=Date.now(), due=chDue(x); if(!(due>0)) return;
   if(!x.paid&&x.pm!=='card'){ x.paid=1; x.pm=m; x.pts=t } chExt(x).forEach(e=>{ if(!e.paid){ e.paid=1; e.pm=m; e.pts=t } });
   audit(`شحن #${x.no}: دفع ${fx(due)} ₪ ${m==='app'?'تطبيق':'كاش'}`); save(); chRefresh(); toast(`✓ دفع ${fx(due)} ₪، هلأ سلّمه الجوال`) },
@@ -6032,6 +6039,30 @@ chCardNew(){ const c=chC(); openSheet(`${sheetHead('💳 بيع بطاقة شح�
 chCardGo(){ const nm=String(($('#cdN')||{}).value||'').trim(), ph=String(($('#cdP')||{}).value||'').trim(), n=Math.max(1,parseInt(($('#cdC')||{}).value)||0), pr=r2(Math.max(0,parseFloat(($('#cdR')||{}).value)||0));
   if(chPh(ph).length<7){ toast('اكتب رقم جوال صحيح، البطاقة بتنربط فيه'); return } const c=chC(); c.cseq=(+c.cseq||0)+1; S.chg=c;
   (S.chCards=S.chCards||[]).push({id:S.nextId++,no:c.cseq,name:nm,phone:ph,n,left:n,price:pr,pm:CHPM,ts:Date.now(),created:Date.now()}); audit(`بيع بطاقة شحن ${n} شحنات · ${nm||ph} · ${fx(pr)} ₪`); save(); closeSheet(); render(); toast('✓ انباعت البطاقة') },
+/* حذف شحنة ألغاها الزبون، أو بطاقة انباعت بالغلط: بس الشحنة اللي ما انسلّمت، والبطاقة اللي ما انستعمل منها. بتروح لسلة المحذوفات وبتترجّع، وبتنحذف من الجهاز الأساسي بس */
+chDelAsk(d){ const x=(S.charges||[]).find(y=>y.id===+d.id); if(!x) return; if(x.out){ toast('الجوال انسلّم للزبون، ما بينحذف. السجل بيضل'); return }
+  const cd=x.pm==='card'&&x.cardId?(S.chCards||[]).find(c=>c.id===x.cardId):null, cash=r2((x.paid&&x.pm!=='card'?(+x.fee||0):0)+chExt(x).filter(e=>e.paid).reduce((a,e)=>a+(+e.a||0),0));
+  openSheet(`${sheetHead('🗑️ حذف الشحنة')}<div class="card" style="gap:4px"><div class="row"><span>الورقة</span><b>#${x.no} · الغرفة ${x.slot}</b></div><div class="row"><span>الاسم</span><b>${esc(x.name||'—')}</b></div><div class="row"><span>الجوال</span><b class="num">${esc(x.phone||'—')}</b></div></div>
+   ${cd?`<p class="fh" style="margin:0">✓ الشحنة بترجع لبطاقة الزبون (باقي ${cd.left} ← ${Math.min(cd.n,cd.left+1)}).</p>`:''}
+   ${cash>0?`<p class="fh" style="margin:0;color:#B45309">⚠️ الزبون دافع ${fx(cash)} ₪: بتنشال من دخل الشحن. تأكد إنك رجّعت له المبلغ قبل ما تحذف.</p>`:''}
+   <p class="fh" style="margin:0">✓ الغرفة بتفضى. ✓ بتنحفظ بسلة المحذوفات وبترجّعها بضغطة.</p>
+   <button class="btn danger block big" data-act="chDelGo" data-id="${x.id}">🗑️ حذف (الزبون ألغى)</button><button class="btn block" data-act="close">رجوع</button>`) },
+chDelGo(d){ if(!isMain()){ toast('الحذف بيتم من الجهاز الأساسي'); return } const i=(S.charges||[]).findIndex(y=>y.id===+d.id); if(i<0){ closeSheet(); return } const x=S.charges[i];
+  if(x.out){ toast('الجوال انسلّم للزبون، ما بينحذف'); return }
+  const cd=x.pm==='card'&&x.cardId?(S.chCards||[]).find(c=>c.id===x.cardId):null, back1=!!(cd&&cd.left<cd.n);
+  trashPut('chg',{x:JSON.parse(JSON.stringify(x)),card:cd?cd.id:null,back1},`ورقة ${x.no} · ${x.name||x.phone||'—'}${x.paid&&x.pm!=='card'&&chTot(x)>0?` · ${fx(chTot(x))} ₪`:''}`);
+  if(back1) cd.left++; S.charges.splice(i,1); (S.chgDel=S.chgDel||[]).push({k:'c',id:x.id,created:x.created}); if(S.chgDel.length>500) S.chgDel.splice(0,S.chgDel.length-500);
+  audit(`حذف شحنة #${x.no} (الزبون ألغى) · ${x.name||x.phone||''}${back1?' · رجعت الشحنة للبطاقة':''}`); save(); closeSheet(); render(); toast('✓ انحذفت الشحنة وفضيت الغرفة · بترجّعها من سلة المحذوفات') },
+chCardDelAsk(d){ const c=(S.chCards||[]).find(y=>y.id===+d.id); if(!c) return; if(chCardUsed(c)){ toast(`انستعمل من هالبطاقة ${Math.max(1,c.n-c.left)} شحنة، ما بتنحذف`); return }
+  openSheet(`${sheetHead('🗑️ حذف البطاقة')}<div class="card" style="gap:4px"><div class="row"><span>البطاقة</span><b>#${c.no} · ${c.n} شحنات</b></div><div class="row"><span>الاسم</span><b>${esc(c.name||'—')}</b></div><div class="row"><span>الجوال</span><b class="num">${esc(c.phone||'—')}</b></div></div>
+   ${c.price>0?`<p class="fh" style="margin:0;color:#B45309">⚠️ البطاقة انباعت بـ ${fx(c.price)} ₪: بتنشال من دخل الشحن. تأكد إنك رجّعت المبلغ للزبون.</p>`:''}
+   <p class="fh" style="margin:0">✓ ما انستعمل منها ولا شحنة. ✓ بتنحفظ بسلة المحذوفات وبترجّعها بضغطة.</p>
+   <button class="btn danger block big" data-act="chCardDelGo" data-id="${c.id}">🗑️ حذف البطاقة</button><button class="btn block" data-act="close">رجوع</button>`) },
+chCardDelGo(d){ if(!isMain()){ toast('الحذف بيتم من الجهاز الأساسي'); return } const i=(S.chCards||[]).findIndex(y=>y.id===+d.id); if(i<0){ closeSheet(); return } const c=S.chCards[i];
+  if(chCardUsed(c)){ toast('انستعمل من هالبطاقة، ما بتنحذف'); return }
+  trashPut('chcard',JSON.parse(JSON.stringify(c)),`بطاقة #${c.no} · ${c.name||c.phone||'—'} · ${fx(c.price)} ₪`); S.chCards.splice(i,1);
+  (S.chgDel=S.chgDel||[]).push({k:'k',id:c.id,created:c.created}); if(S.chgDel.length>500) S.chgDel.splice(0,S.chgDel.length-500);
+  audit(`حذف بطاقة شحن #${c.no} · ${c.name||c.phone||''} · ${fx(c.price)} ₪`); save(); closeSheet(); render(); toast('✓ انحذفت البطاقة · بترجّعها من سلة المحذوفات') },
 chDaySum(d){ d=d||{}; const t0=d.s?+d.s:sod(+d.d||Date.now()), t1=d.s?(d.e?+d.e:Infinity):(d.d&&+d.d===chT0()?Infinity:t0+DAY), inD=t=>t>=t0&&t<t1, T=(S.charges||[]).filter(x=>inD(x.ts)), G=(S.charges||[]).filter(x=>x.out&&inD(x.out)), un=((t0===sod()||t1===Infinity)?(S.charges||[]):T).filter(x=>chDue(x)>0), kinds={}; T.forEach(x=>{ const k=chKind(x); kinds[k]=(kinds[k]||0)+1 });
   const L=[`🔌 ملخص نقطة الشحن · ${S.shop||''}`,(d.s?`من ${fdate(t0)}${t1<Infinity?' لـ '+fdate(t1):' لهلأ'}`:new Date(t0).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})),'',`📥 استلمنا: ${T.length}${Object.keys(kinds).length?' ('+Object.entries(kinds).map(([k,n])=>k+' '+n).join('، ')+')':''}`,`✅ سلّمنا: ${G.length}`,`💰 الدخل: ${fx(chIncome(t0,t1))} ₪`,`💳 بطاقات انباعت: ${(S.chCards||[]).filter(x=>inD(x.ts)).length}`,...((t0===sod()||t1===Infinity)?[`🔌 بالغرف هلأ: ${chOpen().length}`]:[]),`❌ عليهم مصاري: ${un.length}${un.length?' ('+un.slice(0,8).map(x=>x.name||x.no).join('، ')+')':''}`,'','— كاشيرك الذكي'];
   window.open('https://wa.me/?text='+encodeURIComponent(L.join('\n')),'_blank') },
