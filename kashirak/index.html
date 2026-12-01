@@ -4342,6 +4342,10 @@ async takeHub(d){const btn=$('[data-act=takeHub]'); if(btn){btn.disabled=true; b
     /* كل الأجهزة متساوية: إذا الجهاز الثاني عليه شغل لسا بيرتفع، بنستنى لحالنا ثواني ونكمّل بدون ما نوقف المستخدم */
     if((e.code==='main_dirty'||e.code==='main_here')&&A._hubNext&&takeHubT<15){ takeHubT++; if(takeHubT===3) toast('ثواني وبنكمّل…'); setTimeout(()=>A.takeHub(d),3000); return }
     takeHubT=0;
+    if(A._hubNext&&(e.code==='main_dirty'||e.code==='main_here')){ /* في عملية مستنية (فورم مفتوح): ما بنفتح نافذة جديدة بتمسح الفورم، بنسأل ونخلّي كل شي مكانه */
+      const lb=(e.data&&e.data.label)||'ثاني';
+      if(confirm(`جهاز «${lb}» من أجهزة المحل ${e.code==='main_dirty'?'عنده شغل لسا ما انرفع للسحابة':'شغّال هسا'}.\nعشان تكمّل العملية لازم هالجهاز يصير هو الأساسي.\n\n«موافق» = كمّل على كل حال (شغل الجهاز التاني بيضل محفوظ عليه وبيرجع ينضاف لما يتصل)\n«إلغاء» = ارجع، والمعلومات اللي كتبتها بتضل مكانها`)){ A.takeHub({force:1}); return }
+      A._hubNext=null; toast('ما انعملت العملية. المعلومات مكانها، جرّب لما الجهاز التاني يتصل بالنت'); return }
     if(e.code==='main_dirty'){ openSheet(`${sheetHead('لحظة وحدة')}<p style="margin:0">جهاز «${esc(e.data&&e.data.label||'ثاني')}» من أجهزة المحل عنده شغل لسا ما انرفع للسحابة. عشان ما يضيع إشي، خلّيه يتصل بالنت دقيقة، وبعدين اضغط «جرّب مرة ثانية».</p>
       <button class="btn primary block" data-act="takeHub">جرّب مرة ثانية</button><button class="btn block" data-act="takeHub" data-force="1">كمّل على كل حال (شغل ذاك الجهاز بيضل محفوظ عليه كنسخة)</button>`); return }
     A._hubNext=null; toast(e.message) }},
@@ -4465,6 +4469,11 @@ debtNewGo(){ const n=(($('#dnName')||{}).value||'').trim().replace(/\s+/g,' ').s
   c.ledger.push({ts,amt:a,note:(DNQ?'دين مستعجل':'دين سابق')+(note?': '+note:''),...(DNQ?{urg:1}:{}),...(cur?{cur}:{})}); audit(`إضافة دين ${fx(a)} ${CURS[cur||'ILS']} على ${c.name}${note?' · '+note:''}${isNew?' (زبون جديد)':''}`);
   save(); closeSheet(); render(); if(!cur&&c.limit>0&&balance(c)>c.limit){ beep(false); toast(`⚠️ ${c.name} تجاوز حد الدين (${fx(c.limit)} ₪) · عليه هلأ ${fx(balance(c))} ₪`) } else toast(`✓ انضاف الدين على ${c.name}`) },
 async addOldDebt(d){ const kind=d.kind==='suppliers'?'suppliers':'customers', c=S[kind].find(x=>x.id===+d.id), cur=curVal('oldCur'); const a=r2(parseFloat($('#oldAmt').value)||0); const pf=($('#oldPh')||{}).files&&$('#oldPh').files[0]; let pid='';
+  /* جهاز مش أساسي: بيبعت الدين كعملية للجهاز الأساسي (زي الدفعات)، بدل ما يستنى استلام الدور. الصورة بتنضاف من الجهاز الأساسي */
+  if(isSeller2()&&c&&a>0){ const note=($('#oldNote').value||'').trim(), ts=Date.now(), e={ts,amt:a,note:'دين سابق'+(note?': '+note:''),...(cur?{cur}:{})};
+    opQueue({id:opId(),k:'rec',t:'led',ts,who:opWho(),kind,pid:c.id,pname:c.name,pphone:c.phone||'',bname:c.name,e});
+    opQueue({id:opId(),k:'rec',t:'add',coll:'audit',ts,x:{ts,who:opWho(),what:`إضافة دين سابق ${fx(a)} ${CURS[cur||'ILS']} ${kind==='suppliers'?'للمورد':'على'} ${c.name}`}});
+    render(); A.party({kind,id:c.id}); toast(pf?'انضاف الدين السابق. الصورة بتنضاف من الجهاز الأساسي':'انضاف الدين السابق'); return }
   if(pf&&a>0){ try{ const dat=await docImg(pf); pid='img'+Date.now(); await idb('readwrite',st=>st.put(dat,pid)) }catch(e){} }
   if(!c) return; if(a<=0){toast('اكتب المبلغ');return}
   const note=($('#oldNote').value||'').trim();
@@ -4778,6 +4787,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
+SELLER_NO.delete('addOldDebt'); /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
