@@ -1334,7 +1334,7 @@ async function gunz(s){ if(s.startsWith('p:')) return s.slice(2);
 const idbKeys=()=>idb('readonly',st=>st.getAllKeys()).then(r=>r||[]);
 const upGet=()=>{try{return JSON.parse(localStorage.getItem(UPKEY)||'{}')}catch(e){return {}}};
 const upSet=o=>{try{localStorage.setItem(UPKEY,JSON.stringify(o))}catch(e){}};
-function cloudMeta(){const st=status();return {shop:S.shop,lic:S.licExp!=null?dayTs(S.licExp+1):null,trialEnds:st.end,paid:st.paid,sales:S.sales.length,items:S.items.length,biz:{r:S.rentOn?(S.rentSide?2:1):0,k:S.rentKind==='suit'?'s':'d',p:S.pharm?1:0,t:Object.keys(S.tplDone||{}).slice(0,20),d:(S.dresses||[]).length,b:(S.rentals||[]).length,g:S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':'market',c:(S.charges||[]).length,cc:(S.chCards||[]).length},dup:dupCount(),dupFixed:S._dupFixed||0,ledDup:ledDupCount(),ledDupFixed:S._dupLedFixed||0}}
+function cloudMeta(){const st=status();return {shop:S.shop,lic:S.licExp!=null?dayTs(S.licExp+1):null,trialEnds:st.end,paid:st.paid,sales:S.sales.length,items:S.items.length,biz:{r:S.rentOn?(S.rentSide?2:1):0,k:S.rentKind==='suit'?'s':'d',p:S.pharm?1:0,t:Object.keys(S.tplDone||{}).slice(0,20),d:(S.dresses||[]).length,b:(S.rentals||[]).length,g:S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':'market',c:(S.charges||[]).length,cc:(S.chCards||[]).length},dup:dupCount(),dupFixed:S._dupFixed||0,ledDup:ledDupCount(),ledDupFixed:S._dupLedFixed||0,dupRetFixed:S._dupRetFixed||0}}
 /* ===== البيع من جوالين: صندوق العمليات =====
    الجوال الثاني ما بيرفع نسخة كاملة من المحل (لأنها بتمسح شغل الجهاز الأساسي). كل بيعة أو دفعة أو مصروف عليه بتصير «عملية»
    بتنحفظ عليه وبتنرفع لما يكون في نت، والجهاز الأساسي بيضيفها للمحل (بيخصم المخزون وبيسجّل الدين) وبيرفع النسخة.
@@ -1496,9 +1496,40 @@ function ledDupFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0
   G.forEach(({c,g})=>{ const drop=new Set(g.slice(1)); c.ledger=c.ledger.filter(e=>!drop.has(e)); n+=drop.size; txt.push(`${c.name} ${drop.size}×${g[0].amt}`) });
   if(n){ S.audit.push({ts:Date.now(),who:'النظام',what:`تصليح قيود دفتر مكررة (خلل مزامنة): انشال ${n} قيد، والأصلي بضل · ${txt.slice(0,20).join('، ')}`}); S._dupLedFixed=(S._dupLedFixed||0)+n; S._dupLedBk=bk }
   return n }
+/* فواتير مكررة كان صاحب المحل رجّعها بإيده (فالتصليح الأول تخطّاها): بنشيل الفاتورة المكررة مع إرجاعها مع بعض، فالصافي صفر.
+   - المخزون: ما بنلمسه (الفاتورة نقصته والإرجاع رجّعه، يعني الصافي صفر). النسخة المكررة اللي ما انرجّعت بنرجّع كميتها زي dupFix.
+   - الدين: بنشيل سطر الفاتورة وسطور إرجاعها، وبنتأكد إن مجموعهم صفر قبل ما نلمس. إذا الأرقام ما ظبطت، بنتخطى المجموعة كلها وبنسجّل.
+   - الأصلية (الأصغر رقماً من اللي ما انرجّعت) بتضل زي ما هي. وقبل أي تصليح بننسخ بيانات المحل كاملة على الجهاز. بس بالمحلات اللي صاحبها وافق (DUPFIX_OK). */
+function dupRetFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0;
+  const R=S.returns||[], retOf=id=>R.filter(r=>r.saleId===id), isRet=x=>!!(x.ret&&Object.keys(x.ret).length)||retOf(x.id).length>0;
+  const full=x=>(x.lines||[]).every((l,k)=>r3((+l.count||0)-((x.ret||{})[k]||0))<=0);
+  const clean=x=>!x.addTo&&!(x.adds&&x.adds.length);
+  const G=dupGroups().filter(g=>g.some(isRet)); if(!G.length) return 0;
+  const plan=[]; let skip=0;
+  G.forEach(g=>{ g.sort((a,b)=>a.id-b.id); const keep=g.find(x=>!isRet(x)); if(!keep||!g.every(clean)){ skip+=g.length-1; return }
+    const dups=g.filter(x=>x!==keep), cu=id=>(S.customers||[]).find(c=>c.id===id); let good=true;
+    dups.forEach(d=>{ if(!isRet(d)) return; const rs=retOf(d.id), c=cu(d.custId);
+      const stockOk=(d.lines||[]).every(l=>r3(rs.reduce((a,r)=>a+(r.lines||[]).filter(y=>y.itemId===l.itemId&&y.name===l.name).reduce((b,y)=>b+(+y.baseQty||0),0),0)-(+l.baseQty||0))===0);
+      let ledOk=true; if(d.custId){ const own=c?(c.ledger||[]).filter(e=>e.sid===d.id):[], rets=c?(c.ledger||[]).filter(e=>e.sid==null&&e.note===`إرجاع من فاتورة ${d.id}`):[];
+        const debt=(d.pays&&+d.pays.debt)||0, debtRet=rs.filter(r=>r.method==='debt').reduce((a,r)=>a+(+r.amount||0),0);
+        ledOk=r2(own.reduce((a,e)=>a+e.amt,0)-debt)===0&&r2(rets.reduce((a,e)=>a-e.amt,0)-debtRet)===0&&r2(own.reduce((a,e)=>a+e.amt,0)+rets.reduce((a,e)=>a+e.amt,0))===r2(debt-debtRet) }
+      if(!full(d)||!stockOk||!ledOk) good=false });
+    if(!good){ skip+=dups.length; return } plan.push({keep,dups}) });
+  if(!plan.length){ return 0 }
+  const bk='dupret-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
+  let n=0, nr=0; const txt=[];
+  plan.forEach(({keep,dups})=>dups.forEach(d=>{
+    if(isRet(d)){ const rs=retOf(d.id); S.returns=S.returns.filter(r=>!rs.includes(r)); nr+=rs.length;
+      (S.customers||[]).forEach(c=>{ if(c.ledger) c.ledger=c.ledger.filter(e=>!(e.sid===d.id||(e.sid==null&&e.note===`إرجاع من فاتورة ${d.id}`))) }) }
+    else{ (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name); if(it&&+l.baseQty) it.qty=r3((+it.qty||0)+(+l.baseQty)) });
+      (S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.ledger.filter(e=>e.sid!==d.id) }) }
+    if(d.ptsCust&&d.points){ const cu=S.customers.find(x=>x.id===d.ptsCust); if(cu) cu.points=Math.max(0,(cu.points||0)-d.points) }
+    S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }));
+  if(n){ S.audit.push({ts:Date.now(),who:'النظام',what:`تصليح فواتير مكررة مرجّعة (خلل مزامنة): انشالت ${n} فاتورة و${nr} إرجاع، والصافي بالمخزون والدين صفر · ${txt.slice(0,40).join('، ')}${skip?` · ما انلمس ${skip} لأن الأرقام ما ظبطت`:''}`}); S._dupRetFixed=(S._dupRetFixed||0)+n; S._dupRetBk=bk }
+  return n }
 async function cloudPush(rebase){
   if(!isMain()||!S) return; if(CLS.busy){CLS.dirty=true;return}
-  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(); if(a||b){ save(); return } } }catch(e){}
+  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(); if(a||b||c){ save(); return } } }catch(e){}
   if(!navigator.onLine){CLS.state='off';CLS.dirty=true;setCloudUI();return}
   CLS.busy=true; CLS.dirty=false; CLS.state='sync'; setCloudUI();
   try{
@@ -1626,7 +1657,7 @@ async function recoverOps(){ try{
   if(CH.length||CK.length||cf) ops.push(mk({k:'chg',ts:Date.now(),charges:CH,cards:CK,cfg:cf?cur.chg:null}));
   { const bs=idSets(base); ops.forEach(o=>{ if((o.k==='rent'||o.k==='chg')&&!o.kn) o.kn=knOf(bs,o) }) }
   /* أي إشي ثاني تغيّر (إعدادات، موظفين…) ما بينقل لحاله: بنحفظ نسخة وبنحكي */
-  const done=new Set(['sales','items','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk',...LOCALF]);
+  const done=new Set(['sales','items','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk',...LOCALF]);
   Object.keys(Object.assign({},base,cur)).forEach(k=>{ if(!done.has(k)&&J(base[k])!==J(cur[k])) other.push('إعدادات') });
   return {ops,other:[...new Set(other)]} }catch(e){ return null } }
 /* كل الأجهزة أساسية: إذا الجهاز اللي ماسك الدور غايب (مسكّر أو بدون نت) وفي شغل مستني، هذا الجهاز بيستلم لحاله بدون ما حدا يضغط إشي */

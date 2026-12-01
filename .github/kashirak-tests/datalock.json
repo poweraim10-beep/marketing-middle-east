@@ -23,7 +23,7 @@
   "cloudPush": [
    "cloudPush",
    1,
-   "7a24ec2e2731"
+   "f112c4633216"
   ],
   "dupFix": [
    "dupFix",
@@ -83,7 +83,7 @@
   "recoverOps": [
    "recoverOps",
    1,
-   "715941fa4e86"
+   "0398e132ce5f"
   ],
   "restoreFromIdb": [
    "restoreFromIdb",
@@ -165,6 +165,10 @@
    "for(const c of (B.customers||[])){ const tid=P.cMap[c.id], t=S.customers.find(x=>x.id===ti",
    1
   ],
+  "812787e46d55": [
+   "(S.customers||[]).forEach(c=>{ if(c.ledger) c.ledger=c.ledger.filter(e=>!(e.sid===d.id||(e",
+   1
+  ],
   "8844f10d85ea": [
    "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`});",
    1
@@ -191,6 +195,10 @@
   ],
   "de0f2e7b9116": [
    "if(method==='debt'&&s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger",
+   1
+  ],
+  "e2e75bf17e18": [
+   "(S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.led",
    1
   ],
   "f1cfa3fd6049": [
@@ -373,6 +381,10 @@
   ]
  },
  "client:returns": {
+  "24e70d76a9fa": [
+   "if(isRet(d)){ const rs=retOf(d.id); S.returns=S.returns.filter(r=>!rs.includes(r)); nr+=rs",
+   1
+  ],
   "917809d55f5d": [
    "S.returns.push({id:Date.now(),ts:Date.now(),saleId:s.id,lines,amount,cost,method}); s.retu",
    1
@@ -407,6 +419,10 @@
    "(d.rets||[]).forEach(r=>{ if(!S.returns.some(y=>y.id===r.id)) S.returns.push(r) }); S.sale",
    1
   ],
+  "f63074c3e612": [
+   "S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }));",
+   1
+  ],
   "f82d631ef3cc": [
    "S.sales.push(sale);",
    1
@@ -419,6 +435,10 @@
   ],
   "1a0e13b323e3": [
    "for(const [id,q] of Object.entries(P.qtyDec)){ const it=itemById(+id); if(it) it.qty=r3((+",
+   1
+  ],
+  "2210e5c0b313": [
+   "else{ (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name",
    1
   ],
   "2dc0311c53f2": [
