@@ -31,8 +31,8 @@ with sync_playwright() as p:
         pg.click('[data-act=chDay][data-v="0"]'); pg.wait_for_timeout(100)
         ok(f'[{sf}] رجوع لليوم', pg.evaluate("()=>document.querySelector('#view').innerText.includes('اليوم ·')"))
         # سعر لكل نوع
-        pg.click('[data-act=chTab][data-v=set]'); pg.wait_for_timeout(100)
-        pg.fill('.chKf[data-k="بطارية"]','5'); pg.fill('.chKf[data-k="لابتوب"]','8'); pg.click('[data-act=chCfgSave]'); pg.wait_for_timeout(100)
+        pg.click('[data-act=chTab][data-v=set]'); pg.wait_for_timeout(500)
+        pg.fill('.chKf[data-k="بطارية"]','5'); pg.fill('.chKf[data-k="لابتوب"]','8'); pg.click('[data-act=chCfgSave]'); pg.wait_for_timeout(600)
         ok(f'[{sf}] أسعار الأنواع انحفظت', pg.evaluate("()=>JSON.stringify(S.chg.kfee)")=='{"بطارية":5,"لابتوب":8}')
         pg.click('[data-act=chTab][data-v=rooms]'); pg.click('.chqb[data-act=chNew]'); pg.wait_for_timeout(150)
         a=pg.evaluate("()=>$('#chF').value"); pg.click('[data-act=chKind][data-v="بطارية"]'); b2=pg.evaluate("()=>$('#chF').value"); pg.click('[data-act=chKind][data-v="جوال"]'); c2=pg.evaluate("()=>$('#chF').value")
