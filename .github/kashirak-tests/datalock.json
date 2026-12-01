@@ -117,10 +117,6 @@
    "c.ledger.push({ts:Date.now(),amt:-a,note:WORD[d.kind].note,photo:pid,...(det?{det}:{}),...",
    1
   ],
-  "336fd68282de": [
-   "c.ledger.push({ts:Date.now(),amt:a,note:'دين سابق'+(note?': '+note:''),photo:pid||undefine",
-   1
-  ],
   "3593fe9fa948": [
    "for(const e of (c.ledger||[])){ if(have.has(e.ts+'|'+e.amt)) continue; t.ledger.push({...e",
    1
@@ -135,6 +131,10 @@
   ],
   "48edca1f99f4": [
    "G.forEach(({c,g})=>{ const drop=new Set(g.slice(1)); c.ledger=c.ledger.filter(e=>!drop.has",
+   1
+  ],
+  "4a0cf7fb563c": [
+   "c.ledger.push({ts:dts,amt:a,note:'دين سابق'+(note?': '+note:''),photo:pid||undefined,...(c",
    1
   ],
   "4a76f19ce2fb": [
