@@ -1403,6 +1403,9 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
       (op.delR||[]).forEach(x=>{ const id=knHas(op,'r',x.id)?x.id:(M['r'+x.id]||x.id), i=S.rentals.findIndex(y=>y.id===id&&y.created===x.created); if(i>=0) S.rentals.splice(i,1) });
       (op.delD||[]).forEach(x=>{ const id=td(x.id), i=S.dresses.findIndex(y=>y.id===id&&y.name===x.name); if(i<0) return; const dd=S.dresses[i]; if(S.rentals.some(r=>rHas(r,dd.id)&&(r.st==='booked'||r.st==='out'))) return; trashPut('dress',JSON.parse(JSON.stringify(dd)),`فستان · ${dd.name}`); S.dresses.splice(i,1) });
       if(op.flags) Object.assign(S,op.flags); opAudit(op,'تأجير من جهاز ثاني') }
+    else if(op.k==='rec'&&op.t==='conf'){ /* «تم» على تحويل من أي جهاز (نوع rec عشان السيرفر بيقبله بدون أي تعديل عليه): بنعلّم الفاتورة متأكدة، وما بنلمس إشي ثاني */
+      const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
+      if(s&&!s.confirmed){ s.confirmed=true; opAudit(op,`تأكيد تحويل فاتورة ${s.id}`) } }
     else if(op.k==='rec'){ /* شغل جهاز كان ماسك الدور وما لحق ينرفع: دفعات وديون وزبائن وموردين، ومصاريف */
       if(op.t==='led'){ const kd=op.kind==='suppliers'?'suppliers':'customers'; S[kd]=S[kd]||[]; const nm=v=>String(v||'').trim();
         let p=(op.pid&&S[kd].find(x=>x.id===op.pid&&nm(x.name)===nm(op.bname||op.pname)))||S[kd].find(x=>nm(x.name)===nm(op.bname||op.pname))||(op.bname&&S[kd].find(x=>nm(x.name)===nm(op.pname)));
@@ -1547,7 +1550,7 @@ async function recoverOps(){ try{
   const cOf=id=>(cur.customers||[]).find(c=>c.id===id);
   newS.forEach(x=>{ const cu=x.custId?cOf(x.custId):(x.ptsCust?cOf(x.ptsCust):null);
     ops.push(mk({k:'sale',ts:x.ts,...(x.late?{late:1}:{}),who:x.who||who,lines:JSON.parse(J(x.lines||[])),disc:x.discount||0,promo:x.promo||0,wholesale:!!x.wholesale,fee:x.fee||0,total:x.total,cost:x.cost,pays:JSON.parse(J(x.pays||{})),appMethod:x.appMethod||'',ref:x.ref||'',payer:x.payer||'',proof:x.proof||'',proofHash:x.proofHash||'',extra:x.extra||0,extraNote:x.extraNote||'',dName:cu?cu.name:'',dPhone:cu?cu.phone||'':'',addTo:x.addTo||null,...(x.rcv?{rcv:x.rcv}:{}),...(x.note?{note:x.note}:{}),...(x.dsale?{dsale:1}:{})})) });
-  (base.sales||[]).forEach(x=>{ const c=(cur.sales||[]).find(y=>y.id===x.id); if(!c||J(c)!==J(x)) other.push('فواتير') });
+  (base.sales||[]).forEach(x=>{ const c=(cur.sales||[]).find(y=>y.id===x.id); if(c&&c.confirmed&&!x.confirmed&&J(Object.assign({},c,{confirmed:x.confirmed}))===J(x)){ ops.push(mk({k:'rec',t:'conf',ts:Date.now(),sid:c.id,sts:c.ts,tot:c.total})); return } if(!c||J(c)!==J(x)) other.push('فواتير') });
   /* أصناف: الجديدة والمعدّلة (الكمية بس اللي تغيّرت بإيدك، مش اللي انباعت) */
   const bI=by(base.items), t0=newS.length?newS[0].ts-1:Date.now(), strip=o=>{ const c=Object.assign({},o); delete c.qty; return J(c) };
   (cur.items||[]).forEach(it=>{ const b=bI.get(it.id);
@@ -3999,7 +4002,8 @@ trfV(d){ TRFV=d.v; A.trfOpen({keep:1}) },
 async trfImg(d){ const img=await proofGet(d.p); if(!img){ toast('صورة الإشعار مش موجودة على هالجهاز'); return } const w=document.createElement('div'); w.className='trfim'; w.innerHTML=`<img src="${img}" alt="إشعار التحويل"><button class="btn block">إغلاق</button>`; w.onclick=()=>w.remove(); document.body.appendChild(w) },
 trfOk(d){ if(d.k==='s'){ A.confirmPay({id:d.id}) } else A.trfOkR(d); A.trfOpen({keep:1}); render() },
 trfOkR(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id), q=r&&(r.pays||[]).find(x=>x.ts===+d.ts); if(!q) return; q.ok=1; audit(`تأكيد تحويل ${q.am||''} ${fx(q.amt)} ₪ ${RT('حجز')} #${r.no}`); save(); toast('تم تأكيد التحويل') },
-confirmPay(d){const s=S.sales.find(x=>x.id===+d.id); if(s){s.confirmed=true; if($('#sheetBox [data-act=proofShare]')) closeSheet(); audit(`تأكيد تحويل ${s.appMethod} ${fx(payOf(s).app)} ₪ فاتورة ${s.id}`); save(); render(); toast('تم تأكيد التحويل')}},
+confirmPay(d){const s=S.sales.find(x=>x.id===+d.id); if(s&&isSeller2()){ if(s.confirmed) return; opQueue({id:opId(),k:'rec',t:'conf',ts:Date.now(),who:opWho(),sid:s.id,sts:s.ts,tot:s.total}); if($('#sheetBox [data-act=proofShare]')) closeSheet(); render(); toast('تم تأكيد التحويل'); return }
+  if(s){s.confirmed=true; if($('#sheetBox [data-act=proofShare]')) closeSheet(); audit(`تأكيد تحويل ${s.appMethod} ${fx(payOf(s).app)} ₪ فاتورة ${s.id}`); save(); render(); toast('تم تأكيد التحويل')}},
 saveName(d){const c=S[d.kind].find(x=>x.id===+d.id); if(!c) return; const n=String(($('#pName')||{}).value||'').trim().replace(/\s+/g,' ').slice(0,60); if(!n){ toast('اكتب الاسم'); return } if(n===c.name){ toast('نفس الاسم'); return }
   if(S[d.kind].some(x=>x.id!==c.id&&String(x.name).trim()===n)){ toast('في حساب تاني بنفس الاسم، ميّزه بإشي (مثلًا اسم العيلة)'); return }
   const old=c.name; c.name=n; audit(`تعديل اسم ${d.kind==='suppliers'?'مورد':'زبون'}: ${old} ← ${n}`); save(); A.party(d); toast('✓ تم تعديل الاسم')},
@@ -6724,7 +6728,7 @@ Object.assign(A,{
   invLogoDel(){ INVLOGO=''; invPrev(); toast('اضغط حفظ عشان ينشال الشعار') },
   invTest(){ invPrint(invSample(),Object.assign(invCfg(),invForm())) }
 });
-['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','topUp','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
+['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','topUp','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); /* «تم» على التحويلات صار إلها عملية بين الأجهزة: ما بتحتاج تسحب الدور من الجهاز الثاني */ SELLER_NO.delete('confirmPay'); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
 
 /* ===================== صفحة التثبيت =====================
    بتطلع لأول مرة بس على الجوال من المتصفح (مش لما التطبيق مثبّت، ومش لمحل عنده بيانات على هذا الجهاز). ما بتلمس أي بيانات. */
