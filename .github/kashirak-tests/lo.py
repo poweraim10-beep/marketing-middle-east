@@ -25,7 +25,7 @@ with sync_playwright() as p:
         pg.evaluate("()=>{ sub='set'; render() }")
         ok(f'[{sf}] وكمان بالإعدادات', pg.evaluate("()=>!!document.querySelector('#view [data-act=logoutAsk]')"))
         # فشل الرفع → ما بيطلع
-        MODE['fail']=True; pg.evaluate("()=>{ const b=document.querySelector('#view [data-act=logoutAsk]'); const d=b.closest('details'); if(d) d.open=true; }"); pg.click('#view [data-act=logoutAsk]'); pg.wait_for_timeout(150); pg.screenshot(path=f'/tmp/lo2_{sf}.png'); pg.click('[data-act=logoutGo]'); pg.wait_for_timeout(1500)
+        MODE['fail']=True; pg.evaluate("()=>{ const b=document.querySelector('#view [data-act=logoutAsk]'); const d=b.closest('details'); if(d) d.open=true; b.click() }"); pg.wait_for_timeout(150); pg.screenshot(path=f'/tmp/lo2_{sf}.png'); pg.click('[data-act=logoutGo]'); pg.wait_for_timeout(1500)
         ok(f'[{sf}] إذا الرفع فشل: ما بيطلع وما بيضيع إشي', pg.evaluate("()=>linked()"), pg.evaluate("()=>[linked(),CLS.state]"))
         MODE['fail']=False; pg.evaluate("()=>closeSheet()")
         # بدون نت
