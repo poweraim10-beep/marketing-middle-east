@@ -4247,6 +4247,9 @@ async takeHub(d){const btn=$('[data-act=takeHub]'); if(btn){btn.disabled=true; b
     if(nx&&A[nx[0]]) A[nx[0]](nx[1]);
     return;
   }catch(e){ if(btn){btn.disabled=false;btn.textContent='كمّل'}
+    /* كل الأجهزة متساوية: إذا الجهاز الثاني عليه شغل لسا بيرتفع، بنستنى لحالنا ثواني ونكمّل بدون ما نوقف المستخدم */
+    if((e.code==='main_dirty'||e.code==='main_here')&&A._hubNext&&takeHubT<15){ takeHubT++; if(takeHubT===3) toast('ثواني وبنكمّل…'); setTimeout(()=>A.takeHub(d),3000); return }
+    takeHubT=0;
     if(e.code==='main_dirty'){ openSheet(`${sheetHead('لحظة وحدة')}<p style="margin:0">جهاز «${esc(e.data&&e.data.label||'ثاني')}» من أجهزة المحل عنده شغل لسا ما انرفع للسحابة. عشان ما يضيع إشي، خلّيه يتصل بالنت دقيقة، وبعدين اضغط «جرّب مرة ثانية».</p>
       <button class="btn primary block" data-act="takeHub">جرّب مرة ثانية</button><button class="btn block" data-act="takeHub" data-force="1">كمّل على كل حال (شغل ذاك الجهاز بيضل محفوظ عليه كنسخة)</button>`); return }
     A._hubNext=null; toast(e.message) }},
@@ -6591,7 +6594,7 @@ VIEW_OK.add('zvClose'); VIEW_OK.add('dZoom');
 window.addEventListener('popstate',()=>{ const o=$('#zv'); if(o) o.classList.remove('open') });
 document.addEventListener('click',e=>{ const z=$('#zv'); if(z&&z.classList.contains('open')&&e.target===z){ A.zvClose(); return }
   const im=e.target.closest&&e.target.closest('.rfch img, .rdh img, .zimg'); if(im&&im.tagName==='IMG'){ e.preventDefault(); e.stopPropagation(); zoomImg(im.src) } },true);
-function hubAuto(){ if(!navigator.onLine){ A._hubNext=null; openSheet(`${sheetHead('بدها نت')}<p style="margin:0">هاي العملية بتتحفظ على حساب المحل كله، فبدها نت على هذا الجهاز. البيع والديون بيضلوا شغّالين بدون نت.</p><button class="btn primary block" data-act="close">تمام</button>`); return } toast('لحظة… بنجهّز الحساب على هذا الجهاز'); A.takeHub() }
+function hubAuto(){ if(!navigator.onLine){ A._hubNext=null; openSheet(`${sheetHead('بدها نت')}<p style="margin:0">هاي العملية بتتحفظ على حساب المحل كله، فبدها نت على هذا الجهاز. البيع والديون بيضلوا شغّالين بدون نت.</p><button class="btn primary block" data-act="close">تمام</button>`); return } takeHubT=0; A.takeHub() } let takeHubT=0;
 VIEW_OK.add('pAlts'); VIEW_OK.add('pAltAdd');
 /* البيع: تنبيه الصلاحية ومكان الرف لما ينضاف الدواء */
 { const _add=addToCart; addToCart=function(id){ _add(id); try{pWarnAdd(itemById(id))}catch(_){} };
