@@ -6535,7 +6535,7 @@ Object.assign(A,{
   toast('✓ نزلت صورة السند، ارفقها بمحادثة الزبونة'); window.open(`https://wa.me/${waNum(r.cphone)}`,'_blank','noopener') },
  async dsSaveImg(d){ const sl=S.sales.find(x=>x.id===+d.id); if(!sl) return; const b=await dsBlob(sl); if(!b) return; const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fileSafe(`سند قبض ${sl.id} - ${dsFake(sl).cname}`)+'.jpg'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000); toast('✓ انحفظت الصورة') }
 });
-['logoutAsk','logoutGo'].forEach(a=>{ try{ VIEW_OK.add(a) }catch(e){} });
+['logoutAsk','logoutGo'].forEach(a=>{ try{ VIEW_OK.add(a); EXP_OK.add(a) }catch(e){} }); /* تسجيل الخروج لازم يشتغل حتى لو الاشتراك أو التجربة منتهية (عشان المشترك يدخل بحساب ثاني)؛ كان بس بقائمة المتابعة فقط فكان يطلع له كود التفعيل */
 var CASHV=0; /* محل الفساتين: 1 = شاشة الكاشير العادية لبيع الفساتين اللي للبيع (بدل شاشة الحجز) */
 Object.assign(A,{ rSaleSell(d){ const it=itemById(+d.id); if(!it) return; closeSheet(); A.go({tab:'sell',cash:1}); addToCart(it.id) } });
 /* 👷 صفحة العمال: إضافة عامل (اسم + جوال)، إرسال الحجوزات، ورسالة للكل أو لعامل معيّن على واتساب أو SMS */
