@@ -1327,7 +1327,7 @@ async function gunz(s){ if(s.startsWith('p:')) return s.slice(2);
 const idbKeys=()=>idb('readonly',st=>st.getAllKeys()).then(r=>r||[]);
 const upGet=()=>{try{return JSON.parse(localStorage.getItem(UPKEY)||'{}')}catch(e){return {}}};
 const upSet=o=>{try{localStorage.setItem(UPKEY,JSON.stringify(o))}catch(e){}};
-function cloudMeta(){const st=status();return {shop:S.shop,lic:S.licExp!=null?dayTs(S.licExp+1):null,trialEnds:st.end,paid:st.paid,sales:S.sales.length,items:S.items.length,biz:{r:S.rentOn?(S.rentSide?2:1):0,k:S.rentKind==='suit'?'s':'d',p:S.pharm?1:0,t:Object.keys(S.tplDone||{}).slice(0,20),d:(S.dresses||[]).length,b:(S.rentals||[]).length,g:S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':'market',c:(S.charges||[]).length,cc:(S.chCards||[]).length}}}
+function cloudMeta(){const st=status();return {shop:S.shop,lic:S.licExp!=null?dayTs(S.licExp+1):null,trialEnds:st.end,paid:st.paid,sales:S.sales.length,items:S.items.length,biz:{r:S.rentOn?(S.rentSide?2:1):0,k:S.rentKind==='suit'?'s':'d',p:S.pharm?1:0,t:Object.keys(S.tplDone||{}).slice(0,20),d:(S.dresses||[]).length,b:(S.rentals||[]).length,g:S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':'market',c:(S.charges||[]).length,cc:(S.chCards||[]).length},dup:dupCount(),dupFixed:S._dupFixed||0}}
 /* ===== البيع من جوالين: صندوق العمليات =====
    الجوال الثاني ما بيرفع نسخة كاملة من المحل (لأنها بتمسح شغل الجهاز الأساسي). كل بيعة أو دفعة أو مصروف عليه بتصير «عملية»
    بتنحفظ عليه وبتنرفع لما يكون في نت، والجهاز الأساسي بيضيفها للمحل (بيخصم المخزون وبيسجّل الدين) وبيرفع النسخة.
@@ -1458,8 +1458,28 @@ document.addEventListener('visibilitychange',()=>{ try{ if(!linked()||!S) return
 function cloudOnSave(){ if(!isMain()) return; CLS.dirty=true; clearTimeout(cloudOnSave.t); cloudOnSave.t=setTimeout(cloudPush,4000); setCloudUI()}
 /* في تغييرات على الجهاز الأساسي لسا ما انرفعت؟ محفوظة بالتخزين (مش بالذاكرة بس)، فلو انسكّر التطبيق وهو بدون نت، بيرفعها أول ما يفتح مع نت */
 const cloudPending=()=>isMain()&&!!S&&(CLS.dirty||!CL.ver||(S._t||0)>(CL.sentT||0));
+/* فواتير انسجلت أكثر من مرة بسبب خلل المزامنة (قبل v303): نفس الوقت بالملّي ثانية ونفس الأصناف والمبلغ والدفع = نسخة مكررة أكيد.
+   بنعدّها لكل المحلات (للمتابعة بس)، وبنصلحها بس بالمحلات اللي صاحبها وافق. التصليح: بنرجّع كمية الأصناف للمخزون، بنشيل سطر الدين التابع للنسخة، وبنشيل النسخة.
+   الأصلية (أصغر رقم فاتورة) بتضل زي ما هي. وقبل أي تصليح بننسخ بيانات المحل كاملة على الجهاز. */
+const DUPFIX_OK=new Set(['0f3d7b8c2b38d61cce8a']);
+function dupKey(x){ return [x.ts,x.total,JSON.stringify((x.lines||[]).map(l=>[l.name,l.baseQty,l.price,l.unit,l.count])),JSON.stringify(x.pays||{}),x.custId||'',x.appMethod||''].join('|') }
+function dupGroups(){ const m=new Map(); (S.sales||[]).forEach(x=>{ if(!x||!x.ts) return; const k=dupKey(x); if(!m.has(k)) m.set(k,[]); m.get(k).push(x) }); return [...m.values()].filter(g=>g.length>1) }
+function dupCount(){ try{ return dupGroups().reduce((a,g)=>a+g.length-1,0) }catch(e){ return -1 } }
+function dupFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0; const G=dupGroups(); if(!G.length) return 0;
+  const retIds=new Set((S.returns||[]).map(r=>r.saleId)); let n=0, skip=0, txt=[];
+  const safe=x=>!x.addTo&&!(x.adds&&x.adds.length)&&!(x.returns&&x.returns.length)&&!retIds.has(x.id);
+  const bk='dupfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
+  G.forEach(g=>{ g.sort((a,b)=>a.id-b.id); if(!g.every(safe)){ skip+=g.length-1; return } const keep=g[0];
+    g.slice(1).forEach(d=>{
+      (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name); if(it&&+l.baseQty) it.qty=r3((+it.qty||0)+(+l.baseQty)) });
+      (S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.ledger.filter(e=>e.sid!==d.id) });
+      if(d.ptsCust&&d.points){ const cu=S.customers.find(x=>x.id===d.ptsCust); if(cu) cu.points=Math.max(0,(cu.points||0)-d.points) }
+      S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }) });
+  if(n){ S.audit.push({ts:Date.now(),who:'النظام',what:`تصليح فواتير مكررة (خلل مزامنة): انشالت ${n} نسخة ورجعت كمياتها للمخزون · ${txt.slice(0,40).join('، ')}${skip?` · ما انلمس ${skip} لأنه عليهم إرجاع أو إضافة`:''}`}); S._dupFixed=(S._dupFixed||0)+n; S._dupBk=bk }
+  return n }
 async function cloudPush(rebase){
   if(!isMain()||!S) return; if(CLS.busy){CLS.dirty=true;return}
+  try{ if(!CLS.busy&&dupFix()){ save(); return } }catch(e){}
   if(!navigator.onLine){CLS.state='off';CLS.dirty=true;setCloudUI();return}
   CLS.busy=true; CLS.dirty=false; CLS.state='sync'; setCloudUI();
   try{
@@ -1587,7 +1607,7 @@ async function recoverOps(){ try{
   if(CH.length||CK.length||cf) ops.push(mk({k:'chg',ts:Date.now(),charges:CH,cards:CK,cfg:cf?cur.chg:null}));
   { const bs=idSets(base); ops.forEach(o=>{ if((o.k==='rent'||o.k==='chg')&&!o.kn) o.kn=knOf(bs,o) }) }
   /* أي إشي ثاني تغيّر (إعدادات، موظفين…) ما بينقل لحاله: بنحفظ نسخة وبنحكي */
-  const done=new Set(['sales','items','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by',...LOCALF]);
+  const done=new Set(['sales','items','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk',...LOCALF]);
   Object.keys(Object.assign({},base,cur)).forEach(k=>{ if(!done.has(k)&&J(base[k])!==J(cur[k])) other.push('إعدادات') });
   return {ops,other:[...new Set(other)]} }catch(e){ return null } }
 /* كل الأجهزة أساسية: إذا الجهاز اللي ماسك الدور غايب (مسكّر أو بدون نت) وفي شغل مستني، هذا الجهاز بيستلم لحاله بدون ما حدا يضغط إشي */
