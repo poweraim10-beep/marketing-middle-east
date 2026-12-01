@@ -3862,6 +3862,7 @@ function saleSheet(sale,title){
 const WORD={customers:{one:'زبون',note:'دفعة نقدية',bal:'الرصيد المستحق عليه'},suppliers:{one:'مورد',note:'دفعة للمورد',bal:'المستحق له علينا'}};
 
 const A={
+closeSheet(){ closeSheet() }, /* زر «رجوع» بنافذة إلغاء تفعيل الأصناف كان بدون دالة، فما كان يعمل شي */
 go(d){CASHV=d.cash?1:0; tab=d.tab; if(tab==='more') sub='menu'; try{history.replaceState(null,'','#'+tab)}catch(e){} render(); $('#view').scrollTop=0},
 openSub(d){tab='more'; if(d.s==='log'&&sub!=='log') LOGD=null; sub=d.s; render(); $('#view').scrollTop=0},
 close(){closeSheet()},
