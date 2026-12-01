@@ -971,21 +971,22 @@ const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';c
 let LICKEY=null, LIC=null, LICREADY=false;
 /* شهادة الاشتراك موقّعة من السيرفر: رقم الحساب + الجهاز الوحيد المسموح يبيع + تاريخ الاشتراك + نهاية التجربة.
    أي تعديل عليها بيبطّلها، وما بتشتغل على جهاز غير جهازها */
-async function licVerify(tok){ try{
+async function licVerify(tok,adopt){ try{
   const [p,sig]=String(tok||'').split('.'); if(!p||!sig) return null;
   LICKEY=LICKEY||await crypto.subtle.importKey('jwk',LIC_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
   const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},LICKEY,ub64(sig),new TextEncoder().encode(p)); if(!ok) return null;
   const o=JSON.parse(new TextDecoder().decode(ub64(p)));
-  return o.t==='shop'&&typeof CL!=='undefined'&&CL&&CL.shopId===o.id?o:null }catch(e){return null}}
+  /* adopt: الشهادة وصلت من السيرفر برد على طلب موثّق بتوكن هذا الجهاز (licRefresh/إعادة الاتصال)، فرقم المحل اللي فيها هو محل هذا الحساب. بنحدّث shopId عند الجهاز لو كان قديم (مثلاً بعد ما الإدارة أوقفت الحساب القديم وفتحت جديد). الشهادة المخزّنة (licCheckStored) ما بتتبنّى أبداً، وبس بعد ما يطلع التوقيع صح */
+  return o.t==='shop'&&typeof CL!=='undefined'&&CL&&(CL.shopId===o.id||(adopt&&CL.token&&o.id&&(CL.shopId=o.id,clSave(),true)))?o:null }catch(e){return null}}
 async function licCheckStored(){ const was=JSON.stringify(status());
   LIC=S&&S.licTok?await licVerify(S.licTok):null;
   if(S){ S.licExp=LIC&&LIC.e>=0?LIC.e:null; S.licPlan=LIC?LIC.p:null; delete S.licLegacy; persist(1) }
   LICREADY=true; if(JSON.stringify(status())!==was) render(); expGate() }
-async function licApply(tok){const o=await licVerify(tok); if(!o) return false; const prevE=LIC?LIC.e:(S&&S.licExp!=null?S.licExp:-1), grew=o.e>prevE&&o.e>=dayNum(Date.now())&&!isViewer(); LIC=o; S.licTok=tok; S.licExp=o.e>=0?o.e:null; S.licPlan=o.p; if(CL&&o.a&&CL.acct!==o.a){CL.acct=o.a;clSave()} persist(1); EXPSNAP=null; render(); if(grew) setTimeout(()=>celebrate(o),150); return o}
+async function licApply(tok,adopt){const o=await licVerify(tok,adopt); if(!o) return false; const prevE=LIC?LIC.e:(S&&S.licExp!=null?S.licExp:-1), grew=o.e>prevE&&o.e>=dayNum(Date.now())&&!isViewer(); LIC=o; S.licTok=tok; S.licExp=o.e>=0?o.e:null; S.licPlan=o.p; if(CL&&o.a&&CL.acct!==o.a){CL.acct=o.a;clSave()} persist(1); EXPSNAP=null; render(); if(grew) setTimeout(()=>celebrate(o),150); return o}
 async function licRefresh(){ if(!navigator.onLine) return;
   if(!S||!linked()){ api('/license?'+new URLSearchParams({device:devInfo().id,v:APPVER,shop:S&&S.shop||'',phone:S&&S.phone||''})).catch(()=>{}); return }
   try{ const q=new URLSearchParams({device:devInfo().id,shop:S.shop||'',phone:S.phone||'',sales:String(S.sales.length),items:String(S.items.length),v:APPVER}); const r=await api('/license?'+q); if(r&&r.cfg) rcfgApply(r.cfg);
-    if(r&&r.license&&(!LIC||licKey(r.license)!==licKey(S.licTok))) await licApply(r.license); expGate() }catch(e){ if(e.status===401) cloudSignedOut() } }
+    if(r&&r.license&&(!LIC||licKey(r.license)!==licKey(S.licTok))) await licApply(r.license,true); expGate() }catch(e){ if(e.status===401) cloudSignedOut() } }
 const licKey=t=>{try{const o=JSON.parse(new TextDecoder().decode(ub64(String(t).split('.')[0])));return [o.t,o.id,o.d,(o.s||[]).join(','),o.e,o.tr].join(':')}catch(e){return ''}};
 const planName=p=>({m1:'شهر',m2:'شهرين',m3:'3 شهور',m6:'6 شهور',y1:'سنة',life:'دائم'})[p]||(/^d\d+$/.test(p||'')?p.slice(1)+' يوم':'');
 
@@ -1706,7 +1707,7 @@ async function cloudSignedOut(){ const prev=CL;
   /* جهاز البيع الأساسي (مثلًا بعد ما الإدارة غيّرت كلمة السر): بيرجع يتصل لحاله بنفس الحساب */
   if(prev&&prev.main===devInfo().id&&prev.phone&&S&&!cloudSignedOut.busy){ cloudSignedOut.busy=1;
     try{ const r=await api('/join',{method:'POST',body:{owner:prev.owner||S.owner||'صاحب المحل',phone:prev.phone,shop:S.shop,device:devInfo().id,label:devLabel()}});
-      CL=Object.assign(prev,{token:r.token,acct:r.shop.acct,nopass:!r.shop.haspass}); clSave(); cloudSignedOut.busy=0; await licApply(r.license); setCloudUI(); return }catch(e){} cloudSignedOut.busy=0 }
+      CL=Object.assign(prev,{token:r.token,acct:r.shop.acct,...(r.shop.id?{shopId:r.shop.id}:{}),nopass:!r.shop.haspass}); clSave(); cloudSignedOut.busy=0; await licApply(r.license,true); setCloudUI(); return }catch(e){} cloudSignedOut.busy=0 }
   CL=null;clSave();CLS.state='idle';setCloudUI();toast('انتهى الدخول لحساب المحل. ادخل من جديد من الإعدادات')}
 const clLiveBody=()=>cloudCard().replace('<div class="card cloudcard"><h2>حساب المحل على السحابة</h2>','<div style="display:flex;flex-direction:column;gap:12px">')+multiCard();
 /* نافذة «حساب المحل» بتتحدّث لحالها (حالة الرفع وقائمة الأجهزة) بدل ما تضل على أول حالة انفتحت فيها */
