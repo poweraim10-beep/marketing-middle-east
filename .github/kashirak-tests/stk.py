@@ -14,7 +14,7 @@ with sync_playwright() as p:
         if(u.startsWith('/state')){ if(window.__g) return {shop:{version:window.__v||6,updated:Date.now(),main:devInfo().id}}; window.__g=1; return {shop:{version:6,updated:Date.now(),main:devInfo().id},data:await gz(BASE)} } return {ok:true} };
       tab='more'; sub='buy'; render() }""")
     ok('الجهاز مش ماسك الدور', pg.evaluate("()=>isSeller2()"))
-    pg.fill('.bti[data-k="0"]','صنف المخزون'); pg.fill('.btq[data-k="0"]','60'); pg.fill('.btc[data-k="0"]','3'); pg.click('[data-act=btSave]'); pg.wait_for_timeout(3000)
+    pg.fill('.bti[data-k="0"]','صنف المخزون'); pg.wait_for_timeout(250); pg.fill('.btq[data-k="0"]','60'); pg.fill('.btc[data-k="0"]','3'); pg.click('[data-act=btSave]'); pg.wait_for_timeout(3000)
     q=pg.evaluate("()=>{ const i=S.items.find(x=>x.name==='صنف المخزون'); return i?i.qty:null }")
     ok('فاتورة المورد زادت الكمية لـ60 (وما ضاعت)', q==60, q)
     pg.evaluate("()=>{ LICREADY=false; tab='sell'; render() }"); pg.wait_for_timeout(200)

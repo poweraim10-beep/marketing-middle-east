@@ -1157,11 +1157,11 @@ function expGate(){ if(!S||!LICREADY) return; const open=document.querySelector(
 const WAIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2s-1 .3-3.4-.7c-2.9-1.2-4.7-4.1-4.8-4.3s-1.2-1.5-1.2-2.9 .7-2.1 1-2.4.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6s.8 1.3 1.6 2.1c1.1 1 2 1.3 2.3 1.4s.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3s.1.6-.1 1.2z"/></svg>';
 /* باقات الاشتراك: للعرض واختيار الباقة برسالة الواتساب. التفعيل نفسه بيضل بكود من لوحة التحكم */
 const PLANS=[
-  {k:'life',t:'الباقة المفتوحة الدائمة',p:600,per:'تدفع مرة وحدة بس',tags:['⭐ الأكثر طلبًا','🔥 عرض حصري لفترة محدودة'],f:['مفتوحة المدة: ما بتنتهي أبدًا','أجهزة غير محدودة','تخزين مفتوح وكل مجالات العمل','كل التحديثات الجاية مجانًا','أولوية بالدعم']},
-  {k:'y1',t:'سنة',p:400,per:'33 ₪ بالشهر',save:140,f:['3 أجهزة','أولوية بالدعم']},
-  {k:'m6',t:'6 شهور',p:200,per:'33 ₪ بالشهر',save:70,f:['جهازين','دعم على واتساب']},
-  {k:'m3',t:'3 شهور',p:120,per:'40 ₪ بالشهر',save:15,f:['جهازين','دعم على واتساب']},
-  {k:'m1',t:'شهر',p:45,per:'45 ₪ بالشهر',f:['جهاز واحد','دعم على واتساب']}];
+  {k:'life',t:'الباقة المفتوحة الدائمة',p:800,per:'تدفع مرة وحدة بس',tags:['⭐ الأكثر طلبًا','🔥 عرض حصري لفترة محدودة'],f:['مفتوحة المدة: ما بتنتهي أبدًا','أجهزة غير محدودة','تخزين مفتوح وكل مجالات العمل','كل التحديثات الجاية مجانًا','أولوية بالدعم']},
+  {k:'y1',t:'سنة',p:500,per:'42 ₪ بالشهر',save:100,f:['3 أجهزة','أولوية بالدعم']},
+  {k:'m6',t:'6 شهور',p:260,per:'43 ₪ بالشهر',save:40,f:['جهازين','دعم على واتساب']},
+  {k:'m3',t:'3 شهور',p:140,per:'47 ₪ بالشهر',save:10,f:['جهازين','دعم على واتساب']},
+  {k:'m1',t:'شهر',p:50,per:'50 ₪ بالشهر',f:['جهاز واحد','دعم على واتساب']}];
 let PSEL='life';
 const planOf=k=>PLANS.find(x=>x.k===k)||PLANS[0];
 function planCards(){ const one=x=>`<button class="plan${x.k==='life'?' life':''}${x.k===PSEL?' sel':''}" data-act="planPick" data-p="${x.k}">${x.tags?`<span class="ptags">${x.tags.map(t=>`<i>${t}</i>`).join('')}</span>`:''}${x.save?`<span class="psave">وفّر ${x.save} ₪</span>`:''}
@@ -1209,6 +1209,13 @@ async function joinRun(existing){ const owner=($('#jnOwner')||$('#suOwner')).val
       <a class="btn wa block" href="https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent('مرحبًا، بدي أنقل حساب «كاشيرك الذكي» لجهاز جديد.\nرقم الجوال: '+phone+'\nرقم الجهاز الجديد: '+devInfo().id)}" target="_blank" rel="noopener">انقل الحساب لهذا الجهاز عن طريق الدعم</a>`);
     else toast(e.message); return false }}
 function emptyState(shop,pin,phone){return {shop,phone,rate:3.7,pin,mode:'owner',items:[],customers:[],suppliers:[],purchases:[],sales:[],expenses:[],closes:[],nextInv:1001,nextId:100,nextCode:1}}
+/* ===== مفاتيح المحل (feature flags) =====
+   كل محل ممكن يكون إله مفاتيح خاصة (شغّال/مطفي) بتجي من السيرفر مع المزامنة العادية وبتنحفظ على الجهاز، فكل أجهزة المحل بتشوف نفس الشي. اللي ما إله مفاتيح بياخد الافتراضي.
+   قاعدة: المفتاح للميزات والإعدادات بس. ممنوع منعاً باتاً يتحكم بمنطق البيانات (مخزون، دين، فواتير، حفظ، مزامنة): فحص flags بالبوابة بيفشل لو انكتب flag() جوّا دالة منهم.
+   حالياً خاملة: ما في سيرفر بيبعتها ولا شي بيستعملها، يعني flag() دايماً بترجّع الافتراضي (false). */
+let FLAGS={}; try{ const j=JSON.parse(localStorage.getItem('ksr-flags')||'{}'); if(j&&typeof j==='object'&&!Array.isArray(j)) FLAGS=j }catch(e){}
+function flag(name,dflt){ const v=FLAGS[name]; return v===undefined?!!dflt:(v===true||v===1||v==='1'||v==='on') }
+function flagSet(obj){ FLAGS=(obj&&typeof obj==='object'&&!Array.isArray(obj))?obj:{}; try{ localStorage.setItem('ksr-flags',JSON.stringify(FLAGS)) }catch(e){} }
 /* ---------- data ---------- */
 function seed(){
   const now=Date.now(), d=n=>new Date(now+n*DAY).toISOString().slice(0,10);
@@ -3848,6 +3855,8 @@ function saleSheet(sale,title){
 const WORD={customers:{one:'زبون',note:'دفعة نقدية',bal:'الرصيد المستحق عليه'},suppliers:{one:'مورد',note:'دفعة للمورد',bal:'المستحق له علينا'}};
 
 const A={
+punchStart(){ A.go({tab:'staff'}) }, /* زر «بصمة دخول / خروج» بشاشة بصمة العمال: بيفتح تبويب العمال، وكل عامل بيضغط بطاقته فبتشتغل الكاميرا/البصمة (staffTap). كان بدون دالة فما كان يعمل شي */
+closeSheet(){ closeSheet() }, /* زر «رجوع» بنافذة إلغاء تفعيل الأصناف كان بدون دالة، فما كان يعمل شي */
 go(d){CASHV=d.cash?1:0; tab=d.tab; if(tab==='more') sub='menu'; try{history.replaceState(null,'','#'+tab)}catch(e){} render(); $('#view').scrollTop=0},
 openSub(d){tab='more'; if(d.s==='log'&&sub!=='log') LOGD=null; sub=d.s; render(); $('#view').scrollTop=0},
 close(){closeSheet()},
@@ -6519,7 +6528,7 @@ Object.assign(A,{
   toast('✓ نزلت صورة السند، ارفقها بمحادثة الزبونة'); window.open(`https://wa.me/${waNum(r.cphone)}`,'_blank','noopener') },
  async dsSaveImg(d){ const sl=S.sales.find(x=>x.id===+d.id); if(!sl) return; const b=await dsBlob(sl); if(!b) return; const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fileSafe(`سند قبض ${sl.id} - ${dsFake(sl).cname}`)+'.jpg'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000); toast('✓ انحفظت الصورة') }
 });
-['logoutAsk','logoutGo'].forEach(a=>{ try{ VIEW_OK.add(a) }catch(e){} });
+['logoutAsk','logoutGo'].forEach(a=>{ try{ VIEW_OK.add(a); EXP_OK.add(a) }catch(e){} }); /* تسجيل الخروج لازم يشتغل حتى لو الاشتراك أو التجربة منتهية (عشان المشترك يدخل بحساب ثاني)؛ كان بس بقائمة المتابعة فقط فكان يطلع له كود التفعيل */
 var CASHV=0; /* محل الفساتين: 1 = شاشة الكاشير العادية لبيع الفساتين اللي للبيع (بدل شاشة الحجز) */
 Object.assign(A,{ rSaleSell(d){ const it=itemById(+d.id); if(!it) return; closeSheet(); A.go({tab:'sell',cash:1}); addToCart(it.id) } });
 /* 👷 صفحة العمال: إضافة عامل (اسم + جوال)، إرسال الحجوزات، ورسالة للكل أو لعامل معيّن على واتساب أو SMS */

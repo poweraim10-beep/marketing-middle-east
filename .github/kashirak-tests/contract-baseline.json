@@ -1,7 +1,4 @@
 {
- "buttonWithoutHandler": [
-  "closeSheet",
-  "punchStart"
- ],
+ "buttonWithoutHandler": [],
  "staleInLists": {}
 }

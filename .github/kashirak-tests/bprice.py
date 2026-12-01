@@ -21,7 +21,7 @@ with sync_playwright() as p:
         r=pg.evaluate(f"()=>{{ const i=S.items.find(x=>x.name==={it[0]!r}); return [i.price,i.qty,S.purchases.length] }}")
         ok(f'[{tg}] انحفظت الفاتورة، المخزون زاد، وسعر البيع تغيّر', r==[np,it[2]+5,it[3]+1], r)
         # بدون تغيير السعر: ما بيتغيّر إشي
-        pg.fill('.bti[data-k="0"]', it[0]); pg.fill('.btq[data-k="0"]','1'); pg.fill('.btc[data-k="0"]','1'); pg.click('[data-act=btSave]'); pg.wait_for_timeout(200)
+        pg.fill('.bti[data-k="0"]', it[0]); pg.wait_for_timeout(250); pg.fill('.btq[data-k="0"]','1'); pg.fill('.btc[data-k="0"]','1'); pg.click('[data-act=btSave]'); pg.wait_for_timeout(200)
         ok(f'[{tg}] إذا ما غيّر السعر، بيضل زي ما هو', pg.evaluate(f"()=>S.items.find(x=>x.name==={it[0]!r}).price")==np)
         # صفحة المورد: تعديل سعر الصنف عنده
         sid=pg.evaluate("()=>{ const c=S.suppliers[0]; c.items=c.items||[]; if(!c.items.length) c.items.push({itemId:S.items[0].id,price:3}); save(); A.party({kind:'suppliers',id:c.id}); return c.id }"); pg.wait_for_timeout(200)
