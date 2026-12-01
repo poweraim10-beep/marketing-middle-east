@@ -7,7 +7,7 @@ with sync_playwright() as p:
     dev=p.devices['iPhone 13']; b=p.webkit.launch(); errs=[]
     for sf in ('light','dark'):
         ctx=b.new_context(**dev,color_scheme=sf,locale='ar'); pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)[:160]))
-        pg.route('**/kashirak-api/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true}'))
+        pg.route('**/kashirak-api/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true}', headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, PUT, OPTIONS','access-control-allow-headers':'authorization, content-type, x-device'}))  # نفس ترويسات CORS اللي بيبعتها السيرفر الحقيقي، وإلا سفاري بيرفض الرد لأن الصفحة من عنوان والسيرفر من عنوان ثاني
         pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1500); pg.evaluate(X)
         pg.evaluate("()=>{ closeSheet(); LICREADY=false; expMayKeep=()=>true }")
         for nm,st in [('home',"A.go({tab:'home'})"),('sell',"A.go({tab:'sell'})"),('items',"A.go({tab:'items'})"),('debts',"A.go({tab:'debts'})"),('buy',"A.openSub({s:'buy'})"),('set',"A.openSub({s:'set'})")]:
