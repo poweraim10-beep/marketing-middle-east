@@ -6724,7 +6724,7 @@ Object.assign(A,{
   invLogoDel(){ INVLOGO=''; invPrev(); toast('اضغط حفظ عشان ينشال الشعار') },
   invTest(){ invPrint(invSample(),Object.assign(invCfg(),invForm())) }
 });
-['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
+['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','topUp','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
 
 /* ===================== صفحة التثبيت =====================
    بتطلع لأول مرة بس على الجوال من المتصفح (مش لما التطبيق مثبّت، ومش لمحل عنده بيانات على هذا الجهاز). ما بتلمس أي بيانات. */
