@@ -1216,6 +1216,13 @@ async function joinRun(existing){ const owner=($('#jnOwner')||$('#suOwner')).val
       <a class="btn wa block" href="https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent('مرحبًا، بدي أنقل حساب «كاشيرك الذكي» لجهاز جديد.\nرقم الجوال: '+phone+'\nرقم الجهاز الجديد: '+devInfo().id)}" target="_blank" rel="noopener">انقل الحساب لهذا الجهاز عن طريق الدعم</a>`);
     else toast(e.message); return false }}
 function emptyState(shop,pin,phone){return {shop,phone,rate:3.7,pin,mode:'owner',items:[],customers:[],suppliers:[],purchases:[],sales:[],expenses:[],closes:[],nextInv:1001,nextId:100,nextCode:1}}
+/* ===== مفاتيح المحل (feature flags) =====
+   كل محل ممكن يكون إله مفاتيح خاصة (شغّال/مطفي) بتجي من السيرفر مع المزامنة العادية وبتنحفظ على الجهاز، فكل أجهزة المحل بتشوف نفس الشي. اللي ما إله مفاتيح بياخد الافتراضي.
+   قاعدة: المفتاح للميزات والإعدادات بس. ممنوع منعاً باتاً يتحكم بمنطق البيانات (مخزون، دين، فواتير، حفظ، مزامنة): فحص flags بالبوابة بيفشل لو انكتب flag() جوّا دالة منهم.
+   حالياً خاملة: ما في سيرفر بيبعتها ولا شي بيستعملها، يعني flag() دايماً بترجّع الافتراضي (false). */
+let FLAGS={}; try{ const j=JSON.parse(localStorage.getItem('ksr-flags')||'{}'); if(j&&typeof j==='object'&&!Array.isArray(j)) FLAGS=j }catch(e){}
+function flag(name,dflt){ const v=FLAGS[name]; return v===undefined?!!dflt:(v===true||v===1||v==='1'||v==='on') }
+function flagSet(obj){ FLAGS=(obj&&typeof obj==='object'&&!Array.isArray(obj))?obj:{}; try{ localStorage.setItem('ksr-flags',JSON.stringify(FLAGS)) }catch(e){} }
 /* ---------- data ---------- */
 function seed(){
   const now=Date.now(), d=n=>new Date(now+n*DAY).toISOString().slice(0,10);
@@ -1521,7 +1528,7 @@ function dupRetFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0
   plan.forEach(({keep,dups})=>dups.forEach(d=>{
     if(isRet(d)){ const rs=retOf(d.id); S.returns=S.returns.filter(r=>!rs.includes(r)); nr+=rs.length;
       (S.customers||[]).forEach(c=>{ if(c.ledger) c.ledger=c.ledger.filter(e=>!(e.sid===d.id||(e.sid==null&&e.note===`إرجاع من فاتورة ${d.id}`))) }) }
-    else{ (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name); if(it&&+l.baseQty) it.qty=r3((+it.qty||0)+(+l.baseQty)) });
+    else{ (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name); if(it&&+l.baseQty) stockMove(it,+l.baseQty,'dupfix') });
       (S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.ledger.filter(e=>e.sid!==d.id) }) }
     if(d.ptsCust&&d.points){ const cu=S.customers.find(x=>x.id===d.ptsCust); if(cu) cu.points=Math.max(0,(cu.points||0)-d.points) }
     S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }));
