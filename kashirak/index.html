@@ -4514,12 +4514,12 @@ supItemDel(d){const c=S.suppliers.find(x=>x.id===+d.id); if(!c) return; c.items=
 saleDebtAsk(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; if(s.op&&opPending(s.op)){toast('استنى لحد ما توصل هالفاتورة للحساب');return}
   const p=payOf(s), mx=r2((p.cash||0)+(p.app||0)), cu=s.custId?S.customers.find(x=>x.id===s.custId):null;
   openSheet(`${sheetHead('📒 تسجيل الفاتورة '+s.id+' دين')}<p class="muted" style="margin:0">إذا الزبون ما دفع ونسيت تسجّلها عليه وقت الزحمة. المبلغ بيطلع من الصندوق وبينضاف على حسابه بالديون، والفاتورة بتضل زي ما هي.</p>
-    <label for="sdName">اسم الزبون<input id="sdName" list="sdList" value="${esc(cu?cu.name:'')}" ${cu?'readonly':''} placeholder="اكتب أو اختار من الزبائن" autocomplete="off"></label><datalist id="sdList">${S.customers.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>
+    <label for="sdName">اسم الزبون<input id="sdName" value="${esc(cu?cu.name:'')}" ${cu?'readonly':''} placeholder="اكتب أو اختار من الزبائن" autocomplete="off"></label><div class="dnsug" id="sdSug"></div>
     <label for="sdAmt">المبلغ اللي بيصير دين (₪)<input id="sdAmt" type="number" inputmode="decimal" value="${mx}"><small class="fh">الفاتورة مدفوعة ${fx(mx)} ₪، اكتب كم منها ما انقبض.</small></label>
     <button class="btn primary block" data-act="saleDebtGo" data-id="${s.id}">✓ سجّلها دين على الزبون</button>`)},
 saleDebtGo(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; const n=String(($('#sdName')||{}).value||'').trim().replace(/\s+/g,' ').slice(0,60), a=r2(parseFloat(($('#sdAmt')||{}).value)||0), p=Object.assign({cash:0,app:0,debt:0},payOf(s)), mx=r2(p.cash+p.app);
   if(!n){toast('اكتب اسم الزبون');return} if(!(a>0)||a>mx+0.001){toast(`المبلغ لازم يكون بين 0 و ${fx(mx)} ₪`);return}
-  let c=s.custId?S.customers.find(x=>x.id===s.custId):S.customers.find(x=>String(x.name).trim()===n); if(s.custId&&c&&c.name.trim()!==n){toast('هالفاتورة مسجّلة على '+c.name);return}
+  let c=s.custId?S.customers.find(x=>x.id===s.custId):(S.customers.find(x=>String(x.name).trim()===n)||S.customers.find(x=>cnorm(x.name)===cnorm(n))); if(s.custId&&c&&c.name.trim()!==n){toast('هالفاتورة مسجّلة على '+c.name);return}
   if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c) }
   if(!A._limOk&&c.limit>0&&r2(balance(c)+a)>c.limit){ A._limOk=0; if(!confirm(`⚠️ ${c.name} رح يتجاوز حد الدين (${fx(c.limit)} ₪). بيصير عليه ${fx(r2(balance(c)+a))} ₪. كمّل؟`)) return }
   let r=a; for(const k of ['cash','app']){const t=Math.min(r,p[k]); p[k]=r2(p[k]-t); r=r2(r-t)} p.debt=r2(p.debt+a); s.pays=p; s.custId=c.id; s.edited=Date.now();
@@ -6658,6 +6658,12 @@ function custSim(n,skip){ const k=cnorm(n); if(k.length<2) return []; return S.c
 function dnSugUI(){ const i=$('#dnName'), b=$('#dnSug'); if(!i||!b) return; const q=arNorm(i.value.trim()); if(!q){ b.innerHTML=''; return }
   const L=S.customers.filter(c=>arNorm(c.name).includes(q)||cnorm(c.name).includes(cnorm(q))).sort((a,c)=>balance(c)-balance(a)).slice(0,6), ex=S.customers.some(c=>c.name.trim()===i.value.trim());
   b.innerHTML=L.map(c=>`<button type="button" class="dns" data-act="dnPick" data-id="${c.id}"><b>${esc(c.name)}</b>${balance(c)>0?`<span class="num">عليه ${fx(balance(c))} ₪</span>`:'<span>خالص</span>'}</button>`).join('')+(L.length&&!ex?`<small class="fh">اختار الاسم من القائمة عشان الدين ينضاف على نفس الحساب.</small>`:!L.length?`<small class="fh">➕ زبون جديد: «${esc(i.value.trim())}»</small>`:'') }
+function sdSugUI(){ const i=$('#sdName'), b=$('#sdSug'); if(!i||!b||i.readOnly) return; const q=arNorm(i.value.trim()); if(!q){ b.innerHTML=''; return }
+  const L=S.customers.filter(c=>arNorm(c.name).includes(q)||cnorm(c.name).includes(cnorm(q))).sort((a,c)=>balance(c)-balance(a)).slice(0,6), ex=S.customers.some(c=>c.name.trim()===i.value.trim());
+  b.innerHTML=L.map(c=>`<button type="button" class="dns" data-act="sdPick" data-id="${c.id}"><b>${esc(c.name)}</b>${balance(c)>0?`<span class="num">عليه ${fx(balance(c))} ₪</span>`:'<span>خالص</span>'}</button>`).join('')+(L.length&&!ex?`<small class="fh">اختار الاسم من القائمة عشان الدين ينضاف على نفس الحساب.</small>`:!L.length?`<small class="fh">➕ زبون جديد: «${esc(i.value.trim())}»</small>`:'') }
+Object.assign(A,{ sdPick(d){ const c=S.customers.find(x=>x.id===+d.id), i=$('#sdName'); if(!c||!i) return; i.value=c.name; sdSugUI(); const a=$('#sdAmt'); if(a) a.focus() } });
+VIEW_OK.add('sdPick');
+document.addEventListener('input',e=>{ if(e.target.id==='sdName') sdSugUI() });
 function custDupPairs(){ const seen=new Map(), out=[]; for(const c of S.customers){ const k=cnorm(c.name); if(k.length<2) continue; if(seen.has(k)) out.push([seen.get(k),c]); else seen.set(k,c) } return out }
 Object.assign(A,{ dnPick(d){ const c=S.customers.find(x=>x.id===+d.id), i=$('#dnName'); if(!c||!i) return; i.value=c.name; dnSugUI(); const a=$('#dnAmt'); if(a) a.focus() } });
 VIEW_OK.add('dnPick');
