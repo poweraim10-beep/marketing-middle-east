@@ -751,6 +751,10 @@
    "env.DB.prepare('INSERT INTO ksr_chunks (shop, i, data) SELECT shop, i, data FROM ksr_hist_",
    1
   ],
+  "73a2feee2086": [
+   "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('flags_log', ?) ON CONFLICT(k) DO ",
+   1
+  ],
   "77441495ab2d": [
    "env.DB.prepare('UPDATE ksr_codes SET used_for = ? WHERE used_for = ?').bind('shop:' + shop",
    1
@@ -897,6 +901,10 @@
   ],
   "dc5fc3cc0dfe": [
    "await env.DB.prepare('INSERT INTO ksr_lic (id, exp, plan, updated, note) VALUES (?, 0, NUL",
+   1
+  ],
+  "ddaaec429dd1": [
+   "await env.DB.prepare(\"INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'flags', ?, ?) ON CON",
    1
   ],
   "de17a430cc1e": [
