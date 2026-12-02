@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "0d038f787be9"
+   "68d71994c0fb"
   ],
   "applyRemote": [
    "applyRemote",
@@ -183,6 +183,10 @@
   ],
   "a8269b9f9b94": [
    "if(sale.custId){debtor.ledger.push({ts:sale.ts,amt:pays.debt,sid:orig?orig.id:sale.id,note",
+   1
+  ],
+  "c676c699b275": [
+   "if(s.custId&&net!==0){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({t",
    1
   ],
   "cc180f394e34": [
@@ -397,6 +401,10 @@
    "if(isRet(d)){ const rs=retOf(d.id); S.returns=S.returns.filter(r=>!rs.includes(r)); nr+=rs",
    1
   ],
+  "74f106346710": [
+   "S.returns=S.returns.filter(x=>x.saleId!==s.id); S.sales=S.sales.filter(x=>x.id!==s.id);",
+   1
+  ],
   "917809d55f5d": [
    "S.returns.push({id:Date.now(),ts:Date.now(),saleId:s.id,lines,amount,cost,method}); s.retu",
    1
@@ -425,6 +433,10 @@
   ],
   "733afe0b2a01": [
    "S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }) });",
+   1
+  ],
+  "74f106346710": [
+   "S.returns=S.returns.filter(x=>x.saleId!==s.id); S.sales=S.sales.filter(x=>x.id!==s.id);",
    1
   ],
   "a1f63318b570": [
@@ -459,7 +471,7 @@
   ],
   "35e5f28f090d": [
    "s.lines.forEach((l,k)=>{const it=itemById(l.itemId); if(!it) return; const left=r3(l.count",
-   1
+   2
   ],
   "38f150d036e6": [
    "it.qty=nq; save(); closeSheet(); render(); toast(`تم: ${why} ${diff>0?'+':''}${diff}`)},",

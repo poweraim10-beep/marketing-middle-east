@@ -1441,6 +1441,16 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
           S.returns.push({id:op.ts,ts:op.ts,saleId:s.id,lines,amount,cost,method}); s.returns=(s.returns||[]).concat(amount);
           if(method==='debt'&&s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:op.ts,amt:-amount,note:`إرجاع من فاتورة ${s.id}`,noCash:true})}
           opAudit(op,`إرجاع ${lines.map(l=>l.name+'×'+l.count).join('، ')} من فاتورة ${s.id} بقيمة ${fx(amount)} ₪ ${method==='debt'?'من الدين':'نقدًا'}`) } } }
+    else if(op.k==='rec'&&op.t==='delsale'){ /* حذف فاتورة من أي جهاز: نفس حساب delSale بالضبط، وإذا الفاتورة انحذفت قبل بنتخطى */
+      const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
+      if(s&&!(s.adds||[]).length){ s.ret=s.ret||{};
+        s.lines.forEach((l,k)=>{const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-(s.ret[k]||0)); if(left>0) it.qty=r3(it.qty+(l.baseQty/l.count)*left)});
+        const debtBack=S.returns.filter(x=>x.saleId===s.id&&x.method==='debt').reduce((a,x)=>a+x.amount,0), net=r2(payOf(s).debt-debtBack);
+        if(s.custId&&net!==0){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:op.ts,amt:-net,note:`حذف فاتورة رقم ${s.id}`,noCash:true})}
+        trashPut('sale',{s:JSON.parse(JSON.stringify(s)),rets:JSON.parse(JSON.stringify(S.returns.filter(x=>x.saleId===s.id))),net},`فاتورة #${s.id} · ${fx(s.total)} ₪`);
+        if(s.addTo){const o=S.sales.find(x=>x.id===s.addTo); if(o) o.adds=(o.adds||[]).filter(x=>x!==s.id)}
+        S.returns=S.returns.filter(x=>x.saleId!==s.id); S.sales=S.sales.filter(x=>x.id!==s.id);
+        opAudit(op,`حذف فاتورة ${s.id} بقيمة ${fx(s.total)} ₪`) } }
     else if(op.k==='rec'){ /* شغل جهاز كان ماسك الدور وما لحق ينرفع: دفعات وديون وزبائن وموردين، ومصاريف */
       if(op.t==='led'){ const kd=op.kind==='suppliers'?'suppliers':'customers'; S[kd]=S[kd]||[]; const nm=v=>String(v||'').trim();
         let p=(op.pid&&S[kd].find(x=>x.id===op.pid&&nm(x.name)===nm(op.bname||op.pname)))||S[kd].find(x=>nm(x.name)===nm(op.bname||op.pname))||(op.bname&&S[kd].find(x=>nm(x.name)===nm(op.pname)));
@@ -4595,6 +4605,8 @@ delSaleAsk(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
     <button class="btn danger block" data-act="delSale" data-id="${s.id}">نعم، احذف الفاتورة</button>`)},
 delSale(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
   if((s.adds||[]).length){toast('في إضافات على هالفاتورة. احذف الإضافات أولاً');return}
+  /* جهاز مش أساسي: بيبعت الحذف كعملية للأساسي (نفس الحساب بالضبط)، بدل ما يستنى استلام الدور */
+  if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'delsale',ts:Date.now(),who:opWho(),sid:s.id,sts:s.ts,tot:s.total}); closeSheet(); render(); toast('تم حذف الفاتورة'); return }
   s.ret=s.ret||{};
   s.lines.forEach((l,k)=>{const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-(s.ret[k]||0)); if(left>0) stockMove(it,(l.baseQty/l.count)*left,'return')});
   const debtBack=S.returns.filter(x=>x.saleId===s.id&&x.method==='debt').reduce((a,x)=>a+x.amount,0);
@@ -4827,7 +4839,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
