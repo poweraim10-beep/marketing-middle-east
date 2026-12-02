@@ -1444,6 +1444,17 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
         if(s.addTo){const o=S.sales.find(x=>x.id===s.addTo); if(o) o.adds=(o.adds||[]).filter(x=>x!==s.id)}
         S.returns=S.returns.filter(x=>x.saleId!==s.id); S.sales=S.sales.filter(x=>x.id!==s.id);
         opAudit(op,`حذف فاتورة ${s.id} بقيمة ${fx(s.total)} ₪`) } }
+    else if(op.k==='rec'&&op.t==='buy'){ /* شراء من أي جهاز: نفس حساب addBuy بالضبط (المتوسط المرجّح للتكلفة، الأسعار، المورد، الدين) */
+      const it=(op.iid&&S.items.find(x=>x.id===op.iid&&x.name===op.iname))||S.items.find(x=>x.name===op.iname), sup=op.sid?(S.suppliers.find(x=>x.id===op.sid&&x.name===op.sname)||S.suppliers.find(x=>x.name===op.sname)):null;
+      const qty=r3(+op.qty||0), cost=r2(+op.cost||0), paid=op.paid==='cash'||op.paid==='credit'||op.paid==='wallet'?op.paid:'cash';
+      if(it&&qty>0&&cost>0&&!(paid==='credit'&&!sup)){ const oc=it.cost, opr=it.price, ow=it.priceW||0, total=r2(qty*cost), ts=op.ts, uq=+op.uq||0, uc=+op.uc||0, unit=op.unit||'piece', f=+op.f||1; receive(it,qty,cost);
+        if(op.chg){ if(op.cm==='new') it.cost=cost; if(op.np>0) it.price=op.np; if(op.nw>0) it.priceW=op.nw; else if(op.pwEmpty) delete it.priceW;
+          const ch=[]; if(r2(it.cost)!==r2(oc)) ch.push(`التكلفة ${fx(oc)} ← ${fx(it.cost)}`); if(it.price!==opr) ch.push(`البيع ${fx(opr)} ← ${fx(it.price)}`); if((it.priceW||0)!==ow) ch.push(`الجملة ${fx(ow)} ← ${fx(it.priceW||0)}`);
+          if(ch.length) opAudit(op,`تغيير سعر ${it.name}: ${ch.join('، ')}`) }
+        if(unit!=='piece'&&op.cs>0) it.cartonSize=op.cs;
+        S.purchases.push({id:S.nextId++,ts,supId:sup?sup.id:null,itemId:it.id,name:it.name,qty,cost,total,paid,wallet:op.wal||undefined,unitTxt:unit==='piece'?'':unit==='kg'?`${uq} كيلو`:unit==='sack'?`${uq} شوال × ${fx(f)} كيلو`:`${uq} ${unit==='carton'?'كرتونة':'كرتونة كبيرة'}`,photo:''});
+        if(sup){ sup.items=sup.items||[]; const si=sup.items.find(x=>x.itemId===it.id); if(si) si.price=r2(uc); else sup.items.push({itemId:it.id,price:r2(uc)}) }
+        if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`}) } }
     else if(op.k==='rec'){ /* شغل جهاز كان ماسك الدور وما لحق ينرفع: دفعات وديون وزبائن وموردين، ومصاريف */
       if(op.t==='led'){ const kd=op.kind==='suppliers'?'suppliers':'customers'; S[kd]=S[kd]||[]; const nm=v=>String(v||'').trim();
         let p=(op.pid&&S[kd].find(x=>x.id===op.pid&&nm(x.name)===nm(op.bname||op.pname)))||S[kd].find(x=>nm(x.name)===nm(op.bname||op.pname))||(op.bname&&S[kd].find(x=>nm(x.name)===nm(op.pname)));
@@ -4086,6 +4097,10 @@ addBuy(){
   if(!pBuyCheck(it)) return;
   const chg=$('#pChg')&&$('#pChg').checked, cm=(document.querySelector('[name=pCm]:checked')||{}).value, np=r2(parseFloat(($('#pPrice')||{}).value)||0), nw=r2(parseFloat(($('#pPw')||{}).value)||0), oc=it.cost, op=it.price, ow=it.priceW||0;
   if(!costSane(cost,np>0?np:it.price,f>1?unit:'')) return;
+  /* جهاز مش أساسي: بيبعت الشراء كعملية للأساسي (نفس حساب التكلفة والمخزون بالضبط)، بدل ما يستنى استلام الدور. الصيدلية (دفعات وصلاحية) والصورة بتضل بتحوّل الدور */
+  if(isSeller2()){ if(S.pharm||PHOTO.data){ A._hubNext=['addBuy',{}]; hubAuto(); return }
+    opQueue({id:opId(),k:'rec',t:'buy',ts:Date.now(),who:opWho(),iid:it.id,iname:it.name,sid:sup?sup.id:0,sname:sup?sup.name:'',qty,cost,uq,uc,unit,f,paid,wal,chg:!!chg,cm,np,nw,pwEmpty:(($('#pPw')||{}).value===''),cs:unit!=='piece'?(+$('#pCs').value||0):0});
+    BUYSUP=sup?sup.id:''; BUYLN.push({n:it.name,q:qty,c:r2(qty*cost)}); A._pPicked=0; render(); toast(`✓ انضاف ${it.name} للفاتورة (${BUYLN.length}) · اختار الصنف اللي بعده`); setTimeout(()=>{ const f=$('#pFind'); if(f) f.focus() },80); return }
   const total=r2(qty*cost), ts=Date.now(); const pb=pBuyBatch(it,qty); receive(it,qty,cost);
   if(chg){ if(cm==='new') it.cost=cost; if(np>0) it.price=np; if(nw>0) it.priceW=nw; else if(($('#pPw')||{}).value==='') delete it.priceW;
     const ch=[]; if(r2(it.cost)!==r2(oc)) ch.push(`التكلفة ${fx(oc)} ← ${fx(it.cost)}`); if(it.price!==op) ch.push(`البيع ${fx(op)} ← ${fx(it.price)}`); if((it.priceW||0)!==ow) ch.push(`الجملة ${fx(ow)} ← ${fx(it.priceW||0)}`);
@@ -4832,7 +4847,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale','addBuy'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
