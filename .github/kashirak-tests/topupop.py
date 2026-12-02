@@ -31,6 +31,6 @@ with sync_playwright() as p:
     ok('الأساسي مباشرة: نفس النتيجة بدون عمليات',pg.evaluate(LED)==[[-50,'شحن رصيد مسبق','تحويل']] and pg.evaluate("()=>OPQ.length")==0); pg.close()
     pg=page('seller'); pg.evaluate(OPEN,{'amt':'','det':''}); pg.wait_for_timeout(300)
     ok('بدون مبلغ: ما بتنبعت عملية',pg.evaluate("()=>OPQ.length")==0 and pg.evaluate(LED)==[]); pg.close()
-    pg=page('seller'); r=pg.evaluate("()=>({t:SELLER_NO.has('topUp'),r:SELLER_NO.has('redeem'),d:SELLER_NO.has('delSale')})")
-    ok('topUp مفتوحة، والباقي (استبدال نقاط، حذف فاتورة) لسا مقفل',r['t'] is False and r['r'] and r['d'],r); pg.close()
+    pg=page('seller'); r=pg.evaluate("()=>({t:SELLER_NO.has('topUp'),r:SELLER_NO.has('redeem'),d:SELLER_NO.has('supPre')})")
+    ok('topUp مفتوحة، والباقي (استبدال نقاط، مسح البيانات) لسا مقفل',r['t'] is False and r['r'] and r['d'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

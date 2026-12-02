@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "d137d061f37b"
+   "382b7cb4c678"
   ],
   "applyRemote": [
    "applyRemote",
@@ -163,6 +163,10 @@
   ],
   "73ad7483a57a": [
    "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`}) } ",
+   1
+  ],
+  "76376b4917c2": [
+   "if(s.custId&&dDebt){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:",
    1
   ],
   "78e1044e1a55": [
@@ -459,7 +463,7 @@
  "client:stock": {
   "04c4f22ddaca": [
    "for(const id of new Set([...Object.keys(need),...Object.keys(had)])){const it=itemById(id)",
-   1
+   2
   ],
   "1a0e13b323e3": [
    "for(const [id,q] of Object.entries(P.qtyDec)){ const it=itemById(+id); if(it) it.qty=r3((+",

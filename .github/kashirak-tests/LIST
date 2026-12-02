@@ -41,8 +41,6 @@ bscan
 dup3
 dupfix
 dupled
-stockguard
-stockmove
 contract
 datalock
 dupret
@@ -62,5 +60,6 @@ topupop
 retop
 delsaleop
 buyop
+editop
 sync3
 syncfail

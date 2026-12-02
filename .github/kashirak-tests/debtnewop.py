@@ -37,6 +37,6 @@ with sync_playwright() as p:
     pg=page('main'); pg.evaluate(OPEN,{'name':'زبون تجريبي','amt':'30','note':'دفتر'}); pg.wait_for_timeout(500)
     ok('الأساسي مباشرة: نفس النتيجة بدون عمليات',pg.evaluate(LED,'زبون تجريبي')==[[[30,'دين سابق: دفتر',False]]] and pg.evaluate("()=>OPQ.length")==0); pg.close()
     # 5) الصلاحيات
-    pg=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('debtNew'),g:SELLER_NO.has('debtNewGo'),d:SELLER_NO.has('delSale'),b:SELLER_NO.has('addBuy')})")
-    ok('debtNew/debtNewGo مفتوحين، وحذف الفاتورة والمشتريات لسا مقفلين',r['a'] is False and r['g'] is False and r['d'] and r['b'],r); pg.close()
+    pg=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('debtNew'),g:SELLER_NO.has('debtNewGo'),d:SELLER_NO.has('supPre'),b:SELLER_NO.has('wipe')})")
+    ok('debtNew/debtNewGo مفتوحين، ودفع المورد المسبق ومسح البيانات لسا مقفلين',r['a'] is False and r['g'] is False and r['d'] and r['b'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
