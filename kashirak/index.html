@@ -1332,7 +1332,9 @@ async function api(path,opt={}){
   catch(e){const x=new Error(e&&e.name==='AbortError'?'النت ضعيف، رح نعيد المحاولة لحالنا':'ما في اتصال بالنت');x.status=0;throw x}
   finally{if(tm) clearTimeout(tm)}
   let j={}; try{j=await r.json()}catch(e){}
-  if(!r.ok){const x=new Error(j.error||('خطأ '+r.status));x.status=r.status;x.code=j.code;x.shop=j.shop;x.data=j;throw x} return j}
+  if(!r.ok){const x=new Error(j.error||('خطأ '+r.status));x.status=r.status;x.code=j.code;x.shop=j.shop;x.data=j;throw x}
+  if(path.indexOf('/state')===0&&j&&j.flags&&typeof j.flags==='object'&&!Array.isArray(j.flags)){ try{ flagSet(j.flags) }catch(e){} } /* مفاتيح المحل بتوصل مع المزامنة العادية */
+  return j}
 async function gz(str){ if(!window.CompressionStream) return 'p:'+str;
   const buf=new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   let bin='';for(let i=0;i<buf.length;i+=0x8000) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000)); return 'g:'+btoa(bin)}
@@ -1781,7 +1783,7 @@ function cloudCard(){
     <p class="muted" style="margin:0">بيانات المحل الآن على هذا الجهاز بس. اعمل حساب للمحل، وبتنحفظ نسخة تلقائية كل ما تبيع، وبترجع كلها لو ضاع الجوال. وبتقدر تتابع المحل من لابتوب أو جوال ثاني.</p>
     <div class="grid2"><button class="btn accent" data-act="cloudNew">إنشاء حساب للمحل</button><button class="btn" data-act="cloudLogin">عندي حساب</button></div></div>`;
   const st=CLS.state, main=isMain(), s2=isSeller2(), unsent=OPQ.filter(o=>!o.sent).length;
-  return `<div class="card cloudcard"><h2>حساب المحل على السحابة</h2><div class="list">
+  return `<div class="card cloudcard"><h2>حساب المحل على السحابة</h2>${flag('test_badge')?'<p class="muted" id="flagBadge" style="margin:0">🧪 مفتاح تجريبي شغّال لمحلك</p>':''}<div class="list">
     <div class="li"><span>رقم الحساب</span><span class="num" style="font-weight:700">${esc(CL.acct||'—')}</span></div>
     <div class="li"><span>الجوال</span><span class="num">${esc(CL.phone||'')}</span></div>
     <div class="li"><span>هذا الجهاز</span><span class="pill ${main||s2?'ok':'warn'}">${main?'الأساسي (بيبيع ويرفع)':s2?'📱 بائع ثاني':'للمتابعة بس'}</span></div>
