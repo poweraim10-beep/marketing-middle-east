@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "defb44e45b34"
+   "0d038f787be9"
   ],
   "applyRemote": [
    "applyRemote",
@@ -147,6 +147,10 @@
   ],
   "5c5b3d6dc8d6": [
    "if(s.custId&&net!==0){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({t",
+   1
+  ],
+  "60a7a6a170c8": [
+   "if(method==='debt'&&s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger",
    1
   ],
   "60f38f477913": [
@@ -385,6 +389,10 @@
   ]
  },
  "client:returns": {
+  "083134228cb1": [
+   "S.returns.push({id:op.ts,ts:op.ts,saleId:s.id,lines,amount,cost,method}); s.returns=(s.ret",
+   1
+  ],
   "24e70d76a9fa": [
    "if(isRet(d)){ const rs=retOf(d.id); S.returns=S.returns.filter(r=>!rs.includes(r)); nr+=rs",
    1
@@ -487,7 +495,7 @@
   ],
   "bb06bc33b9a8": [
    "lines.forEach(l=>{const it=itemById(l.itemId); if(it) it.qty=r3(it.qty+l.baseQty)});",
-   1
+   2
   ],
   "d440a1517a03": [
    "s.lines.forEach(l=>{const it=itemById(l.itemId); if(it) it.qty=r3(it.qty+l.baseQty)});",
