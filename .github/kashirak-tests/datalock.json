@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "a7fe5c8d6d21"
+   "c8ce952f631c"
   ],
   "applyRemote": [
    "applyRemote",
@@ -121,10 +121,6 @@
    "for(const e of (c.ledger||[])){ if(have.has(e.ts+'|'+e.amt)) continue; t.ledger.push({...e",
    1
   ],
-  "4014edc96620": [
-   "if(c) c.ledger.push({ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)'",
-   1
-  ],
   "4531d21c5201": [
    "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:tot,note:`فاتورة شراء: ${L.map(x=>x.it.na",
    1
@@ -135,10 +131,6 @@
   ],
   "4a0cf7fb563c": [
    "c.ledger.push({ts:dts,amt:a,note:'دين سابق'+(note?': '+note:''),photo:pid||undefined,...(c",
-   1
-  ],
-  "4a76f19ce2fb": [
-   "if(op.e) p.ledger.push(JSON.parse(JSON.stringify(op.e))) }",
    1
   ],
   "51b1e53b65a0": [
@@ -193,6 +185,10 @@
    "if(sale.custId){debtor.ledger.push({ts:sale.ts,amt:pays.debt,sid:orig?orig.id:sale.id,note",
    1
   ],
+  "b61b273015c8": [
+   "if(c){ const e={ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)':''):",
+   1
+  ],
   "c676c699b275": [
    "if(s.custId&&net!==0){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({t",
    1
@@ -203,6 +199,10 @@
   ],
   "cca42f2983b7": [
    "if(s.custId&&dDebt){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:",
+   1
+  ],
+  "d32e24458fb8": [
+   "if(op.e){ const e=JSON.parse(JSON.stringify(op.e)); if(!p.ledger.some(x=>ledSame(x,e))) p.",
    1
   ],
   "d9ead8c2d76f": [
