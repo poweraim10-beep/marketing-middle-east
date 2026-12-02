@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "68d71994c0fb"
+   "d137d061f37b"
   ],
   "applyRemote": [
    "applyRemote",
@@ -159,6 +159,10 @@
   ],
   "731093712276": [
    "S.cheques.push(q); if(pt) pt.ledger.push({ts:Date.now(),amt:-amt,note:`شيك رقم ${no||'—'} ",
+   1
+  ],
+  "73ad7483a57a": [
+   "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`}) } ",
    1
   ],
   "78e1044e1a55": [
