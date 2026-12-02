@@ -1455,6 +1455,21 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
         S.purchases.push({id:S.nextId++,ts,supId:sup?sup.id:null,itemId:it.id,name:it.name,qty,cost,total,paid,wallet:op.wal||undefined,unitTxt:unit==='piece'?'':unit==='kg'?`${uq} كيلو`:unit==='sack'?`${uq} شوال × ${fx(f)} كيلو`:`${uq} ${unit==='carton'?'كرتونة':'كرتونة كبيرة'}`,photo:''});
         if(sup){ sup.items=sup.items||[]; const si=sup.items.find(x=>x.itemId===it.id); if(si) si.price=r2(uc); else sup.items.push({itemId:it.id,price:r2(uc)}) }
         if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`}) } }
+    else if(op.k==='rec'&&op.t==='edinv'){ /* تعديل فاتورة من أي جهاز: نفس حساب edInvSave بالضبط. لو الفاتورة فيها إرجاع/إضافات أو المخزون ما بيكفي بنتخطى وبنسجّل بالسجل */
+      const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot))), L=(op.lines||[]).filter(l=>l.count>0);
+      if(s&&L.length){ if((s.adds||[]).length||Object.values(s.ret||{}).some(v=>v>0)){ opAudit(op,`تعديل فاتورة ${s.id} ما انطبق (فيها إرجاع أو إضافات)`) } else {
+        const need={}; L.forEach(l=>need[l.itemId]=r3((need[l.itemId]||0)+l.count*l.per)); const had={}; s.lines.forEach(l=>had[l.itemId]=r3((had[l.itemId]||0)+l.baseQty));
+        let short=null; for(const id in need){const it=itemById(id); if(it&&need[id]-(had[id]||0)>it.qty+1e-9){ short=it; break }}
+        if(short) opAudit(op,`تعديل فاتورة ${s.id} ما انطبق (المتوفر من ${short.name} ما بيكفي)`); else {
+          for(const id of new Set([...Object.keys(need),...Object.keys(had)])){const it=itemById(id); if(it) it.qty=r3(it.qty+(had[id]||0)-(need[id]||0))}
+          const oldSub=r2(s.lines.reduce((a,l)=>a+l.price*l.count,0)), lines=L.map(l=>({itemId:l.itemId,name:l.name,unit:l.unit,count:l.count,baseQty:r3(l.count*l.per),price:l.price,cost:l.cost}));
+          const newSub=r2(lines.reduce((a,l)=>a+l.price*l.count,0)), diff=r2(newSub-oldSub), p=Object.assign({cash:0,app:0,debt:0},payOf(s));
+          if(diff>0){ if(p.debt>0||s.custId) p.debt=r2(p.debt+diff); else p.cash=r2(p.cash+diff) }
+          else if(diff<0){ let r=-diff; for(const k of ['debt','cash','app']){const t=Math.min(r,p[k]); p[k]=r2(p[k]-t); r=r2(r-t)} }
+          const dDebt=r2(p.debt-payOf(s).debt);
+          s.lines=lines; s.total=r2(s.total+diff); s.cost=r2(lines.reduce((a,l)=>a+l.cost*l.baseQty,0)); s.pays=p; s.edited=op.ts;
+          if(s.custId&&dDebt){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:op.ts,amt:dDebt,sid:s.id,note:`تعديل فاتورة رقم ${s.id}`,noCash:true})}
+          opAudit(op,`تعديل فاتورة ${s.id}: ${fx(oldSub)} ← ${fx(newSub)} ₪`) } } } }
     else if(op.k==='rec'){ /* شغل جهاز كان ماسك الدور وما لحق ينرفع: دفعات وديون وزبائن وموردين، ومصاريف */
       if(op.t==='led'){ const kd=op.kind==='suppliers'?'suppliers':'customers'; S[kd]=S[kd]||[]; const nm=v=>String(v||'').trim();
         let p=(op.pid&&S[kd].find(x=>x.id===op.pid&&nm(x.name)===nm(op.bname||op.pname)))||S[kd].find(x=>nm(x.name)===nm(op.bname||op.pname))||(op.bname&&S[kd].find(x=>nm(x.name)===nm(op.pname)));
@@ -4597,6 +4612,8 @@ edInvAdd(d){const it=itemById(d.id); if(!it) return; const l=EDV.lines.find(x=>x
 edInvSave(){const s=S.sales.find(x=>x.id===EDV.id); if(!s) return; const L=EDV.lines.filter(l=>l.count>0); if(!L.length){toast('الفاتورة فاضية. إذا بدك تلغيها استعمل «حذف الفاتورة»');return}
   const need={}; L.forEach(l=>need[l.itemId]=r3((need[l.itemId]||0)+l.count*l.per)); const had={}; s.lines.forEach(l=>had[l.itemId]=r3((had[l.itemId]||0)+l.baseQty));
   for(const id in need){const it=itemById(id); if(it&&need[id]-(had[id]||0)>it.qty+1e-9){toast(`المتوفر من ${it.name} ما بيكفي`);return}}
+  /* جهاز مش أساسي: بيبعت تعديل الفاتورة كعملية للأساسي (نفس الحساب بالضبط)، بدل ما يستنى استلام الدور */
+  if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'edinv',ts:Date.now(),who:opWho(),sid:s.id,sts:s.ts,tot:s.total,lines:L.map(l=>({itemId:l.itemId,name:l.name,unit:l.unit,count:l.count,per:l.per,price:l.price,cost:l.cost}))}); EDV=null; render(); const s2=S.sales.find(x=>x.id===s.id); if(s2) saleSheet(s2,'الفاتورة بعد التعديل'); toast('✓ انعدّلت الفاتورة'); return }
   for(const id of new Set([...Object.keys(need),...Object.keys(had)])){const it=itemById(id); if(it) it.qty=r3(it.qty+(had[id]||0)-(need[id]||0))}
   const oldSub=r2(s.lines.reduce((a,l)=>a+l.price*l.count,0)), lines=L.map(l=>({itemId:l.itemId,name:l.name,unit:l.unit,count:l.count,baseQty:r3(l.count*l.per),price:l.price,cost:l.cost}));
   const newSub=r2(lines.reduce((a,l)=>a+l.price*l.count,0)), diff=r2(newSub-oldSub), p=Object.assign({cash:0,app:0,debt:0},payOf(s));
@@ -4847,7 +4864,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale','addBuy'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale','addBuy','edInv','edInvQ','edInvRm','edInvAdd','edInvSave','editSaleAsk','editSale'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
