@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "382b7cb4c678"
+   "a7fe5c8d6d21"
   ],
   "applyRemote": [
    "applyRemote",
@@ -83,7 +83,7 @@
   "recoverOps": [
    "recoverOps",
    1,
-   "0398e132ce5f"
+   "7cfdbab174d1"
   ],
   "restoreFromIdb": [
    "restoreFromIdb",
@@ -235,6 +235,14 @@
   ]
  },
  "client:records": {
+  "00d99cbd331c": [
+   "(S.charges=S.charges||[]).push(c); S.chgDel=(S.chgDel||[]).filter(t=>!(t.k==='c'&&t.id===c",
+   1
+  ],
+  "0a813ecfd8b4": [
+   "if(x.k==='chcard'){ if((S.chCards||[]).some(y=>y.id===d.id)) return 'البطاقة موجودة أصلًا'",
+   1
+  ],
   "1a4ff622f7cd": [
    "S.charges=S.charges||[]; S.chCards=S.chCards||[]; const cm={}; (op.cards||[]).forEach(c=>{",
    1
@@ -253,6 +261,10 @@
   ],
   "2fbee28bf9f0": [
    "S.tplOff=Object.assign({},S.tplOff,{[k]:[...((S.tplOff||{})[k]||[]),...off]}); S.items=S.i",
+   1
+  ],
+  "343ab2873667": [
+   "trashPut('chcard',JSON.parse(JSON.stringify(c)),`بطاقة #${c.no} · ${c.name||c.phone||'—'} ",
    1
   ],
   "36f0500868cc": [
@@ -325,6 +337,10 @@
   ],
   "8dfa83bf1e88": [
    "if(ex){Object.assign(ex,data);upd++} else {S.items.push({id:S.nextId++,...data,min:5,carto",
+   1
+  ],
+  "923f63abf272": [
+   "if(back1) cd.left++; S.charges.splice(i,1); (S.chgDel=S.chgDel||[]).push({k:'c',id:x.id,cr",
    1
   ],
   "927bb458f696": [

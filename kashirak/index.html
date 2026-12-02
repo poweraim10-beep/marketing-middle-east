@@ -1424,6 +1424,8 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
           let r=a; for(const k of ['cash','app']){const t=Math.min(r,p[k]); p[k]=r2(p[k]-t); r=r2(r-t)} p.debt=r2(p.debt+a); s.pays=p; s.custId=c.id; s.edited=op.ts;
           c.ledger.push({ts:op.ts,amt:a,sid:s.id,note:`فاتورة رقم ${s.id} (تسجيل دين لاحق)`,noCash:true});
           opAudit(op,`تسجيل فاتورة ${s.id} دين على ${c.name}: ${fx(a)} ₪`) } } }
+    else if(op.k==='rec'&&op.t==='chdel'){ /* حذف شحنة/بطاقة من أي جهاز: نفس منطق الحذف المباشر. لو الجوال انسلّم أو البطاقة انستعملت أو انحذفت قبل، بنتخطى وبنسجّل بالسجل */
+      const ok=op.kind==='k'?chCardDelDo(op.created,w=>opAudit(op,w)):chgDelDo(op.created,w=>opAudit(op,w)); if(!ok) opAudit(op,`حذف ${op.kind==='k'?'بطاقة':'شحنة'} شحن ما انطبق (انسلّمت أو انستعملت أو انحذفت قبل)`) }
     else if(op.k==='rec'&&op.t==='ret'){ /* إرجاع من أي جهاز: نفس حساب doReturn بالضبط، والكمية ما بتزيد عن الباقي من الفاتورة */
       const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
       if(s){ s.ret=s.ret||{}; const sub=s.lines.reduce((a,l)=>a+l.price*l.count,0)||1, k=(s.total-(s.fee||0))/sub, lines=[];
@@ -5222,6 +5224,16 @@ const chExt=x=>(x.ext||[]);
 const chTot=x=>r2((+x.fee||0)+chExt(x).reduce((a,e)=>a+(+e.a||0),0));
 const chDue=x=>r2((x.paid?0:(+x.fee||0))+chExt(x).filter(e=>!e.paid).reduce((a,e)=>a+(+e.a||0),0));
 const chOpen=()=>(S.charges||[]).filter(x=>!x.out);
+/* منطق الحذف بمكان واحد: الطريق المباشر وعملية الجهاز التابع بيستخدموا نفسه */
+function chgDelDo(created,au){ const i=(S.charges||[]).findIndex(y=>y.created===created); if(i<0) return false; const x=S.charges[i]; if(x.out) return false;
+  const cd=x.pm==='card'&&x.cardId?(S.chCards||[]).find(c=>c.id===x.cardId):null, back1=!!(cd&&cd.left<cd.n);
+  trashPut('chg',{x:JSON.parse(JSON.stringify(x)),card:cd?cd.id:null,back1},`ورقة ${x.no} · ${x.name||x.phone||'—'}${x.paid&&x.pm!=='card'&&chTot(x)>0?` · ${fx(chTot(x))} ₪`:''}`);
+  if(back1) cd.left++; S.charges.splice(i,1); (S.chgDel=S.chgDel||[]).push({k:'c',id:x.id,created:x.created}); if(S.chgDel.length>500) S.chgDel.splice(0,S.chgDel.length-500);
+  au(`حذف شحنة #${x.no} (الزبون ألغى) · ${x.name||x.phone||''}${back1?' · رجعت الشحنة للبطاقة':''}`); return true }
+function chCardDelDo(created,au){ const i=(S.chCards||[]).findIndex(y=>y.created===created); if(i<0) return false; const c=S.chCards[i]; if(chCardUsed(c)) return false;
+  trashPut('chcard',JSON.parse(JSON.stringify(c)),`بطاقة #${c.no} · ${c.name||c.phone||'—'} · ${fx(c.price)} ₪`); S.chCards.splice(i,1);
+  (S.chgDel=S.chgDel||[]).push({k:'k',id:c.id,created:c.created}); if(S.chgDel.length>500) S.chgDel.splice(0,S.chgDel.length-500);
+  au(`حذف بطاقة شحن #${c.no} · ${c.name||c.phone||''} · ${fx(c.price)} ₪`); return true }
 const chCardUsed=c=>!!c&&(c.left<c.n||(S.charges||[]).some(x=>x.cardId===c.id)); /* بطاقة انستعمل منها (أو في شحنة مربوطة فيها): ما بتنحذف */
 const chPh=p=>String(p||'').replace(/\D/g,'').slice(-9);
 function chPays(){ const L=[]; (S.charges||[]).forEach(x=>{ if(x.paid&&x.pm!=='card'&&x.fee>0) L.push({ts:x.pts||x.ts,amt:r2(x.fee),m:x.pm,am:x.am,doc:'شحن جوال #'+x.no}); chExt(x).forEach(e=>{ if(e.paid&&e.a>0) L.push({ts:e.pts||x.ts,amt:r2(e.a),m:e.pm,am:e.am,doc:'إضافة شحن #'+x.no+' · '+(e.n||'')}) }) }); (S.chCards||[]).forEach(c=>{ if(c.price>0) L.push({ts:c.ts,amt:r2(c.price),m:c.pm,am:c.am,doc:'بطاقة شحن #'+c.no}) }); return L }
@@ -6047,22 +6059,20 @@ chDelAsk(d){ const x=(S.charges||[]).find(y=>y.id===+d.id); if(!x) return; if(x.
    ${cash>0?`<p class="fh" style="margin:0;color:#B45309">⚠️ الزبون دافع ${fx(cash)} ₪: بتنشال من دخل الشحن. تأكد إنك رجّعت له المبلغ قبل ما تحذف.</p>`:''}
    <p class="fh" style="margin:0">✓ الغرفة بتفضى. ✓ بتنحفظ بسلة المحذوفات وبترجّعها بضغطة.</p>
    <button class="btn danger block big" data-act="chDelGo" data-id="${x.id}">🗑️ حذف (الزبون ألغى)</button><button class="btn block" data-act="close">رجوع</button>`) },
-chDelGo(d){ if(!isMain()){ toast('الحذف بيتم من الجهاز الأساسي'); return } const i=(S.charges||[]).findIndex(y=>y.id===+d.id); if(i<0){ closeSheet(); return } const x=S.charges[i];
+chDelGo(d){ const x=(S.charges||[]).find(y=>y.id===+d.id); if(!x){ closeSheet(); return }
   if(x.out){ toast('الجوال انسلّم للزبون، ما بينحذف'); return }
-  const cd=x.pm==='card'&&x.cardId?(S.chCards||[]).find(c=>c.id===x.cardId):null, back1=!!(cd&&cd.left<cd.n);
-  trashPut('chg',{x:JSON.parse(JSON.stringify(x)),card:cd?cd.id:null,back1},`ورقة ${x.no} · ${x.name||x.phone||'—'}${x.paid&&x.pm!=='card'&&chTot(x)>0?` · ${fx(chTot(x))} ₪`:''}`);
-  if(back1) cd.left++; S.charges.splice(i,1); (S.chgDel=S.chgDel||[]).push({k:'c',id:x.id,created:x.created}); if(S.chgDel.length>500) S.chgDel.splice(0,S.chgDel.length-500);
-  audit(`حذف شحنة #${x.no} (الزبون ألغى) · ${x.name||x.phone||''}${back1?' · رجعت الشحنة للبطاقة':''}`); save(); closeSheet(); render(); toast('✓ انحذفت الشحنة وفضيت الغرفة · بترجّعها من سلة المحذوفات') },
+  /* جهاز مش أساسي: بيبعت الحذف كعملية للأساسي (بيدوّر على الشحنة بوقت إنشائها، فما بتتلخبط الأرقام) */
+  if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'chdel',ts:Date.now(),who:opWho(),kind:'c',cid:x.id,created:x.created}); closeSheet(); render(); toast('✓ انحذفت الشحنة وفضيت الغرفة · بترجّعها من سلة المحذوفات'); return }
+  chgDelDo(x.created,audit); save(); closeSheet(); render(); toast('✓ انحذفت الشحنة وفضيت الغرفة · بترجّعها من سلة المحذوفات') },
 chCardDelAsk(d){ const c=(S.chCards||[]).find(y=>y.id===+d.id); if(!c) return; if(chCardUsed(c)){ toast(`انستعمل من هالبطاقة ${Math.max(1,c.n-c.left)} شحنة، ما بتنحذف`); return }
   openSheet(`${sheetHead('🗑️ حذف البطاقة')}<div class="card" style="gap:4px"><div class="row"><span>البطاقة</span><b>#${c.no} · ${c.n} شحنات</b></div><div class="row"><span>الاسم</span><b>${esc(c.name||'—')}</b></div><div class="row"><span>الجوال</span><b class="num">${esc(c.phone||'—')}</b></div></div>
    ${c.price>0?`<p class="fh" style="margin:0;color:#B45309">⚠️ البطاقة انباعت بـ ${fx(c.price)} ₪: بتنشال من دخل الشحن. تأكد إنك رجّعت المبلغ للزبون.</p>`:''}
    <p class="fh" style="margin:0">✓ ما انستعمل منها ولا شحنة. ✓ بتنحفظ بسلة المحذوفات وبترجّعها بضغطة.</p>
    <button class="btn danger block big" data-act="chCardDelGo" data-id="${c.id}">🗑️ حذف البطاقة</button><button class="btn block" data-act="close">رجوع</button>`) },
-chCardDelGo(d){ if(!isMain()){ toast('الحذف بيتم من الجهاز الأساسي'); return } const i=(S.chCards||[]).findIndex(y=>y.id===+d.id); if(i<0){ closeSheet(); return } const c=S.chCards[i];
+chCardDelGo(d){ const c=(S.chCards||[]).find(y=>y.id===+d.id); if(!c){ closeSheet(); return }
   if(chCardUsed(c)){ toast('انستعمل من هالبطاقة، ما بتنحذف'); return }
-  trashPut('chcard',JSON.parse(JSON.stringify(c)),`بطاقة #${c.no} · ${c.name||c.phone||'—'} · ${fx(c.price)} ₪`); S.chCards.splice(i,1);
-  (S.chgDel=S.chgDel||[]).push({k:'k',id:c.id,created:c.created}); if(S.chgDel.length>500) S.chgDel.splice(0,S.chgDel.length-500);
-  audit(`حذف بطاقة شحن #${c.no} · ${c.name||c.phone||''} · ${fx(c.price)} ₪`); save(); closeSheet(); render(); toast('✓ انحذفت البطاقة · بترجّعها من سلة المحذوفات') },
+  if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'chdel',ts:Date.now(),who:opWho(),kind:'k',cid:c.id,created:c.created}); closeSheet(); render(); toast('✓ انحذفت البطاقة · بترجّعها من سلة المحذوفات'); return }
+  chCardDelDo(c.created,audit); save(); closeSheet(); render(); toast('✓ انحذفت البطاقة · بترجّعها من سلة المحذوفات') },
 chDaySum(d){ d=d||{}; const t0=d.s?+d.s:sod(+d.d||Date.now()), t1=d.s?(d.e?+d.e:Infinity):(d.d&&+d.d===chT0()?Infinity:t0+DAY), inD=t=>t>=t0&&t<t1, T=(S.charges||[]).filter(x=>inD(x.ts)), G=(S.charges||[]).filter(x=>x.out&&inD(x.out)), un=((t0===sod()||t1===Infinity)?(S.charges||[]):T).filter(x=>chDue(x)>0), kinds={}; T.forEach(x=>{ const k=chKind(x); kinds[k]=(kinds[k]||0)+1 });
   const L=[`🔌 ملخص نقطة الشحن · ${S.shop||''}`,(d.s?`من ${fdate(t0)}${t1<Infinity?' لـ '+fdate(t1):' لهلأ'}`:new Date(t0).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})),'',`📥 استلمنا: ${T.length}${Object.keys(kinds).length?' ('+Object.entries(kinds).map(([k,n])=>k+' '+n).join('، ')+')':''}`,`✅ سلّمنا: ${G.length}`,`💰 الدخل: ${fx(chIncome(t0,t1))} ₪`,`💳 بطاقات انباعت: ${(S.chCards||[]).filter(x=>inD(x.ts)).length}`,...((t0===sod()||t1===Infinity)?[`🔌 بالغرف هلأ: ${chOpen().length}`]:[]),`❌ عليهم مصاري: ${un.length}${un.length?' ('+un.slice(0,8).map(x=>x.name||x.no).join('، ')+')':''}`,'','— كاشيرك الذكي'];
   window.open('https://wa.me/?text='+encodeURIComponent(L.join('\n')),'_blank') },

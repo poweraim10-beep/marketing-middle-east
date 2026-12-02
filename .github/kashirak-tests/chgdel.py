@@ -34,11 +34,9 @@ with sync_playwright() as p:
     ok('شحنة من البطاقة: انحذفت ورجعت الشحنة للبطاقة (7 ← 8)',s1['n']==s0['n']-1 and s0['left']['9001']==7 and s1['left']['9001']==8,(s0['left'],s1['left']))
     pg.evaluate(BACK); s2=pg.evaluate(STATE)
     ok('الاسترجاع: الشحنة رجعت والبطاقة انخصمت من جديد (8 ← 7)',s2['n']==s0['n'] and s2['left']['9001']==7 and s2['ch']==s0['ch'],(s2['left'],)); pg.close()
-    # 3) حماية: شحنة انسلّمت، وجهاز مش أساسي، وضغطتين
+    # 3) حماية: شحنة انسلّمت، وضغطتين (الجهاز التابع بيتفحص بفحص chgdelop)
     pg=page(); s0=pg.evaluate(STATE); pg.evaluate("()=>A.chDelGo({id:9103})"); s1=pg.evaluate(STATE)
     ok('شحنة انسلّمت: ما بتنحذف (السجل بيضل)',s1['ch']==s0['ch'] and s1['trash']==0)
-    pg.evaluate("()=>{ CL.main='OTHER' }"); pg.evaluate("()=>A.chDelGo({id:9101})"); s2=pg.evaluate(STATE)
-    ok('جهاز مش أساسي: ما بيحذف',s2['ch']==s0['ch'] and s2['trash']==0)
     pg.evaluate("()=>{ CL.main=devInfo().id }"); pg.evaluate("()=>{ A.chDelGo({id:9101}); A.chDelGo({id:9101}) }"); s3=pg.evaluate(STATE)
     ok('ضغطتين ورا بعض: بتنحذف مرة وحدة وبتروح للسلة مرة وحدة',s3['n']==s0['n']-1 and s3['trash']==1,(s3['n'],s3['trash'])); pg.close()
     # 4) بطاقات
