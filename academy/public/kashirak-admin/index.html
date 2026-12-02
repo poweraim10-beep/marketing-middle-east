@@ -332,6 +332,7 @@ function shopSheet(id,kind){
   <button class="btn block gold" data-a="stockSheet" data-id="${esc(s.id)}" style="margin-bottom:8px">📦 قيمة المخزون</button>
   <button class="btn block" data-a="costDiag" data-id="${esc(s.id)}" style="margin-bottom:8px">🩺 فحص تكلفة المبيعات</button>
   <button class="btn block" data-a="debtDiag" data-id="${esc(s.id)}" style="margin-bottom:8px">🩺 فحص ديون الزبائن</button>
+  <button class="btn block" data-a="flagsSheet" data-id="${esc(s.id)}" style="margin-bottom:8px">🎛️ مفاتيح المحل</button>
   <div class="row">${pillOf(st)}${s.phone?`<a class="btn sm wa" href="https://wa.me/${(s.wa||waNum(s.phone))}?text=${encodeURIComponent(msgInfo)}" target="_blank" rel="noopener">واتساب</a>`:''}</div>
   <div class="card" style="gap:0">
     ${s.acct?`<div class="kv"><span>رقم الحساب</span><span class="num" style="font-weight:700">${s.acct}</span></div>`:''}
@@ -525,6 +526,13 @@ const A={
       if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:nm,text:'نسخة كاشيرك الاحتياطية'}); toast('✓ اختار Google Drive من القائمة واحفظها'); return }catch(e){ if(e&&e.name==='AbortError') return } }
       const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nm; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000); toast('✓ نزل الملف. ارفعه على Google Drive')
     }catch(e){ if(P) P.textContent=''; toast(e.message||'ما زبطت، جرّب كمان مرة') } },
+  /* مفاتيح المحل: ميزات وواجهة بس (مش بيانات). كل مفتاح: شغّال / مطفي / ورا العام. التغيير بيوصل لأجهزة المحل مع المزامنة العادية، وبينسجّل */
+  async flagsSheet(d){ const sid=d.id||'*', s=sid==='*'?null:shopById(sid); try{ const r=await call('flags?shop='+encodeURIComponent(sid));
+    const row=(k,lab)=>{ const g=r.global[k], v=sid==='*'?g:r.shop[k], st=v===1?'on':v===0?'off':'inh'; const gl=g===1?'شغّال':'مطفي';
+      return `<div class="card" style="gap:8px"><b>${esc(lab)}</b><div style="font-size:13px;color:var(--muted)">الاسم: <span dir="ltr">${esc(k)}</span>${sid==='*'?'':` · العام: ${gl}`}</div>
+      <div class="row" style="gap:6px"><button class="btn sm${st==='on'?' gold':''}" data-a="flagSet" data-id="${esc(sid)}" data-k="${esc(k)}" data-v="1">شغّال</button><button class="btn sm${st==='off'?' gold':''}" data-a="flagSet" data-id="${esc(sid)}" data-k="${esc(k)}" data-v="0">مطفي</button>${sid==='*'?'':`<button class="btn sm${st==='inh'?' gold':''}" data-a="flagSet" data-id="${esc(sid)}" data-k="${esc(k)}" data-v="">ورا العام</button>`}</div></div>`; };
+    open(`${head(sid==='*'?'🎛️ المفاتيح العامة (كل المحلات)':'🎛️ مفاتيح · '+esc((s&&s.name)||'محل'))}<p style="font-size:13.5px;color:var(--muted)">المفاتيح للميزات والواجهة بس، مش للبيانات. الافتراضي مطفي. إعداد المحل بيغلب العام. التغيير بيوصل لأجهزة المحل بالمزامنة العادية.</p>${Object.keys(r.reg).map(k=>row(k,r.reg[k])).join('')}${sid==='*'?'':`<button class="btn block" data-a="flagsSheet" data-id="*">تعديل الإعداد العام (كل المحلات)</button>`}`) }catch(e){ toast(e.message||'تعذّر تحميل المفاتيح') } },
+  async flagSet(d){ const v=d.v==='1'?1:d.v==='0'?0:null; try{ await call('flags',{shop:d.id,name:d.k,v}); toast('✓ انحفظ'); A.flagsSheet({id:d.id}) }catch(e){ toast(e.message||'ما انحفظ') } },
   async debtDiag(d){ const s=shopById(d.id); try{ const r=await call('debtdiag?d=4&id='+encodeURIComponent(d.id)); const f=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}), dt=t=>t?new Date(t).toLocaleString('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
       open(`${head('🩺 فحص الديون · '+esc(r.name||(s&&s.name)||''))}<p style="font-size:13.5px;color:var(--muted)">قراءة بس من آخر نسخة وصلت السيرفر (${r.updated?ago(r.updated):'—'}). ما بيتغيّر إشي ببيانات المحل. آخر ${r.days} أيام.</p>
       <div class="card" style="gap:0"><div class="kv"><span>عدد الزبائن</span><b class="num">${r.customers}</b></div><div class="kv"><span>مجموع الديون</span><b class="num">${f(r.total)} ₪</b></div></div>

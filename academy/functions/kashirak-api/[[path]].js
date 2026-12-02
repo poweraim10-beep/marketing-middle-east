@@ -643,6 +643,7 @@ export async function onRequest({ request, env, params }) {
         const sg = await env.DB.prepare("SELECT v, t FROM ksr_sig WHERE shop = ? AND k = 'offer'").bind(shop.id).first();
         if (sg && sg.v && nowMs() - sg.t < 15 * 60e3) { const o = JSON.parse(sg.v); if (o && o.n) out.scanReq = { n: String(o.n).slice(0, 20), dev: String(o.dev || '').slice(0, 40), label: String(o.label || '').slice(0, 40), t: sg.t }; }
       } catch { /* الجدول لسا ما انعمل أو الطلب مش JSON */ }
+      out.flags = await flagsOf(env, shop.id);
       return json(out);
     }
 
@@ -844,6 +845,21 @@ export async function onRequest({ request, env, params }) {
 }
 
 // ---------- the owner's control panel API (academy owner session only) ----------
+// ===== مفاتيح المحل (feature flags): للميزات والواجهة بس، ممنوع تتحكم بمنطق البيانات (مخزون، دين، فواتير، مزامنة). الافتراضي دايماً مطفي =====
+// الأسماء المسموحة بس (قائمة مغلقة): أي اسم ثاني بيتجاهل. بنخزّنها بجدول ksr_sig الموجود أصلاً (shop='*' = الإعداد العام، وإعداد المحل بيغلب العام)
+const FLAG_REG = { test_badge: 'شارة تجريبية بشاشة السحابة (للتأكد إن المفاتيح بتوصل للأجهزة)' };
+async function flagsOf(env, shopId) {
+  const out = {};
+  try {
+    const rows = (await env.DB.prepare("SELECT shop, v FROM ksr_sig WHERE k = 'flags' AND shop IN ('*', ?)").bind(shopId).all()).results || [];
+    for (const scope of ['*', shopId]) { // العام أول، وبعدين المحل (بيغلب)
+      const r = rows.find((x) => x.shop === scope); if (!r) continue;
+      let o = {}; try { o = JSON.parse(r.v) || {}; } catch { o = {}; }
+      for (const k of Object.keys(FLAG_REG)) if (Object.prototype.hasOwnProperty.call(o, k) && (o[k] === 1 || o[k] === 0)) out[k] = o[k];
+    }
+  } catch { /* أي خطأ: ما في مفاتيح. ما بنكسر المزامنة */ }
+  return out;
+}
 async function admin(env, request, b) {
   const m = request.method;
   if (!(await isAcademyOwner(env, request))) {
@@ -865,6 +881,24 @@ async function admin(env, request, b) {
     const subs = (await env.DB.prepare('SELECT endpoint FROM ksr_push').all()).results || [];
     let sent = 0; for (const x of subs) { if (await pSend(env, x.endpoint)) sent++; }
     return json({ ok: true, subs: subs.length, sent });
+  }
+  if (b === 'flags' && m === 'GET') { // قراءة بس: القائمة المسموحة + قيمة العام + قيمة المحل (إذا انحدد)
+    const sid = clean(new URL(request.url).searchParams.get('shop') || '*', 40);
+    const rows = (await env.DB.prepare("SELECT shop, v FROM ksr_sig WHERE k = 'flags' AND shop IN ('*', ?)").bind(sid).all()).results || [];
+    const pick = (scope) => { const r = rows.find((x) => x.shop === scope); let o = {}; try { o = r ? JSON.parse(r.v) || {} : {}; } catch { o = {}; } const out = {}; for (const k of Object.keys(FLAG_REG)) if (o[k] === 1 || o[k] === 0) out[k] = o[k]; return out; };
+    return json({ ok: true, reg: FLAG_REG, global: pick('*'), shop: sid === '*' ? {} : pick(sid) });
+  }
+  if (b === 'flags' && m === 'POST') { // كتابة مفتاح واحد: v = 1 شغّال، 0 مطفي، null = يرجع للعام. بيتسجّل (مين، شو، إمتى)
+    const sid = clean(q.shop || '*', 40), name = clean(q.name, 40);
+    if (!Object.prototype.hasOwnProperty.call(FLAG_REG, name)) return err('مفتاح غير معروف');
+    if (!(q.v === 1 || q.v === 0 || q.v === null)) return err('القيمة لازم 1 أو 0 أو فاضي');
+    if (sid !== '*') { const ex = await env.DB.prepare('SELECT id FROM ksr_shops WHERE id = ?').bind(sid).first(); if (!ex) return err('المحل غير موجود'); }
+    const cur = await env.DB.prepare("SELECT v FROM ksr_sig WHERE shop = ? AND k = 'flags'").bind(sid).first(); let o = {}; try { o = cur ? JSON.parse(cur.v) || {} : {}; } catch { o = {}; }
+    const before = Object.prototype.hasOwnProperty.call(o, name) ? o[name] : null; if (q.v === null) delete o[name]; else o[name] = q.v;
+    await env.DB.prepare("INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'flags', ?, ?) ON CONFLICT(shop, k) DO UPDATE SET v = excluded.v, t = excluded.t").bind(sid, JSON.stringify(o), nowMs()).run();
+    const lg = await env.DB.prepare("SELECT v FROM ksr_kv WHERE k = 'flags_log'").first(); let L = []; try { L = lg ? JSON.parse(lg.v) || [] : []; } catch { L = []; } L.push({ t: nowMs(), by: 'owner', shop: sid, name, from: before, to: q.v }); if (L.length > 200) L = L.slice(-200);
+    await env.DB.prepare("INSERT INTO ksr_kv (k, v) VALUES ('flags_log', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(L)).run();
+    return json({ ok: true, shop: sid, name, v: q.v });
   }
   if (b === 'tpl' && m === 'GET') {
     const out = {};
