@@ -1384,11 +1384,13 @@ function knOf(st,op){ if(!st) return null; const D=new Set(), R=new Set(), C=new
   const f=(set,from)=>[...set].filter(id=>id!=null&&from.has(id)); return {d:f(D,st.d),r:f(R,st.r),c:f(C,st.c),k:f(K,st.k)} }
 const knHas=(op,pf,id)=>!!(op&&op.kn&&Array.isArray(op.kn[pf])&&op.kn[pf].includes(id));
 function idMapOf(op){ S._idm=S._idm||{}; const k=String(op.dev||'_'); return S._idm[k]=S._idm[k]||{} }
+/* قاعدة ثابتة: قيد دفتر مطابق تماماً (كل الحقول بما فيها الوقت للميلي ثانية) ما بينضاف مرتين، مهما كان السبب (إعادة تشغيل عملية، استرجاع بعد تبديل الجهاز الأساسي...) */
+function ledSame(a,b){ const k=o=>JSON.stringify(Object.keys(o||{}).sort().map(x=>[x,o[x]])); return k(a)===k(b) }
 function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null; let r=null;
   try{
     if(op.k==='sale') r=opSale(op);
     else if(op.k==='pay'){const c=S.customers.find(x=>x.id===op.cid&&x.name===op.cname)||S.customers.find(x=>x.name.trim()===String(op.cname||'').trim());
-      if(c) c.ledger.push({ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)':''):op.urgp?'دفعة على دين مستعجل'+(op.nc?' (تحويل)':''):'دفعة نقدية',...(op.urg?{urg:+op.urg}:{}),...(op.urgp?{urgp:+op.urgp}:{}),...(op.nc?{noCash:true,m:'app'}:{}),...(op.det?{det:String(op.det).slice(0,120)}:{}),...(op.cur&&CURS[op.cur]&&op.cur!=='ILS'?{cur:op.cur}:{})})}
+      if(c){ const e={ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)':''):op.urgp?'دفعة على دين مستعجل'+(op.nc?' (تحويل)':''):'دفعة نقدية',...(op.urg?{urg:+op.urg}:{}),...(op.urgp?{urgp:+op.urgp}:{}),...(op.nc?{noCash:true,m:'app'}:{}),...(op.det?{det:String(op.det).slice(0,120)}:{}),...(op.cur&&CURS[op.cur]&&op.cur!=='ILS'?{cur:op.cur}:{})}; if(!c.ledger.some(x=>ledSame(x,e))) c.ledger.push(e) } /* قيد مطابق تماماً (للميلي ثانية) موجود؟ بنتخطى: العملية انطبقت قبل */ }
     else if(op.k==='item'){ const d=Object.assign({},op.data);
       let it=op.iid?(S.items.find(x=>x.id===op.iid&&x.name===op.oname)||(op.obar&&S.items.find(x=>x.barcode===op.obar))||S.items.find(x=>x.name===op.oname)):null;
       if(!it&&d.barcode) it=S.items.find(x=>x.barcode===d.barcode);
@@ -1428,7 +1430,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
       const ok=op.kind==='k'?chCardDelDo(op.created,w=>opAudit(op,w)):chgDelDo(op.created,w=>opAudit(op,w)); if(!ok) opAudit(op,`حذف ${op.kind==='k'?'بطاقة':'شحنة'} شحن ما انطبق (انسلّمت أو انستعملت أو انحذفت قبل)`) }
     else if(op.k==='rec'&&op.t==='ret'){ /* إرجاع من أي جهاز: نفس حساب doReturn بالضبط، والكمية ما بتزيد عن الباقي من الفاتورة */
       const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
-      if(s){ s.ret=s.ret||{}; const sub=s.lines.reduce((a,l)=>a+l.price*l.count,0)||1, k=(s.total-(s.fee||0))/sub, lines=[];
+      if(s&&!S.returns.some(r=>r.id===op.ts&&r.saleId===s.id)){ s.ret=s.ret||{}; const sub=s.lines.reduce((a,l)=>a+l.price*l.count,0)||1, k=(s.total-(s.fee||0))/sub, lines=[];
         (op.items||[]).forEach(([i,q0])=>{ const l=s.lines[i]; if(!l) return; const q=Math.min(r3(+q0||0),r3(l.count-(s.ret[i]||0))); if(q>0){ const per=l.baseQty/l.count;
           lines.push({name:l.name,itemId:l.itemId,count:q,baseQty:r3(per*q),amount:r2(l.price*q*k),cost:r2(l.cost*per*q)}); s.ret[i]=r3((s.ret[i]||0)+q) } });
         if(lines.length){ const method=op.method==='debt'?'debt':String(op.method||'cash'), amount=r2(lines.reduce((a,l)=>a+l.amount,0)), cost=r2(lines.reduce((a,l)=>a+l.cost,0));
@@ -1449,7 +1451,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
     else if(op.k==='rec'&&op.t==='buy'){ /* شراء من أي جهاز: نفس حساب addBuy بالضبط (المتوسط المرجّح للتكلفة، الأسعار، المورد، الدين) */
       const it=(op.iid&&S.items.find(x=>x.id===op.iid&&x.name===op.iname))||S.items.find(x=>x.name===op.iname), sup=op.sid?(S.suppliers.find(x=>x.id===op.sid&&x.name===op.sname)||S.suppliers.find(x=>x.name===op.sname)):null;
       const qty=r3(+op.qty||0), cost=r2(+op.cost||0), paid=op.paid==='cash'||op.paid==='credit'||op.paid==='wallet'?op.paid:'cash';
-      if(it&&qty>0&&cost>0&&!(paid==='credit'&&!sup)){ const oc=it.cost, opr=it.price, ow=it.priceW||0, total=r2(qty*cost), ts=op.ts, uq=+op.uq||0, uc=+op.uc||0, unit=op.unit||'piece', f=+op.f||1; receive(it,qty,cost);
+      if(it&&qty>0&&cost>0&&!(paid==='credit'&&!sup)&&!S.purchases.some(x=>x.ts===op.ts&&x.itemId===it.id&&x.qty===qty&&x.cost===cost)){ const oc=it.cost, opr=it.price, ow=it.priceW||0, total=r2(qty*cost), ts=op.ts, uq=+op.uq||0, uc=+op.uc||0, unit=op.unit||'piece', f=+op.f||1; receive(it,qty,cost);
         if(op.chg){ if(op.cm==='new') it.cost=cost; if(op.np>0) it.price=op.np; if(op.nw>0) it.priceW=op.nw; else if(op.pwEmpty) delete it.priceW;
           const ch=[]; if(r2(it.cost)!==r2(oc)) ch.push(`التكلفة ${fx(oc)} ← ${fx(it.cost)}`); if(it.price!==opr) ch.push(`البيع ${fx(opr)} ← ${fx(it.price)}`); if((it.priceW||0)!==ow) ch.push(`الجملة ${fx(ow)} ← ${fx(it.priceW||0)}`);
           if(ch.length) opAudit(op,`تغيير سعر ${it.name}: ${ch.join('، ')}`) }
@@ -1477,7 +1479,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
         let p=(op.pid&&S[kd].find(x=>x.id===op.pid&&nm(x.name)===nm(op.bname||op.pname)))||S[kd].find(x=>nm(x.name)===nm(op.bname||op.pname))||(op.bname&&S[kd].find(x=>nm(x.name)===nm(op.pname)));
         if(!p){ p={id:S.nextId++,name:nm(op.pname),phone:op.pphone||'',ledger:[]}; S[kd].push(p) } p.ledger=p.ledger||[];
         if(op.set){ const st=Object.assign({},op.set); delete st.id; delete st.ledger; Object.assign(p,st) }
-        if(op.e) p.ledger.push(JSON.parse(JSON.stringify(op.e))) }
+        if(op.e){ const e=JSON.parse(JSON.stringify(op.e)); if(!p.ledger.some(x=>ledSame(x,e))) p.ledger.push(e) } /* نفس القيد بالضبط موجود: ما بنكرره */ }
       else if(op.t==='add'&&['expenses','draws','audit'].includes(op.coll)){ const x=JSON.parse(JSON.stringify(op.x)); S[op.coll]=S[op.coll]||[]; if('id' in x) x.id=S.nextId++; S[op.coll].push(x) } }
     else if(op.k==='exp') S.expenses.push({id:S.nextId++,ts:op.ts,name:op.name,amt:op.amt,per:op.per||'day',...(op.side?{side:1}:{})});
   }catch(e){}
@@ -1526,7 +1528,7 @@ const cloudPending=()=>isMain()&&!!S&&(CLS.dirty||!CL.ver||(S._t||0)>(CL.sentT||
 /* فواتير انسجلت أكثر من مرة بسبب خلل المزامنة (قبل v303): نفس الوقت بالملّي ثانية ونفس الأصناف والمبلغ والدفع = نسخة مكررة أكيد.
    بنعدّها لكل المحلات (للمتابعة بس)، وبنصلحها بس بالمحلات اللي صاحبها وافق. التصليح: بنرجّع كمية الأصناف للمخزون، بنشيل سطر الدين التابع للنسخة، وبنشيل النسخة.
    الأصلية (أصغر رقم فاتورة) بتضل زي ما هي. وقبل أي تصليح بننسخ بيانات المحل كاملة على الجهاز. */
-const DUPFIX_OK=new Set(['0f3d7b8c2b38d61cce8a']);
+const DUPFIX_OK=new Set(['0f3d7b8c2b38d61cce8a','b04f534587d8c70f5029']);
 function dupKey(x){ return [x.ts,x.total,JSON.stringify((x.lines||[]).map(l=>[l.name,l.baseQty,l.price,l.unit,l.count])),JSON.stringify(x.pays||{}),x.custId||'',x.appMethod||''].join('|') }
 function dupGroups(){ const m=new Map(); (S.sales||[]).forEach(x=>{ if(!x||!x.ts) return; const k=dupKey(x); if(!m.has(k)) m.set(k,[]); m.get(k).push(x) }); return [...m.values()].filter(g=>g.length>1) }
 function dupCount(){ try{ return dupGroups().reduce((a,g)=>a+g.length-1,0) }catch(e){ return -1 } }
@@ -1545,7 +1547,7 @@ function dupFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0; c
 /* قيود دفتر الزبون/المورد اللي انكررت بنفس المللي ثانية بالضبط (مثل «دين سابق» اللي انطبق 4 مرات لما جهاز استلم الدور): نفس كل الحقول وبدون فاتورة = نسخة مكررة أكيد.
    بنعدّها لكل المحلات (للمتابعة بس)، وبنصلحها بس بالمحلات اللي صاحبها وافق (DUPFIX_OK). الأول بيضل وبنشيل الباقي، وقبل التصليح بننسخ بيانات المحل كاملة على الجهاز. */
 function ledDupGroups(){ const out=[]; [S.customers,S.suppliers].forEach(L=>(L||[]).forEach(c=>{ if(!c||!c.ledger) return; const m=new Map();
-  c.ledger.forEach(e=>{ if(!e||e.sid!=null) return; const k=JSON.stringify(e); if(!m.has(k)) m.set(k,[]); m.get(k).push(e) });
+  c.ledger.forEach(e=>{ if(!e) return; const k=JSON.stringify(Object.keys(e).sort().map(x=>[x,e[x]])); if(!m.has(k)) m.set(k,[]); m.get(k).push(e) });
   m.forEach(g=>{ if(g.length>1) out.push({c,g}) }) })); return out }
 function ledDupCount(){ try{ return ledDupGroups().reduce((a,x)=>a+x.g.length-1,0) }catch(e){ return -1 } }
 function ledDupFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0; const G=ledDupGroups(); if(!G.length) return 0;

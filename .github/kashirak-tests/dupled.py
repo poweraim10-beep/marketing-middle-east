@@ -20,15 +20,15 @@ with sync_playwright() as p:
           return {{before, n, after:ledDupCount(), dupLed:g({a['dup']}).ledger.length, dupBal:balance(g({a['dup']})), normLed:g({a['norm']}).ledger.length, sidLed:g({a['sid']}).ledger.length,
             meta:cloudMeta().ledDup, fixed:S._dupLedFixed||0, audit:(S.audit[S.audit.length-1]||{{}}).what||'' }} }}""")
         if allowed:
-            ok('الرائد: لقى 3 قيود مكررة (مش القيود العادية ولا المربوطة بفاتورة)', r["before"]==3, r)
-            ok('الرائد: شال القيود الثلاثة وخلّى واحد', r['n']==3 and r['dupLed']==1 and r['after']==0, r)
+            ok('الرائد: لقى 4 قيود مكررة (3 عادية + نسخة مطابقة تماماً مربوطة بفاتورة، مش القيود المختلفة)', r["before"]==4, r)
+            ok('الرائد: شال النسخ المكررة وخلّى الأصلي', r['n']==4 and r['dupLed']==1 and r['after']==0, r)
             ok('الرائد: الرصيد صار 100 بدل 400', abs(r['dupBal']-100)<1e-9 and abs(a['bal']-400)<1e-9, (a,r))
-            ok('الرائد: القيود العادية والمربوطة بفاتورة ما انلمست', r['normLed']==2 and r['sidLed']==2, r)
-            ok('الرائد: انكتب بسجل العمليات والعدّاد', 'تصليح قيود دفتر مكررة' in r['audit'] and r['fixed']==3, r)
+            ok('الرائد: القيود العادية المختلفة ما انلمست، والمربوطة بفاتورة بقي منها الأصلي بس', r['normLed']==2 and r['sidLed']==1, r)
+            ok('الرائد: انكتب بسجل العمليات والعدّاد', 'تصليح قيود دفتر مكررة' in r['audit'] and r['fixed']==4, r)
             ok('الرائد: انحفظت نسخة كاملة قبل التصليح', pg.evaluate("async()=>!!(S._dupLedBk&&await idb('readonly',st=>st.get(S._dupLedBk)))"))
             ok('الرائد: التشغيل مرة ثانية ما بيغيّر إشي', pg.evaluate("()=>ledDupFix()")==0)
         else:
             ok('محل ثاني (ما وافق): ما انلمس إشي', r['n']==0 and r['dupLed']==4 and r['normLed']==2 and r['sidLed']==2, r)
-            ok('محل ثاني: العدد بيوصل للوحة بس', r['meta']==3, r)
+            ok('محل ثاني: العدد بيوصل للوحة بس', r['meta']==4, r)
         pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
