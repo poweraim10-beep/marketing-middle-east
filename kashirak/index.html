@@ -4519,6 +4519,11 @@ resume(d){const hd=S.held.find(x=>x.id===+d.id); if(!hd) return; if(cart().lines
   carts[ci]=Object.assign(newCart(),hd.cart); S.held=S.held.filter(x=>x!==hd); save(); render(); toast(`رجعت فاتورة ${hd.name}`)},
 dropHeld(d){const hd=S.held.find(x=>x.id===+d.id); S.held=S.held.filter(x=>x.id!==+d.id); if(hd) audit(`حذف فاتورة معلّقة ${hd.name}`); save(); render()},
 topUp(d){const c=S.customers.find(x=>x.id===+d.id), a=r2(parseFloat($('#topAmt').value)||0); if(a<=0){toast('اكتب مبلغ الشحن');return}
+  /* جهاز مش أساسي: بيبعت الشحن كعملية للأساسي بدل ما يستنى استلام الدور */
+  if(isSeller2()&&c){ const at=Date.now(), det=String(($('#topDet')||{}).value||'').trim().slice(0,120);
+    opQueue({id:opId(),k:'rec',t:'led',ts:at,who:opWho(),kind:'customers',pid:c.id,pname:c.name,pphone:c.phone||'',bname:c.name,e:{ts:at,amt:-a,note:'شحن رصيد مسبق',...(det?{det}:{})}});
+    opQueue({id:opId(),k:'rec',t:'add',coll:'audit',ts:at,x:{ts:at,who:opWho(),what:`شحن رصيد ${fx(a)} ₪ لـ ${c.name}`}});
+    render(); A.party({kind:'customers',id:c.id}); toast('تم شحن الرصيد'); return }
   const det=String(($('#topDet')||{}).value||'').trim().slice(0,120); c.ledger.push({ts:Date.now(),amt:-a,note:'شحن رصيد مسبق',...(det?{det}:{})}); audit(`شحن رصيد ${fx(a)} ₪ لـ ${c.name}`); save(); render(); A.party({kind:'customers',id:c.id}); toast('تم شحن الرصيد')},
 retAsk(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; s.ret=s.ret||{};
   const rows=s.lines.map((l,k)=>{const left=r3(l.count-(s.ret[k]||0)); return left>0?`<div class="li"><span><span class="t">${esc(l.name)}</span><br><span class="muted">مباع ${l.count} ${l.unit} · باقي للإرجاع ${left}</span></span><input class="retq" data-k="${k}" data-max="${left}" type="number" inputmode="decimal" min="0" max="${left}" step="${l.unit==='كغ'?0.05:1}" value="0" style="width:90px" aria-label="كمية إرجاع ${esc(l.name)}"></div>`:''}).join('');
@@ -4808,7 +4813,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
@@ -6854,7 +6859,7 @@ Object.assign(A,{
   invLogoDel(){ INVLOGO=''; invPrev(); toast('اضغط حفظ عشان ينشال الشعار') },
   invTest(){ invPrint(invSample(),Object.assign(invCfg(),invForm())) }
 });
-['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','topUp','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); /* «تم» على التحويلات صار إلها عملية بين الأجهزة: ما بتحتاج تسحب الدور من الجهاز الثاني */ SELLER_NO.delete('confirmPay'); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
+['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); /* «تم» على التحويلات صار إلها عملية بين الأجهزة: ما بتحتاج تسحب الدور من الجهاز الثاني */ SELLER_NO.delete('confirmPay'); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
 
 /* ===================== صفحة التثبيت =====================
    بتطلع لأول مرة بس على الجوال من المتصفح (مش لما التطبيق مثبّت، ومش لمحل عنده بيانات على هذا الجهاز). ما بتلمس أي بيانات. */
