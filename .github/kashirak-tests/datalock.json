@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "3df5867d5b2f"
+   "defb44e45b34"
   ],
   "applyRemote": [
    "applyRemote",
@@ -209,6 +209,10 @@
    "c.ledger.push({ts,amt:a,note:(DNQ?'دين مستعجل':'دين سابق')+(note?': '+note:''),...(DNQ?{ur",
    1
   ],
+  "fc8210072865": [
+   "c.ledger.push({ts:op.ts,amt:a,sid:s.id,note:`فاتورة رقم ${s.id} (تسجيل دين لاحق)`,noCash:t",
+   1
+  ],
   "ffddd8a2cbc1": [
    "if(sl.custId&&d.net){ const c=S.customers.find(y=>y.id===sl.custId); if(c) c.ledger.push({",
    1
@@ -277,7 +281,7 @@
   ],
   "64f82e94444c": [
    "if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c) }",
-   1
+   2
   ],
   "652bb26a818f": [
    "(op.delD||[]).forEach(x=>{ const id=td(x.id), i=S.dresses.findIndex(y=>y.id===id&&y.name==",
