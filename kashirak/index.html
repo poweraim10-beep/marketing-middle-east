@@ -4471,6 +4471,11 @@ debtNewGo(){ const n=(($('#dnName')||{}).value||'').trim().replace(/\s+/g,' ').s
   if(!n){toast('اكتب اسم الزبون');return} if(!(a>0)){toast('اكتب المبلغ');return} const ts=bdTs(($('#dnDay')||{}).value); if(ts==null) return;
   let c=S.customers.find(x=>x.name.trim()===n), isNew=false;
   if(!c){ const sim=custSim(n); if(sim.length){ const x=sim[0]; if(confirm(`في زبون اسمه «${x.name}»${balance(x)>0?` وعليه ${fx(balance(x))} ₪`:''}.\nهو نفسه؟\n\n«موافق» = بينضاف الدين على حسابه\n«إلغاء» = بيفتح حساب جديد باسم «${n}»`)) c=x } }
+  /* جهاز مش أساسي: بيبعت الدين كعملية للأساسي (بيدوّر على الزبون بالاسم، فما بينعمل مكرر)، بدل ما يستنى استلام الدور */
+  if(isSeller2()){ const nm=c?c.name:n, e={ts,amt:a,note:(DNQ?'دين مستعجل':'دين سابق')+(note?': '+note:''),...(DNQ?{urg:1}:{}),...(cur?{cur}:{})}, at=Date.now();
+    opQueue({id:opId(),k:'rec',t:'led',ts:at,who:opWho(),kind:'customers',pid:c?c.id:0,pname:nm,pphone:c?c.phone||'':'',bname:nm,e});
+    opQueue({id:opId(),k:'rec',t:'add',coll:'audit',ts:at,x:{ts:at,who:opWho(),what:`إضافة دين ${fx(a)} ${CURS[cur||'ILS']} على ${nm}${note?' · '+note:''}${c?'':' (زبون جديد)'}`}});
+    closeSheet(); render(); toast(`✓ انضاف الدين على ${nm}`); return }
   if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c); isNew=true }
   c.ledger.push({ts,amt:a,note:(DNQ?'دين مستعجل':'دين سابق')+(note?': '+note:''),...(DNQ?{urg:1}:{}),...(cur?{cur}:{})}); audit(`إضافة دين ${fx(a)} ${CURS[cur||'ILS']} على ${c.name}${note?' · '+note:''}${isNew?' (زبون جديد)':''}`);
   save(); closeSheet(); render(); if(!cur&&c.limit>0&&balance(c)>c.limit){ beep(false); toast(`⚠️ ${c.name} تجاوز حد الدين (${fx(c.limit)} ₪) · عليه هلأ ${fx(balance(c))} ₪`) } else toast(`✓ انضاف الدين على ${c.name}`) },
@@ -4796,7 +4801,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
