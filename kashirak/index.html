@@ -1422,6 +1422,15 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
     else if(op.k==='rec'&&op.t==='conf'){ /* «تم» على تحويل من أي جهاز (نوع rec عشان السيرفر بيقبله بدون أي تعديل عليه): بنعلّم الفاتورة متأكدة، وما بنلمس إشي ثاني */
       const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
       if(s&&!s.confirmed){ s.confirmed=true; opAudit(op,`تأكيد تحويل فاتورة ${s.id}`) } }
+    else if(op.k==='rec'&&op.t==='sdebt'){ /* «سجّلها دين» من أي جهاز: نفس شغل saleDebtGo بالضبط، وبنتأكد من الفاتورة والمبلغ قبل ما نلمس إشي */
+      const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot))), a=r2(+op.a||0), n=String(op.cname||'').trim().replace(/\s+/g,' ');
+      if(s&&n&&a>0){ const p=Object.assign({cash:0,app:0,debt:0},payOf(s)), mx=r2(p.cash+p.app);
+        let c=s.custId?S.customers.find(x=>x.id===s.custId):(S.customers.find(x=>String(x.name).trim()===n)||S.customers.find(x=>cnorm(x.name)===cnorm(n)));
+        if(a<=mx+0.001&&!(s.custId&&c&&c.name.trim()!==n)){
+          if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c) }
+          let r=a; for(const k of ['cash','app']){const t=Math.min(r,p[k]); p[k]=r2(p[k]-t); r=r2(r-t)} p.debt=r2(p.debt+a); s.pays=p; s.custId=c.id; s.edited=op.ts;
+          c.ledger.push({ts:op.ts,amt:a,sid:s.id,note:`فاتورة رقم ${s.id} (تسجيل دين لاحق)`,noCash:true});
+          opAudit(op,`تسجيل فاتورة ${s.id} دين على ${c.name}: ${fx(a)} ₪`) } } }
     else if(op.k==='rec'){ /* شغل جهاز كان ماسك الدور وما لحق ينرفع: دفعات وديون وزبائن وموردين، ومصاريف */
       if(op.t==='led'){ const kd=op.kind==='suppliers'?'suppliers':'customers'; S[kd]=S[kd]||[]; const nm=v=>String(v||'').trim();
         let p=(op.pid&&S[kd].find(x=>x.id===op.pid&&nm(x.name)===nm(op.bname||op.pname)))||S[kd].find(x=>nm(x.name)===nm(op.bname||op.pname))||(op.bname&&S[kd].find(x=>nm(x.name)===nm(op.pname)));
@@ -4527,6 +4536,9 @@ saleDebtAsk(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; if(s.op&&op
 saleDebtGo(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; const n=String(($('#sdName')||{}).value||'').trim().replace(/\s+/g,' ').slice(0,60), a=r2(parseFloat(($('#sdAmt')||{}).value)||0), p=Object.assign({cash:0,app:0,debt:0},payOf(s)), mx=r2(p.cash+p.app);
   if(!n){toast('اكتب اسم الزبون');return} if(!(a>0)||a>mx+0.001){toast(`المبلغ لازم يكون بين 0 و ${fx(mx)} ₪`);return}
   let c=s.custId?S.customers.find(x=>x.id===s.custId):(S.customers.find(x=>String(x.name).trim()===n)||S.customers.find(x=>cnorm(x.name)===cnorm(n))); if(s.custId&&c&&c.name.trim()!==n){toast('هالفاتورة مسجّلة على '+c.name);return}
+  /* جهاز مش أساسي: بيبعت «تسجيل الدين» كعملية للجهاز الأساسي (نفس طريقة الدين القديم والتأكيد)، بدل ما يستنى استلام الدور. الأساسي بيطبّقها مرة وحدة */
+  if(isSeller2()){ if(!A._limOk&&c&&c.limit>0&&r2(balance(c)+a)>c.limit){ A._limOk=0; if(!confirm(`⚠️ ${c.name} رح يتجاوز حد الدين (${fx(c.limit)} ₪). بيصير عليه ${fx(r2(balance(c)+a))} ₪. كمّل؟`)) return }
+    opQueue({id:opId(),k:'rec',t:'sdebt',ts:Date.now(),who:opWho(),sid:s.id,sts:s.ts,tot:s.total,a,cname:n}); closeSheet(); render(); const s2=S.sales.find(x=>x.id===s.id); if(s2) saleSheet(s2,'✓ انسجّلت دين على '+(c?c.name:n)); toast(`✓ انضاف ${fx(a)} ₪ على ${c?c.name:n}`); return }
   if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c) }
   if(!A._limOk&&c.limit>0&&r2(balance(c)+a)>c.limit){ A._limOk=0; if(!confirm(`⚠️ ${c.name} رح يتجاوز حد الدين (${fx(c.limit)} ₪). بيصير عليه ${fx(r2(balance(c)+a))} ₪. كمّل؟`)) return }
   let r=a; for(const k of ['cash','app']){const t=Math.min(r,p[k]); p[k]=r2(p[k]-t); r=r2(r-t)} p.debt=r2(p.debt+a); s.pays=p; s.custId=c.id; s.edited=Date.now();
@@ -4787,7 +4799,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.

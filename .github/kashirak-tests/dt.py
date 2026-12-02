@@ -5,7 +5,7 @@ def ok(n,c,e=''): R.append((n,bool(c),e)); print(('✅' if c else '❌'),n,e,flu
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--lang=en-US']); errs=[]
     for sf,vw in (('light',1280),('dark',390)):
-        ctx=b.new_context(viewport={'width':vw,'height':844},color_scheme=sf,locale='en-US'); pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.dismiss())
+        ctx=b.new_context(viewport={'width':vw,'height':844},color_scheme=sf,locale='en-US'); pg=ctx.new_page(); pg.clock.set_fixed_time('2026-12-01T10:00:00'); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.dismiss())
         pg.route('**/kashirak-api/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true}'))
         pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1200); pg.evaluate(X)
         tg=f'{sf}{vw}'
