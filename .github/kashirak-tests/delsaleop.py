@@ -43,6 +43,6 @@ with sync_playwright() as p:
     # فاتورة فيها إضافات: ما بتنحذف
     pg,sid=page('seller'); pg.evaluate("(sid)=>{ S.sales.find(x=>x.id===sid).adds=[999]; BASE=JSON.stringify(S) }",sid); pg.evaluate(GO,{'sid':sid}); pg.wait_for_timeout(400)
     ok('فاتورة فيها إضافات: ما انبعتت عملية',pg.evaluate("()=>OPQ.length")==0); pg.close()
-    pg,sid=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('delSale'),b:SELLER_NO.has('delSaleAsk'),e:SELLER_NO.has('edInv'),f:SELLER_NO.has('addBuy')})")
-    ok('حذف الفاتورة مفتوح، وتعديل الفاتورة والمشتريات لسا مقفلين',not r['a'] and not r['b'] and r['e'] and r['f'],r); pg.close()
+    pg,sid=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('delSale'),b:SELLER_NO.has('delSaleAsk'),e:SELLER_NO.has('supPre'),f:SELLER_NO.has('wipe')})")
+    ok('حذف الفاتورة مفتوح، ودفع المورد المسبق ومسح البيانات لسا مقفلين',not r['a'] and not r['b'] and r['e'] and r['f'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
