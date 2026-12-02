@@ -63,3 +63,5 @@ buyop
 editop
 sync3
 syncfail
+chgdel
+chgdelop
