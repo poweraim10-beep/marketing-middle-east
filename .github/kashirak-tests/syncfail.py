@@ -98,8 +98,8 @@ with sync_playwright() as p:
     Bp.on('dialog',lambda d:d.dismiss())
     sync(); mainNow=SV['main']; DEV_main=DEV[mainNow]; other=[k for k in 'ABC' if k!=mainNow][0]
     SV['dirty']=mainNow; SV['devs'].setdefault(mainNow,{})['last']=now()
-    po=DEV[other]; n0=po.evaluate("()=>S.customers.length"); po.evaluate("()=>{ window.__t=[]; closeSheet(); A.addParty({kind:'customers'}) }"); po.wait_for_timeout(300); po.evaluate("()=>{ document.querySelector('#cName').value='زبون ممنوع' }"); po.evaluate(CLICK,['saveParty',{'kind':'customers'}]); po.wait_for_timeout(5000)
-    r=po.evaluate("()=>({has:S.customers.some(c=>c.name==='زبون ممنوع'),toasts:window.__t})")
-    ok('تحويل الدور مرفوض: ما انحفظ الزبون وما طلعت رسالة «تم/انضاف/انحفظ»', not r['has'] and not any(('تم' in x or 'انضاف' in x or 'انحفظ' in x) for x in r['toasts']), r)
+    po=DEV[other]; n0=po.evaluate("()=>S.suppliers.length"); po.evaluate("()=>{ window.__t=[]; closeSheet(); A.addParty({kind:'suppliers',from:'buy'}) }"); po.wait_for_timeout(300); po.evaluate("()=>{ document.querySelector('#cName').value='مورد ممنوع' }"); po.evaluate(CLICK,['saveParty',{'kind':'suppliers','from':'buy'}]); po.wait_for_timeout(5000)
+    r=po.evaluate("()=>({has:S.suppliers.some(c=>c.name==='مورد ممنوع'),toasts:window.__t})")
+    ok('تحويل الدور مرفوض: ما انحفظ المورد وما طلعت رسالة «تم/انضاف/انحفظ»', not r['has'] and not any(('تم' in x or 'انضاف' in x or 'انحفظ' in x) for x in r['toasts']), r)
     ok('تحويل الدور مرفوض: الجهاز ما صار أساسي', SV['main']==mainNow, SV['main'])
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

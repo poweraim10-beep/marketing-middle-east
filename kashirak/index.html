@@ -4007,6 +4007,10 @@ delItemAsk(d){const di=itemById(d.id); if(!di) return; openSheet(`${sheetHead('�
 delItem(d){const di=itemById(d.id); if(di){ audit(`حذف صنف ${di.name}`); trashPut('item',JSON.parse(JSON.stringify(di)),'صنف: '+di.name) } S.items=S.items.filter(i=>i.id!==+d.id); carts.forEach(c=>c.lines=c.lines.filter(l=>l.itemId!==+d.id)); save(); closeSheet(); render(); toast('تم حذف الصنف')},
 addParty(d){const w=WORD[d.kind];openSheet(`${sheetHead(w.one+' جديد')}<label for="cName">الاسم<input id="cName"></label><label for="cPhone">رقم الجوال<input id="cPhone" inputmode="tel" placeholder="اختياري"></label><button class="btn primary block" data-act="saveParty" data-kind="${d.kind}" data-from="${d.from||''}">حفظ</button>`)},
 saveParty(d){const n=$('#cName').value.trim(); if(!n){toast('اكتب الاسم');return}
+  /* جهاز مش أساسي: بيبعت إضافة الزبون/المورد كعملية للأساسي (الأساسي بيدوّر عليه بالاسم، فما بينعمل مكرر)، بدل ما يستنى استلام الدور. من شاشة الشراء بنحوّل الدور لأنه بيختار المورد بنفس الشاشة */
+  if(isSeller2()){ if(d.from==='buy'){ A._hubNext=['saveParty',Object.assign({},d)]; hubAuto(); return }
+    const had=S[d.kind].some(x=>String(x.name).trim()===n);
+    opQueue({id:opId(),k:'rec',t:'led',ts:Date.now(),who:opWho(),kind:d.kind,pid:0,pname:n,pphone:$('#cPhone').value.trim(),bname:n}); closeSheet(); render(); toast(had?'هالاسم موجود عندك أصلاً':'✓ انضاف '+WORD[d.kind].one); return }
   const np={id:S.nextId++,name:n,phone:$('#cPhone').value.trim(),ledger:[]}; S[d.kind].push(np); save(); closeSheet();
   const sel=d.from==='buy'&&$('#pSup'); if(sel){ [...sel.options].forEach(o=>{if(!o.value) o.remove()}); const o=document.createElement('option'); o.value=np.id; o.textContent=n; sel.appendChild(o); sel.value=String(np.id); BUYSUP=np.id; sel.dispatchEvent(new Event('change',{bubbles:true})); toast('✓ انضاف المورد واخترناه'); return }
   render()},
@@ -4792,7 +4796,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
    المخزون بينحسب بأصغر وحدة (الحبة). كل كمية إلها تشغيلة: {q, exp, lot}.
