@@ -63,6 +63,18 @@ with sync_playwright() as p:
     # 3ب) ضبط الطابعة على ZPL (لو كانت مضبوطة على طباعة نصوص)
     pg.evaluate("()=>{ window.__mode='zebra'; window.__w=[]; BT.ch=null }"); pg.evaluate("()=>A.btZebraSetup()"); pg.wait_for_timeout(1500); setup=bytes(sum(pg.evaluate("()=>window.__w"),[]))
     ok('ضبط الطابعة: بيبعت أمر إعداد زيبرا العادي (device.languages = zpl)',setup==b'! U1 setvar "device.languages" "zpl"\r\n',setup)
+    # 3ج) شاشة التشخيص: كل اختبار بيبعت الشكل الصحيح
+    def run(k,extra=''):
+        pg.evaluate("()=>{ window.__mode='zebra'; window.__w=[]; BT.ch=null }"); pg.evaluate("([k,id])=>A.zebraTest({k,id})",[k,sid]); pg.wait_for_timeout(2500); return bytes(sum(pg.evaluate("()=>window.__w"),[]))
+    zt=run('zt'); ok('اختبار 1: نص ZPL بسيط',zt.startswith(b'^XA') and b'^FDTEST ZPL^FS' in zt and zt.rstrip().endswith(b'^XZ'),zt[:40])
+    zg=run('zg'); m2=re.match(rb'^\^XA\^MNN\^PW576\^LL80\^LH0,0\^FO0,20\^GFA,2880,2880,72,(.*)\^FS\^XZ\r\n$',zg,re.S)
+    ok('اختبار 2: مستطيل أسود مضغوط (40 سطر × 72 بايت، كلها F)',bool(m2) and zdecode(m2.group(1).decode(),72)==['F'*144]*40,zg[:60])
+    zh=run('zh'); m3=re.match(rb'^\^XA\^MNN\^PW576\^LL80\^LH0,0\^FO0,20\^GFA,2880,2880,72,(.*)\^FS\^XZ\r\n$',zh,re.S)
+    ok('اختبار 3: نفس المستطيل بدون ضغط (hex كامل 5760 حرف)',bool(m3) and m3.group(1)==b'FF'*(72*40),len(zh))
+    cp=run('cp'); ok('اختبار 4: CPCL (! 0 200 200 ... PRINT)',cp.startswith(b'! 0 200 200') and cp.rstrip().endswith(b'PRINT') and b'TEST CPCL' in cp,cp[:40])
+    pg.evaluate("()=>{ window.__mode='zebra'; window.__w=[]; BT.ch=null }"); pg.evaluate("([k,id])=>A.zebraTest({k,id})",['rs',sid]); pg.wait_for_timeout(9000); wr=pg.evaluate("()=>window.__w"); rs=bytes(sum(wr,[]))
+    m5=re.match(rb'^\^XA\^MNN\^PW576\^LL(\d+)\^LH0,0\^FO0,0\^GFA,(\d+),(\d+),72,([0-9A-F]+)\^FS\^XZ\r\n$',rs,re.S)
+    ok('اختبار 5: الإيصال بدون ضغط، بقطع ≤80 بايت',bool(m5) and len(m5.group(4))==2*int(m5.group(2)) and max(len(x) for x in wr)<=80,(len(rs),max(len(x) for x in wr) if wr else None))
     # 4) الزر القديم (ESC/POS) ما انتأثر: بيبعت بدون ^XA
     pg.evaluate("()=>{ window.__mode='generic'; window.__w=[]; BT.ch=null }"); pg.evaluate("(id)=>A.btPrint({id})",sid); pg.wait_for_timeout(2500); data2=bytes(sum(pg.evaluate("()=>window.__w"),[]))
     ok('زر «طابعة بلوتوث» القديم: لسا بيبعت ESC/POS (ESC @ ... GS v 0)، مش ZPL',data2[:2]==b'\x1b@' and b'^XA' not in data2[:20],data2[:10])
