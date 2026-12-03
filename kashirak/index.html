@@ -3580,17 +3580,31 @@ function escposRaster(cv){
   for(let y=0;y<hgt;y++) for(let xb=0;xb<bw;xb++){let b=0; for(let k=0;k<8;k++){const x=xb*8+k; if(x<w){const i=(y*w+x)*4; if(px[i]*.3+px[i+1]*.59+px[i+2]*.11<150) b|=0x80>>k}} out.push(b)}
   out.push(0x0A,0x0A,0x0A,0x0A); return new Uint8Array(out);
 }
-const BT={ch:null};
+/* طابعة زيبرا (ZQ320 وأخواتها): ZPL بدل ESC/POS. الصورة 1-بت، وبنضغطها بضغط ZPL العادي (تكرار الحروف G-Y/g-z، «,» = باقي السطر أصفار، «:» = نفس السطر السابق) فبتنبعت بثواني */
+function zplCompressRow(hex){ if(/^0+$/.test(hex)) return ','; if(/^F+$/.test(hex)) return '!';
+  const body=hex.replace(/0+$/,''); let out='', i=0;
+  while(i<body.length){ const ch=body[i]; let j=i; while(j<body.length&&body[j]===ch) j++; let n=j-i; i=j;
+    while(n>400){ out+='z'; n-=400 } if(n>=20){ const k=Math.floor(n/20); out+=String.fromCharCode(102+k); n-=k*20 } if(n>0&&(out===''||/[g-z]$/.test(out)||n>1)){ if(n>1||/[g-z]$/.test(out)) out+=String.fromCharCode(70+n) }
+    out+=ch }
+  return out+(body.length<hex.length?',':'') }
+function zplRaster(cv){
+  const w=cv.width, hgt=cv.height, bw=Math.ceil(w/8), px=cv.getContext('2d').getImageData(0,0,w,hgt).data, rows=[];
+  for(let y=0;y<hgt;y++){ let hex=''; for(let xb=0;xb<bw;xb++){ let b=0; for(let k=0;k<8;k++){ const x=xb*8+k; if(x<w){ const i=(y*w+x)*4; if(px[i]*.3+px[i+1]*.59+px[i+2]*.11<150) b|=0x80>>k } } hex+=(b<16?'0':'')+b.toString(16).toUpperCase() } rows.push(hex) }
+  let body='', prev=null; rows.forEach(r=>{ body+=(prev!==null&&r===prev)?':':zplCompressRow(r); prev=r });
+  const total=bw*hgt, W=bw*8;
+  return new TextEncoder().encode(`^XA^MNN^PW${W}^LL${hgt+20}^LH0,0^FO0,0^GFA,${total},${total},${bw},${body}^FS^PQ1^XZ\r\n`) }
+const BT={ch:null}, ZBR_SVC='38eb4a80-c570-11e3-9507-0002a5d5c51b', ZBR_WR='38eb4a82-c570-11e3-9507-0002a5d5c51b';
 async function btSend(data){
   if(!navigator.bluetooth) throw new Error('البلوتوث غير مدعوم هنا. افتح التطبيق من كروم على أندرويد');
   if(!BT.ch||!BT.ch.service.device.gatt.connected){
-    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0x18f0,0xff00,0xffe0,0xae30,0xfee7,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455']});
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0x18f0,0xff00,0xffe0,0xae30,0xfee7,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',ZBR_SVC]});
     const g=await dev.gatt.connect(); let found=null;
-    for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){found=c;break}} if(found) break}
+    try{ const zs=await g.getPrimaryService(ZBR_SVC); found=await zs.getCharacteristic(ZBR_WR) }catch(e){} /* زيبرا: خدمة البلوتوث الخاصة فيها */
+    if(!found) for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){found=c;break}} if(found) break}
     if(!found) throw new Error('الطابعة ما بتدعم الطباعة عبر بلوتوث المتصفح');
     BT.ch=found;
   }
-  const c=BT.ch, n=c.properties.writeWithoutResponse?180:100;
+  const c=BT.ch, n=c.service&&c.service.uuid===ZBR_SVC?100:(c.properties.writeWithoutResponse?180:100);
   for(let i=0;i<data.length;i+=n){const part=data.slice(i,i+n); if(c.properties.writeWithoutResponse) await c.writeValueWithoutResponse(part); else await c.writeValue(part); await new Promise(r=>setTimeout(r,20))}
 }
 /* ---------- PDF: pages drawn on canvas (Arabic shaped by the browser), packed as JPEG pages ---------- */
@@ -3901,7 +3915,7 @@ function saleSheet(sale,title){
     ${(()=>{const img=receiptImage(sale);return img?`<div class="label" style="padding:6px"><img src="${img}" alt="إيصال الفاتورة ${sale.id}" style="max-width:100%;width:240px"></div><p class="muted" style="margin:0">الإيصال بعرض 58 مم ومرسوم كصورة، فبينطبع العربي صح على الطابعة الحرارية.</p>`:''})()}
     <label for="invTxt">نص الفاتورة لإرسالها للزبون<textarea id="invTxt" rows="6" readonly>${esc(invoiceText(sale))}</textarea></label>
     <button class="btn primary block" data-act="invPdf" data-id="${sale.id}">إرسال الفاتورة PDF على واتساب</button>
-    <div class="grid2"><button class="btn accent" data-act="printSale" data-id="${sale.id}">طباعة</button><button class="btn" data-act="btPrint" data-id="${sale.id}">طابعة بلوتوث</button></div>
+    <div class="grid2"><button class="btn accent" data-act="printSale" data-id="${sale.id}">طباعة</button><button class="btn" data-act="btPrint" data-id="${sale.id}">طابعة بلوتوث</button></div><button class="btn block" data-act="btPrintZ" data-id="${sale.id}">🦓 طابعة زيبرا (بلوتوث)</button>
     <div class="g3"><button class="btn primary" data-act="copy" data-id="invTxt">📋 نسخ</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(invoiceText(sale))}" target="_blank" rel="noopener">💬 واتساب</a><button class="btn sms" data-act="smsGo" data-p="${esc(((S.customers.find(x=>x.id===sale.custId)||{}).phone)||'')}" data-t="${esc(invoiceText(sale))}">✉️ SMS</button></div>
     ${(sale.returns||[]).length?`<p class="muted" style="margin:0">مرتجع من هالفاتورة: ${money(sale.returns.reduce((a,x)=>a+x,0))}</p>`:''}
     ${sale.addTo?`<button class="btn block" data-act="sale" data-id="${sale.addTo}">هاي إضافة على فاتورة رقم ${sale.addTo} · افتح الأصلية</button>`:''}
@@ -4834,6 +4848,8 @@ prGo(){ if(!PRJ) return; const c=prCfg(), P=PRP[c.paper]||PRP['80'], k=PRK[c.sc]
   const body=PRJ.k==='s'&&PRJ.html?`<div style="zoom:${k}">${PRJ.html}</div>`:PRJ.src?`<img src="${PRJ.src}" alt="" style="width:${Math.round(k*100)}%!important;display:block;margin:0 auto">`:`<div style="zoom:${k}">${PRJ.html}</div>`;
   $('#printArea').innerHTML=`<style>@media print{@page{size:${P.page};margin:${P.m}} #printArea{width:${P.w}mm!important}}</style>${body}`;
   try{ window.print() }catch(e){ toast('الطباعة غير متاحة هنا') } },
+async btPrintZ(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s,1.5); if(!cv) return; /* 1.5 = 576 نقطة = عرض طابعة زيبرا 3 إنش */
+  try{toast('جاري الإرسال لطابعة زيبرا…'); await btSend(zplRaster(cv)); toast('تم إرسال الإيصال لطابعة زيبرا')}catch(e){toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة')}},
 async btPrint(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s); if(!cv) return;
   try{await btSend(escposRaster(cv)); toast('تم إرسال الإيصال للطابعة')}catch(e){toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة')}},
 bkFile(){S.lastBackup=Date.now(); save();const name=`كاشيرك-${S.shop}-${new Date().toISOString().slice(0,10)}.json`, blob=new Blob([JSON.stringify(S)],{type:'application/json'});
