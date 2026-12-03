@@ -60,6 +60,9 @@ with sync_playwright() as p:
     ok('بعت ZPL كامل: يبدأ ^XA وينتهي ^XZ',data.startswith(b'^XA') and data.rstrip().endswith(b'^XZ') and len(data)>200,(data[:12],len(data)))
     ok('القطع صغيرة (≤100 بايت) عشان ما تفشل على ذاكرة الطابعة',w and max(len(x) for x in w)<=100,max(len(x) for x in w) if w else None)
     ok('البيانات المرسلة = نفس ZPL اللي طلع من التطبيق',data.decode('latin1')==z.encode('utf8').decode('latin1') or data==z.encode('utf8'),(len(data),len(z)))
+    # 3ب) ضبط الطابعة على ZPL (لو كانت مضبوطة على طباعة نصوص)
+    pg.evaluate("()=>{ window.__mode='zebra'; window.__w=[]; BT.ch=null }"); pg.evaluate("()=>A.btZebraSetup()"); pg.wait_for_timeout(1500); setup=bytes(sum(pg.evaluate("()=>window.__w"),[]))
+    ok('ضبط الطابعة: بيبعت أمر إعداد زيبرا العادي (device.languages = zpl)',setup==b'! U1 setvar "device.languages" "zpl"\r\n',setup)
     # 4) الزر القديم (ESC/POS) ما انتأثر: بيبعت بدون ^XA
     pg.evaluate("()=>{ window.__mode='generic'; window.__w=[]; BT.ch=null }"); pg.evaluate("(id)=>A.btPrint({id})",sid); pg.wait_for_timeout(2500); data2=bytes(sum(pg.evaluate("()=>window.__w"),[]))
     ok('زر «طابعة بلوتوث» القديم: لسا بيبعت ESC/POS (ESC @ ... GS v 0)، مش ZPL',data2[:2]==b'\x1b@' and b'^XA' not in data2[:20],data2[:10])
@@ -68,5 +71,5 @@ with sync_playwright() as p:
     ok('متصفح بدون بلوتوث (مثل سفاري): رسالة واضحة',any('البلوتوث غير مدعوم' in t for t in pg.evaluate("()=>window.__t")),pg.evaluate("()=>window.__t"))
     # 6) الزر موجود بشاشة الفاتورة
     pg.evaluate("(id)=>{ closeSheet(); A.sale({id}) }",sid); pg.wait_for_timeout(300)
-    ok('زر «طابعة زيبرا (بلوتوث)» موجود بشاشة الفاتورة جنب القديم',pg.evaluate("()=>!!document.querySelector('[data-act=btPrintZ]')&&!!document.querySelector('[data-act=btPrint]')"))
+    ok('أزرار زيبرا (طباعة + ضبط) موجودة بشاشة الفاتورة جنب القديم',pg.evaluate("()=>!!document.querySelector('[data-act=btPrintZ]')&&!!document.querySelector('[data-act=btZebraSetup]')&&!!document.querySelector('[data-act=btPrint]')"))
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

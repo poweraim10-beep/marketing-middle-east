@@ -3915,7 +3915,7 @@ function saleSheet(sale,title){
     ${(()=>{const img=receiptImage(sale);return img?`<div class="label" style="padding:6px"><img src="${img}" alt="إيصال الفاتورة ${sale.id}" style="max-width:100%;width:240px"></div><p class="muted" style="margin:0">الإيصال بعرض 58 مم ومرسوم كصورة، فبينطبع العربي صح على الطابعة الحرارية.</p>`:''})()}
     <label for="invTxt">نص الفاتورة لإرسالها للزبون<textarea id="invTxt" rows="6" readonly>${esc(invoiceText(sale))}</textarea></label>
     <button class="btn primary block" data-act="invPdf" data-id="${sale.id}">إرسال الفاتورة PDF على واتساب</button>
-    <div class="grid2"><button class="btn accent" data-act="printSale" data-id="${sale.id}">طباعة</button><button class="btn" data-act="btPrint" data-id="${sale.id}">طابعة بلوتوث</button></div><button class="btn block" data-act="btPrintZ" data-id="${sale.id}">🦓 طابعة زيبرا (بلوتوث)</button>
+    <div class="grid2"><button class="btn accent" data-act="printSale" data-id="${sale.id}">طباعة</button><button class="btn" data-act="btPrint" data-id="${sale.id}">طابعة بلوتوث</button></div><button class="btn block" data-act="btPrintZ" data-id="${sale.id}">🦓 طابعة زيبرا (بلوتوث)</button><button class="btn sm block" data-act="btZebraSetup" style="margin-top:6px">⚙️ ضبط طابعة زيبرا (مرة وحدة، لو طبعت نص طويل)</button>
     <div class="g3"><button class="btn primary" data-act="copy" data-id="invTxt">📋 نسخ</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(invoiceText(sale))}" target="_blank" rel="noopener">💬 واتساب</a><button class="btn sms" data-act="smsGo" data-p="${esc(((S.customers.find(x=>x.id===sale.custId)||{}).phone)||'')}" data-t="${esc(invoiceText(sale))}">✉️ SMS</button></div>
     ${(sale.returns||[]).length?`<p class="muted" style="margin:0">مرتجع من هالفاتورة: ${money(sale.returns.reduce((a,x)=>a+x,0))}</p>`:''}
     ${sale.addTo?`<button class="btn block" data-act="sale" data-id="${sale.addTo}">هاي إضافة على فاتورة رقم ${sale.addTo} · افتح الأصلية</button>`:''}
@@ -4848,6 +4848,8 @@ prGo(){ if(!PRJ) return; const c=prCfg(), P=PRP[c.paper]||PRP['80'], k=PRK[c.sc]
   const body=PRJ.k==='s'&&PRJ.html?`<div style="zoom:${k}">${PRJ.html}</div>`:PRJ.src?`<img src="${PRJ.src}" alt="" style="width:${Math.round(k*100)}%!important;display:block;margin:0 auto">`:`<div style="zoom:${k}">${PRJ.html}</div>`;
   $('#printArea').innerHTML=`<style>@media print{@page{size:${P.page};margin:${P.m}} #printArea{width:${P.w}mm!important}}</style>${body}`;
   try{ window.print() }catch(e){ toast('الطباعة غير متاحة هنا') } },
+async btZebraSetup(){ /* مرة وحدة: لو الطابعة مضبوطة على «طباعة نصوص» بتطبع أوامر ZPL كنص طويل. هاد بيضبطها على لغة ZPL (أمر إعداد زيبرا العادي) */
+  try{ toast('جاري ضبط طابعة زيبرا…'); await btSend(new TextEncoder().encode('! U1 setvar "device.languages" "zpl"\r\n')); toast('تم. طفّي الطابعة وشغّلها من جديد، وبعدين جرّب «طابعة زيبرا (بلوتوث)»') }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
 async btPrintZ(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s,1.5); if(!cv) return; /* 1.5 = 576 نقطة = عرض طابعة زيبرا 3 إنش */
   try{toast('جاري الإرسال لطابعة زيبرا…'); await btSend(zplRaster(cv)); toast('تم إرسال الإيصال لطابعة زيبرا')}catch(e){toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة')}},
 async btPrint(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s); if(!cv) return;
