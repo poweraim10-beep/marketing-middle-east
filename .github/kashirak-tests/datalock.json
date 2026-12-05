@@ -275,6 +275,10 @@
    "S.items.push(it); if(bc) bars.add(bc); names.add(nm); add++;",
    1
   ],
+  "401bab9d28e2": [
+   "else { it={id:S.nextId++,...data}; S.items.push(it); audit(`إضافة صنف ${name} (من شاشة الش",
+   1
+  ],
   "40cd91c9652f": [
    "if(!debtor){debtor={id:S.nextId++,name:dName,phone:op.dPhone||'',ledger:[]};S.customers.pu",
    1
