@@ -39,4 +39,26 @@ with sync_playwright() as p:
     for i in range(5):
         sh=ops[:]; random.shuffle(sh); sh=sh+random.sample(ops,len(ops)); _,hC=replay(sh,True); ok_all&=(hC==hA)
     ok('5 ترتيبات عشوائية مع تكرار (والسيرفر بيرتّب بالوقت): نفس النتيجة بالضبط',ok_all)
+
+    # مجموعة ثانية: بيع نقدي وبيع دين ودفعة ومصروف ومرتجع وحذف فاتورة وشراء (عمليات مبنية بنفس شكل اللي بيبعتها الجهاز التابع)
+    pg=page('seller',True)
+    ops2=pg.evaluate("""()=>{ const T=Date.parse('2026-12-05T10:00:00')+1000, a=S.items[0], b=S.items[1];
+      const sale=(id,ts,it,n,debt)=>({id,k:'sale',ts,lines:[lineOf(it,'piece',n)],disc:0,fee:0,total:it.price*n,cost:it.cost*n,pays:debt?{cash:0,app:0,debt:it.price*n}:{cash:it.price*n,app:0,debt:0},dName:debt?'زبون تجريبي':''});
+      return [ sale('X1',T,a,3,false), sale('X2',T+10,b,2,true), {id:'X3',k:'pay',ts:T+20,cid:777,cname:'زبون تجريبي',amt:5},
+        {id:'X4',k:'exp',ts:T+30,name:'كهرباء',amt:12,per:'day'},
+        {id:'X5',k:'rec',t:'ret',ts:T+40,sid:0,sts:T,tot:a.price*3,items:[[0,1]],who:'x'},
+        {id:'X6',k:'rec',t:'buy',ts:T+50,iid:a.id,iname:a.name,qty:4,cost:a.cost,paid:'cash',who:'x'},
+        {id:'X7',k:'rec',t:'delsale',ts:T+60,sid:0,sts:T+10,tot:b.price*2,who:'x'} ] }"""); pg.close()
+    ops_all=ops+ops2
+    h0,hA=replay(ops_all,True)
+    ok('بيع، دين، دفعة، مصروف، مرتجع، شراء، حذف فاتورة: الأساس تغيّر',h0!=hA)
+    _,hB=replay(ops_all+ops_all[::-1]+ops_all,True); ok('كل الأنواع: تكرار 3 مرات وبترتيب مقلوب: نفس النتيجة بالضبط',hA==hB,'' if hA==hB else (hA[:300],hB[:300]))
+
+    pg=page('main',True); b0=pg.evaluate("()=>[S.returns.length,S.expenses.length,S.sales.length,(S.trash||[]).filter(t=>t.k==='sale').length,S.items[0].qty,S.customers.find(x=>x.id===777).ledger.length]")
+    pg.evaluate("(j)=>{ JSON.parse(j).sort((a,b)=>a.ts-b.ts).forEach(o=>applyOp(o)) }",J(ops2)); b1=pg.evaluate("()=>[S.returns.length,S.expenses.length,S.sales.length,(S.trash||[]).filter(t=>t.k==='sale').length,S.items[0].qty,S.customers.find(x=>x.id===777).ledger.length]"); pg.close()
+    ok('كل نوع عملية انطبق فعلاً (مش انتخطى): مرتجع +1، مصروف +1، فواتير +1 (بيعتين وحذف وحدة)، سلة +1',b1[0]==b0[0]+1 and b1[1]==b0[1]+1 and b1[2]==b0[2]+1 and b1[3]==b0[3]+1,(b0,b1))
+    ok_all=True
+    for i in range(8):
+        sh=ops_all[:]; random.shuffle(sh); sh=sh+random.sample(ops_all,len(ops_all)); _,hC=replay(sh,True); ok_all&=(hC==hA)
+    ok('كل الأنواع: 8 ترتيبات عشوائية مع تكرار: نفس النتيجة بالضبط',ok_all)
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
