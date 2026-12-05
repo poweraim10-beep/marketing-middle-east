@@ -1729,7 +1729,7 @@ async function recoverOps(){ try{
   if(CH.length||CK.length||cf) ops.push(mk({k:'chg',ts:Date.now(),charges:CH,cards:CK,cfg:cf?cur.chg:null}));
   { const bs=idSets(base); ops.forEach(o=>{ if((o.k==='rent'||o.k==='chg')&&!o.kn) o.kn=knOf(bs,o) }) }
   /* أي إشي ثاني تغيّر (إعدادات، موظفين…) ما بينقل لحاله: بنحفظ نسخة وبنحكي */
-  const done=new Set(['sales','items','itemSeq','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk','chgDel',...LOCALF]);
+  const done=new Set(['sales','items','itemSeq','cloth','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk','chgDel',...LOCALF]);
   Object.keys(Object.assign({},base,cur)).forEach(k=>{ if(!done.has(k)&&J(base[k])!==J(cur[k])) other.push('إعدادات') });
   return {ops,other:[...new Set(other)]} }catch(e){ return null } }
 /* كل الأجهزة أساسية: إذا الجهاز اللي ماسك الدور غايب (مسكّر أو بدون نت) وفي شغل مستني، هذا الجهاز بيستلم لحاله بدون ما حدا يضغط إشي */
@@ -2695,6 +2695,7 @@ items(){
   ${(()=>{ const c={in:0,low:0,out:0}; S.items.forEach(i=>c[iStk(i)]++); return `<div class="stkt">${[['','📦 الكل',S.items.length],['in','✅ متوفرة',c.in+c.low],['low','⚠️ قليلة',c.low],['out','❌ خالصة',c.out]].map(([k,t,n])=>`<button class="stk${k?' '+k:''}" data-act="iStk" data-v="${k}" aria-pressed="${ISTK===k}"><b>${t}</b><span class="num">${n}</span></button>`).join('')}</div>` })()}
   <div class="grid2 plrow"><button class="btn plbtn wa2" data-act="priceWa"><span>💬</span>الأسعار واتساب</button><button class="btn plbtn pdf2" data-act="pdfGo" data-sel="prices"><span>📄</span>الأسعار PDF</button></div>
   <div class="row"><h2>الأصناف (${S.items.length})</h2>${canItems()?`<div class="row" style="gap:6px">${can('stock')?'<button class="btn sm" data-act="importItems">📥 استيراد Excel</button>':''}<button class="btn sm pdfb" data-act="pdfGo" data-sel="stock">PDF</button></div>`:'<button class="btn sm pdfb" data-act="pdfGo" data-sel="stock">PDF</button>'}</div>
+  ${canItems()&&S.cloth?`<button class="addbig" data-act="clothNew"><span>👕</span>موديل جديد (مقاسات وألوان)</button>${clothModelsCard()}`:''}
   ${canItems()?`<button class="addbig" data-act="editItem" data-id="0"><span>＋</span>إضافة صنف جديد</button>
   <div class="grid2"><button class="btn sm" data-act="scan" data-target="edit">📷 تعديل بالباركود</button><button class="btn sm" data-act="cardsTog">${itemCards()?'☰ عرض القائمة':'▦ عرض البطاقات'}</button></div><small class="fh" style="margin-top:-6px">«تعديل بالباركود»: صوّر الصنف وبينفتح على طول تعدّل كميته وسعره.</small>`:''}
   ${S.items.length?'':'<div class="card"><h2>أضف أصناف محلك</h2><p class="muted" style="margin:0">امسح باركود الصنف أو اكتبه، أو استورد قائمة أصناف دفعة وحدة من ملف إكسل محفوظ CSV.</p></div>'}
@@ -4068,6 +4069,7 @@ editItem(d){ setTimeout(()=>{ try{ cqSync('init') }catch(e){} },120);
     ${eanValid(it.barcode)?`<div class="label"><b>${esc(it.name)}</b> · ${fx(it.price)} ₪<br>${eanSvg(it.barcode)}</div>`:''}
     ${it.id?'<p class="fh" style="margin:0">«مقاس أو لون ثاني»: لنفس الصنف بأحجام أو ألوان مختلفة، كل واحد بباركود وسعر. «جرد»: تصحيح الكمية لما تعدّ البضاعة بإيدك. «سجل الحركة»: كل بيع وشراء صار على هالصنف.</p>':''}
     ${it.id?`<button class="btn block" data-act="variant" data-id="${it.id}">إضافة مقاس أو لون ثاني من هالصنف</button>`:''}
+    ${it.id&&it.model?`<button class="btn block" data-act="clothView" data-m="${esc(it.model)}">👕 جدول مقاسات «${esc(it.model)}»</button>`:''}
     ${it.id&&can('stock')?`<div class="grid2"><button class="btn" data-act="adjAsk" data-id="${it.id}">جرد / تعديل الكمية</button><button class="btn" data-act="itemLog" data-id="${it.id}">سجل حركة الصنف</button></div>`:''}
     <button class="btn primary block" data-act="saveItem">حفظ الصنف</button>${EDITSCAN&&it.id?'<button class="btn accent block" data-act="saveScanNext">💾 حفظ وامسح الصنف الجاي</button>':''}
     ${it.id&&can('delItem')?`<button class="btn danger block" data-act="delItemAsk" data-id="${it.id}">حذف الصنف</button>`:''}`);
@@ -4561,6 +4563,41 @@ install(){ if(INSTALL){INSTALL.prompt(); INSTALL.userChoice.then(r=>{if(r&&r.out
    <p class="muted" style="margin:0">على اللابتوب: بكروم أو إيدج، اضغط أيقونة التثبيت بآخر شريط العنوان.</p>`}
    <label for="instUrl">رابط التطبيق<input id="instUrl" readonly value="${esc(url)}" dir="ltr"></label><button class="btn block" data-act="copy" data-id="instUrl">نسخ الرابط</button>`)},
 wholesale(){const c=cart(); c.wholesale=!c.wholesale; render(); toast(c.wholesale?'سعر الجملة مفعّل لهالسلة':'رجع سعر المفرّق')},
+clothOn(){ if(isSeller2()){ toast('فعّلها من الجهاز الأساسي'); return } S.cloth=true; S.bizType=S.bizType||'ملابس'; audit('تفعيل وضع محل الملابس'); save(); render(); toast('تفعّل وضع محل الملابس') },
+clothOff(){ if(isSeller2()){ toast('الغيها من الجهاز الأساسي'); return } S.cloth=false; audit('إلغاء وضع محل الملابس'); save(); render(); toast('رجع الوضع العادي. أصنافك كلها زي ما هي') },
+clothNew(){ if(!canItems()) return; CLM={name:'',code:'',cost:'',price:'',szSet:'ab',sizes:['S','M','L','XL'],colors:'',szX:''}; A.clothNew2() },
+clothSet(d){ if(!CLM) return; CLM.name=($('#cmName')||{}).value||''; CLM.code=($('#cmCode')||{}).value||''; CLM.cost=($('#cmCost')||{}).value||''; CLM.price=($('#cmPrice')||{}).value||''; CLM.colors=($('#cmColors')||{}).value||''; CLM.szX=($('#cmSizeX')||{}).value||''; CLM.szSet=d.k; CLM.sizes=(CL_SETS[d.k]||[]).slice(0,d.k==='ab'?4:d.k==='shoe'?5:4); A.clothNew2() },
+clothNew2(){ const c=CLM; openSheet(`${sheetHead('👕 موديل جديد')}<label for="cmName">اسم الموديل<input id="cmName" value="${esc(c.name)}"></label><label for="cmCode">رقم الموديل (اختياري)<input id="cmCode" value="${esc(c.code)}"></label>
+  <div class="grid2"><label for="cmCost">سعر التكلفة<input id="cmCost" type="number" inputmode="decimal" min="0" step="any" value="${esc(c.cost)}"></label><label for="cmPrice">سعر البيع<input id="cmPrice" type="number" inputmode="decimal" min="0" step="any" value="${esc(c.price)}"></label></div>
+  <div class="grid2" style="gap:6px">${[['ab','حروف S-XL'],['num','أرقام 36-48'],['shoe','أحذية'],['kid','أطفال'],['free','فري سايز']].map(([k,t])=>`<button class="btn sm${c.szSet===k?' primary':''}" data-act="clothSet" data-k="${k}">${t}</button>`).join('')}</div>
+  <div id="clSizes">${clSizesHtml()}</div>
+  <label for="cmSizeX">مقاس ثاني (اختياري، افصل بفاصلة)<input id="cmSizeX" value="${esc(c.szX||'')}" placeholder="مثلاً: 50, 52"></label>
+  <label for="cmColors">الألوان (افصل بفاصلة، أو اتركها فاضية)<input id="cmColors" value="${esc(c.colors)}" placeholder="أسود, أبيض, أزرق"></label>
+  <button class="btn primary block" data-act="clothNext">التالي: الكميات</button>`) },
+clothSz(d){ if(!CLM) return; const i=CLM.sizes.indexOf(d.s); if(i>=0) CLM.sizes.splice(i,1); else CLM.sizes.push(d.s); const el=$('#clSizes'); if(el) el.innerHTML=clSizesHtml() },
+clothNext(){ const c=CLM; if(!c) return; const v=id=>(($('#'+id)||{}).value||'').trim(); c.name=v('cmName'); c.code=v('cmCode'); c.cost=v('cmCost'); c.price=v('cmPrice'); c.colors=v('cmColors'); c.szX=v('cmSizeX');
+  const sizes=[...new Set(c.sizes.concat(c.szX.split(/[,،]/).map(x=>x.trim()).filter(Boolean)))], colors=[...new Set(c.colors.split(/[,،]/).map(x=>x.trim()).filter(Boolean))];
+  if(!c.name){toast('اكتب اسم الموديل');return} if(!(parseFloat(c.price)>0)){toast('اكتب سعر البيع');return} if(!sizes.length){toast('اختار مقاس واحد على الأقل');return}
+  if(sizes.length*Math.max(1,colors.length)>80){toast('كتير: أقصى 80 قطعة بالموديل الواحد');return}
+  if(S.items.some(i=>i.model===c.name)){toast('في موديل بنفس الاسم. استعمل اسم ثاني أو ضيف مقاس من الصنف نفسه');return}
+  c.list=[]; (colors.length?colors:['']).forEach(co=>sizes.forEach(sz=>c.list.push({sz,co})));
+  openSheet(`${sheetHead('الكمية لكل قطعة')}<p class="fh" style="margin:0">«${esc(c.name)}»: اكتب كم قطعة عندك من كل مقاس${colors.length?' ولون':''}. اللي بدون كمية بتنعمل بصفر.</p>
+  <div class="list">${c.list.map((x,i)=>`<label class="li" for="cq${i}" style="gap:8px"><span>${esc(x.sz)}${x.co?' · '+esc(x.co):''}</span><input id="cq${i}" type="number" inputmode="numeric" min="0" step="1" style="width:90px" placeholder="0"></label>`).join('')}</div>
+  <label for="cmMin">ينبهني لما تقل القطعة عن<input id="cmMin" type="number" inputmode="numeric" min="0" value="1"></label>
+  <button class="btn primary block" data-act="clothSave">إنشاء ${c.list.length} قطعة</button>`) },
+clothSave(){ const c=CLM; if(!c||!c.list||!canItems()) return; if(!needActive()) return; const cost=r2(parseFloat(c.cost)||0), price=r2(parseFloat(c.price)||0), min=Math.max(0,Math.round(parseFloat(($('#cmMin')||{}).value)||0)); if(!costSane(cost,price)) return;
+  let n=0, skip=0, t0=Date.now(); const used=new Set(), codes=c.list.map(()=>{ let k; do{ k=newInternalCode() }while(S.items.some(y=>y.barcode===k)||used.has(k)); used.add(k); return k }); /* الباركودات كلها بالأول: الجهاز التابع بيرجّع عدّاد الباركود بعد كل عملية، فلو ولّدناهم واحد واحد بيتكرروا */
+  c.list.forEach((x,i)=>{ const q=Math.max(0,Math.round(parseFloat(($('#cq'+i)||{}).value)||0)), name=`${c.name} - ${x.sz}${x.co?' - '+x.co:''}`;
+    if(S.items.some(y=>y.name===name)){ skip++; return }
+    const data={name,barcode:codes[i],cost,price,qty:q,wqty:0,min,cartonSize:0,cartonPrice:0,exp:'',byWeight:false,priceW:0,promoBuy:0,promoGet:0,unitName:'',packs:[],img:'',noCost:cost>0?0:1,model:c.name,msize:x.sz,mcolor:x.co,...(c.code?{mcode:c.code}:{})};
+    if(isSeller2()) opQueue({id:opId(),k:'item',ts:t0+i,who:opWho(),iid:0,oname:'',obar:'',oqty:0,data}); else { S.items.push({id:S.nextId++,...data}); }
+    n++ });
+  if(!isSeller2()) audit(`إضافة موديل ${c.name}: ${n} قطعة`); save(); CLM=null; closeSheet(); render(); toast(`✓ انعمل ${n} قطعة${skip?`، وتخطّى ${skip} موجودة`:''}`) },
+clothView(d){ const a=(clModels()[d.m]||[]); if(!a.length){toast('ما لقيت الموديل');return}
+  const sizes=[...new Set(a.map(i=>i.msize||''))], colors=[...new Set(a.map(i=>i.mcolor||''))], g=(sz,co)=>a.find(i=>(i.msize||'')===sz&&(i.mcolor||'')===co), tot=a.reduce((x,i)=>x+(+i.qty||0),0);
+  openSheet(`${sheetHead('👕 '+d.m)}<p class="muted" style="margin:0">المجموع <b class="num">${tot}</b> قطعة · السعر <b class="num">${fx(a[0].price)}</b> ₪</p>
+  <div style="overflow-x:auto"><table class="acct"><tr><th></th>${sizes.map(s=>`<th>${esc(s)}</th>`).join('')}</tr>${colors.map(co=>`<tr><th>${esc(co||'—')}</th>${sizes.map(sz=>{ const it=g(sz,co); return `<td style="text-align:center">${it?(it.qty<=0?`<b style="color:var(--bad,#c0392b)">0</b>`:`<b class="num">${it.qty}</b>`):'·'}</td>` }).join('')}</tr>`).join('')}</table></div>
+  <p class="fh" style="margin:0">اضغط على قطعة لتعديلها أو طباعة باركودها:</p><div class="list">${a.map(i=>`<button class="li" data-act="editItem" data-id="${i.id}"><span>${esc(i.msize||'')}${i.mcolor?' · '+esc(i.mcolor):''}</span><b class="num">${i.qty}</b></button>`).join('')}</div>`) },
 variant(d){const it=itemById(d.id); closeSheet(); A.editItem({id:0}); setTimeout(()=>{$('#fName').value=it.name+' - '; $('#fCost').value=it.cost; $('#fPrice').value=it.price; $('#fPw').value=it.priceW||''; $('#fMin').value=it.min; $('#fName').focus()},30)},
 priceWa(){const lines=S.items.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).filter(i=>i.qty>0).map(i=>`▫️ ${i.name}: ${fx(i.price)} ₪${i.promoBuy>0?` (اشتري ${i.promoBuy} وخذ ${i.promoGet} مجانًا)`:''}`);
   const txt=`🛒 قائمة أسعار ${S.shop}\n\n${lines.join('\n')}\n\nللطلب ابعتلنا رسالة هون.`;
@@ -5114,8 +5151,17 @@ const tplCard=()=>`<div class="card" style="gap:10px"><h2>📦 أصناف جاه
 /* إلغاء تفعيل القالب: ما بينحذف ولا صنف. الأصناف اللي ما انستعملت بتنشال على جنب (S.tplOff) وبترجع عند التفعيل مرة ثانية */
 const tplUsedIds=()=>{ const t=JSON.stringify({a:S.sales,b:S.purchases,c:S.adjusts,d:S.returns,e:typeof carts!=='undefined'?carts:null,f:S.batches||null}); const u=new Set(); for(const m of t.matchAll(/"(?:itemId|iid)":(\d+)/g)) u.add(+m[1]); return u };
 const tplSplit=k=>{ const u=tplUsedIds(), off=[], keep=[]; S.items.forEach(i=>{ if(i.tpl!==k){return} ((+i.qty||0)!==0||(+i.cost||0)>0||u.has(i.id)?keep:off).push(i) }); return {off,keep} };
+
+/* ===== محل ملابس: نفس السوبر ماركت + موديل بمقاسات وألوان. كل مقاس/لون صنف عادي لحاله (باركود، كمية، سعر)، فما في أي بنية بيانات جديدة. بيتولّد بنفس طريقة «حفظ الصنف» بالضبط ===== */
+const CL_SETS={ab:['XS','S','M','L','XL','XXL','3XL'],num:['36','38','40','42','44','46','48'],shoe:['36','37','38','39','40','41','42','43','44','45'],kid:['2','4','6','8','10','12','14','16'],free:['فري سايز']};
+let CLM=null;
+const clModels=()=>{ const m={}; S.items.forEach(i=>{ if(i.model){ (m[i.model]=m[i.model]||[]).push(i) } }); return m };
+const clSizesHtml=()=>(CL_SETS[CLM.szSet]||[]).map(z=>`<button class="btn sm${CLM.sizes.includes(z)?' primary':''}" data-act="clothSz" data-s="${esc(z)}">${esc(z)}</button>`).join('');
+function clothModelsCard(){ const m=clModels(), ks=Object.keys(m); if(!ks.length) return '';
+  return `<div class="card" style="gap:6px"><b>👕 الموديلات (${ks.length})</b><div class="list">${ks.map(k=>{ const a=m[k], q=a.reduce((x,i)=>x+(+i.qty||0),0), lo=a.filter(i=>i.qty<=0).length; return `<button class="li" data-act="clothView" data-m="${esc(k)}"><span><span class="t">${esc(k)}</span><br><span class="muted">${a.length} قطعة بالجدول${lo?` · ❌ ${lo} خالص`:''}</span></span><b class="num">${q}</b></button>` }).join('')}</div></div>` }
+
 function pBizView(){ const on=!!S.pharm;
-  return back('مجال العمل')+`<button class="rbiz" data-act="${chC().on?'openSub" data-s="chg':'chPitch'}"><span class="rbi"><img src="icons/biz2/mobile.svg" alt="" style="width:40px;height:40px"></span><span class="rbt"><b>نقطة شحن جوالات</b><small>${chC().on?'✓ مفعّلة · افتح الغرف':'استلام الجوالات بالغرف والورق وتسليمها بالرقم'}</small></span><span class="rbg">${chC().on?'فتح ‹':'تفعيل ‹'}</span></button>`+tplCard()+hint('اختار نوع شغلك. إذا اخترت <b>صيدلية</b> بيتحوّل التطبيق كله لنظام صيدلية: تاريخ انتهاء وتشغيلة لكل كمية، البيع بالعلبة والشريط والحبة، الاسم العلمي والبدائل، ومنع بيع المنتهي. الميزان والبيع بالكيلو بيختفوا.')+`
+  return back('مجال العمل')+`<div class="card" style="gap:8px"><b>👕 محل ملابس</b>${S.cloth?`<div class="rempill"><span>✓ مفعّل</span></div><p class="muted" style="margin:0">نفس شاشات السوبر ماركت، مع إضافة «موديل جديد» بمقاسات وألوان (كل مقاس ولون قطعة وباركود لحاله) وجدول المقاسات لكل موديل. لو ألغيت بتضل كل أصنافك زي ما هي.</p><button class="btn block" data-act="clothOff">إلغاء وضع الملابس</button>`:`<p class="muted" style="margin:0">لمحل الملابس والأحذية: موديل بمقاسات وألوان بضغطة، وجدول بالكميات لكل مقاس. نفس شاشات السوبر ماركت، وما بيتغيّر أي صنف عندك.</p><button class="btn primary block" data-act="clothOn">تفعيل وضع محل الملابس</button>`}</div><button class="rbiz" data-act="${chC().on?'openSub" data-s="chg':'chPitch'}"><span class="rbi"><img src="icons/biz2/mobile.svg" alt="" style="width:40px;height:40px"></span><span class="rbt"><b>نقطة شحن جوالات</b><small>${chC().on?'✓ مفعّلة · افتح الغرف':'استلام الجوالات بالغرف والورق وتسليمها بالرقم'}</small></span><span class="rbg">${chC().on?'فتح ‹':'تفعيل ‹'}</span></button>`+tplCard()+hint('اختار نوع شغلك. إذا اخترت <b>صيدلية</b> بيتحوّل التطبيق كله لنظام صيدلية: تاريخ انتهاء وتشغيلة لكل كمية، البيع بالعلبة والشريط والحبة، الاسم العلمي والبدائل، ومنع بيع المنتهي. الميزان والبيع بالكيلو بيختفوا.')+`
    <div class="card" style="gap:10px">${on?`<div class="rempill"><span>💊 نظام الصيدلية مفعّل</span></div>
      <p class="muted" style="margin:0">بدك ترجع لنظام المحل العادي؟ اكتب <b>إلغاء</b> واضغط. بياناتك (التشغيلات والأدوية) بتضل محفوظة.</p>
      <input id="pAct" autocomplete="off" placeholder="اكتب: إلغاء"><button class="btn block" data-act="pActGo">رجوع لنظام المحل العادي</button>`

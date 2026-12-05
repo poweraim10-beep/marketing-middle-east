@@ -83,7 +83,7 @@
   "recoverOps": [
    "recoverOps",
    1,
-   "b7fa9f95a7c0"
+   "1215779d194c"
   ],
   "restoreFromIdb": [
    "restoreFromIdb",
@@ -385,6 +385,10 @@
   ],
   "ba420675fbfd": [
    "trashPut('party',JSON.parse(JSON.stringify(c)),'حساب زبون: '+c.name+(b>0?` (دين ${fx(b)} ₪",
+   1
+  ],
+  "bc5e52884663": [
+   "if(isSeller2()) opQueue({id:opId(),k:'item',ts:t0+i,who:opWho(),iid:0,oname:'',obar:'',oqt",
    1
   ],
   "c0e042586919": [
