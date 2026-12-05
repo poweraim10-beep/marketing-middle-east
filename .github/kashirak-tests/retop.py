@@ -46,6 +46,6 @@ with sync_playwright() as p:
     pg,sid=page('main'); align(pg,opj); q0=pg.evaluate(VIEW,sid)['q']
     pg.evaluate("(j)=>{ const o=JSON.parse(j)[0]; applyOp(JSON.parse(JSON.stringify(o))); const o2=Object.assign({},o,{id:'second-op',ts:o.ts+5}); applyOp(o2) }",opj); v=pg.evaluate(VIEW,sid)
     ok('عمليتين مختلفتين كل وحدة 2 من أصل 3: بينقص الثانية لحد الباقي (1) بس، والمخزون +3 مش +4',v['ret']=={'0':3} and v['q']==q0+3,(q0,v)); pg.close()
-    pg,sid=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('retAsk'),b:SELLER_NO.has('doReturn'),d:SELLER_NO.has('supPre'),f:SELLER_NO.has('wipe')})")
-    ok('الإرجاع مفتوح، ودفع المورد المسبق ومسح البيانات لسا مقفلين',not r['a'] and not r['b'] and r['d'] and r['f'],r); pg.close()
+    pg,sid=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('retAsk'),b:SELLER_NO.has('doReturn'),d:SELLER_NO.has('staffNew'),f:SELLER_NO.has('wipe')})")
+    ok('الإرجاع مفتوح، وإضافة عامل ومسح البيانات لسا مقفلين',not r['a'] and not r['b'] and r['d'] and r['f'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

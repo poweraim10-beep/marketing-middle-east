@@ -1434,6 +1434,12 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
           opAudit(op,`تسجيل فاتورة ${s.id} دين على ${c.name}: ${fx(a)} ₪`) } } }
     else if(op.k==='rec'&&op.t==='chdel'){ /* حذف شحنة/بطاقة من أي جهاز: نفس منطق الحذف المباشر. لو الجوال انسلّم أو البطاقة انستعملت أو انحذفت قبل، بنتخطى وبنسجّل بالسجل */
       const ok=op.kind==='k'?chCardDelDo(op.created,w=>opAudit(op,w)):chgDelDo(op.created,w=>opAudit(op,w)); if(!ok) opAudit(op,`حذف ${op.kind==='k'?'بطاقة':'شحنة'} شحن ما انطبق (انسلّمت أو انستعملت أو انحذفت قبل)`) }
+    else if(op.k==='rec'&&op.t==='closeday'){ /* إقفال صندوق من أي جهاز: نفس السجل، وما بنكرر إقفال بنفس الوقت */
+      if(!S.closes.some(x=>x.ts===op.ts)){ const exp=r2(+op.expected||0), cnt=r2(+op.counted||0); if(r2(cnt-exp)!==0) opAudit(op,`إقفال صندوق بفرق ${fx(cnt-exp)} ₪`); S.closes.push({ts:op.ts,expected:exp,counted:cnt,diff:r2(cnt-exp)}) } }
+    else if(op.k==='rec'&&op.t==='delitem'){ /* حذف صنف من أي جهاز: للسلة ومعه سجل، وإذا انحذف قبل بنتخطى */
+      const di=(op.iid&&S.items.find(x=>x.id===op.iid&&x.name===op.iname))||S.items.find(x=>x.name===op.iname); if(di){ opAudit(op,`حذف صنف ${di.name}`); trashPut('item',JSON.parse(JSON.stringify(di)),'صنف: '+di.name); S.items=S.items.filter(i=>i!==di) } }
+    else if(op.k==='rec'&&op.t==='delparty'){ /* حذف حساب زبون من أي جهاز: للسلة ومعه سجل */
+      const c=(op.pid&&S.customers.find(x=>x.id===op.pid&&String(x.name).trim()===String(op.pname||'').trim()))||S.customers.find(x=>String(x.name).trim()===String(op.pname||'').trim()); if(c){ const b=balance(c); trashPut('party',JSON.parse(JSON.stringify(c)),'حساب زبون: '+c.name+(b>0?` (دين ${fx(b)} ₪)`:'')); S.customers=S.customers.filter(x=>x!==c); opAudit(op,`حذف حساب زبون ${c.name}${b>0?' (دين '+fx(b)+' ₪)':''}`) } }
     else if(op.k==='rec'&&op.t==='ret'){ /* إرجاع من أي جهاز: نفس حساب doReturn بالضبط، والكمية ما بتزيد عن الباقي من الفاتورة */
       const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
       if(s&&!S.returns.some(r=>r.id===op.ts&&r.saleId===s.id)){ s.ret=s.ret||{}; const sub=s.lines.reduce((a,l)=>a+l.price*l.count,0)||1, k=(s.total-(s.fee||0))/sub, lines=[];
@@ -4093,7 +4099,10 @@ saveItem(){
   save(); closeSheet(); render(); toast('تم حفظ الصنف');
 },
 delItemAsk(d){const di=itemById(d.id); if(!di) return; openSheet(`${sheetHead('حذف الصنف')}<p style="margin:0">هل أنت متأكد من حذف هذا الصنف؟ <b>${esc(di.name)}</b></p><p class="muted" style="margin:0">الفواتير والمبيعات القديمة اللي فيها هذا الصنف بتضل زي ما هي بالسجلات.</p><button class="btn danger block" data-act="delItem" data-id="${di.id}">نعم، احذف الصنف</button><button class="btn block" data-act="close">لا، رجوع</button>`)},
-delItem(d){const di=itemById(d.id); if(di){ audit(`حذف صنف ${di.name}`); trashPut('item',JSON.parse(JSON.stringify(di)),'صنف: '+di.name) } S.items=S.items.filter(i=>i.id!==+d.id); carts.forEach(c=>c.lines=c.lines.filter(l=>l.itemId!==+d.id)); save(); closeSheet(); render(); toast('تم حذف الصنف')},
+delItem(d){const di=itemById(d.id);
+  /* جهاز مش أساسي: بيبعت الحذف كعملية للأساسي (بيدوّر على الصنف بالرقم والاسم) */
+  if(isSeller2()&&di){ opQueue({id:opId(),k:'rec',t:'delitem',ts:Date.now(),who:opWho(),iid:di.id,iname:di.name}); carts.forEach(c=>c.lines=c.lines.filter(l=>l.itemId!==+d.id)); closeSheet(); render(); toast('تم حذف الصنف'); return }
+  if(di){ audit(`حذف صنف ${di.name}`); trashPut('item',JSON.parse(JSON.stringify(di)),'صنف: '+di.name) } S.items=S.items.filter(i=>i.id!==+d.id); carts.forEach(c=>c.lines=c.lines.filter(l=>l.itemId!==+d.id)); save(); closeSheet(); render(); toast('تم حذف الصنف')},
 addParty(d){const w=WORD[d.kind];openSheet(`${sheetHead(w.one+' جديد')}<label for="cName">الاسم<input id="cName"></label><label for="cPhone">رقم الجوال<input id="cPhone" inputmode="tel" placeholder="اختياري"></label><button class="btn primary block" data-act="saveParty" data-kind="${d.kind}" data-from="${d.from||''}">حفظ</button>`)},
 saveParty(d){const n=$('#cName').value.trim(); if(!n){toast('اكتب الاسم');return}
   /* جهاز مش أساسي: بيبعت إضافة الزبون/المورد كعملية للأساسي (الأساسي بيدوّر عليه بالاسم، فما بينعمل مكرر)، بدل ما يستنى استلام الدور. من شاشة الشراء بنحوّل الدور لأنه بيختار المورد بنفس الشاشة */
@@ -4248,7 +4257,10 @@ addExp(){const n=$('#exName').value.trim(), a=r2(parseFloat($('#exAmt').value)||
 exQ(d){ const n=$('#exName'), a=$('#exAmt'); if(n) n.value=d.n; if(a){a.value=d.a; a.focus()} if(d.p&&EXPER[d.p]) A.exPer({p:d.p}) },
 exPer(d){ EXP_PER=d.p; document.querySelectorAll('[data-act=exPer]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===d.p)); const h=$('#exHint'); if(h) h.innerHTML=expHint() },
 delExp(d){ const e=S.expenses.find(x=>x.id===+d.id); if(!e) return; if(!confirm(`حذف مصروف «${e.name}» (${fx(e.amt)} ₪)؟`)) return; S.expenses=S.expenses.filter(x=>x.id!==e.id); audit(`حذف مصروف ${e.name} ${fx(e.amt)} ₪`); save(); render(); toast('انحذف المصروف')},
-closeDay(){const d=drawer(), raw=$('#cnt').value, counted=raw===''?d.expected:r2(parseFloat(raw)||0); if(r2(counted-d.expected)!==0) audit(`إقفال صندوق بفرق ${fx(counted-d.expected)} ₪`);
+closeDay(){const d=drawer(), raw=$('#cnt').value, counted=raw===''?d.expected:r2(parseFloat(raw)||0);
+  /* جهاز مش أساسي: بيبعت الإقفال كعملية للأساسي (نفس الأرقام اللي شافها)، بدل ما يستنى استلام الدور */
+  if(isSeller2()){ const ts=Date.now(); opQueue({id:opId(),k:'rec',t:'closeday',ts,who:opWho(),expected:d.expected,counted}); render(); toast('تم إقفال الصندوق'); return }
+  if(r2(counted-d.expected)!==0) audit(`إقفال صندوق بفرق ${fx(counted-d.expected)} ₪`);
   S.closes.push({ts:Date.now(),expected:d.expected,counted,diff:r2(counted-d.expected)}); save(); render(); toast('تم إقفال الصندوق')},
 saveSet(){S.shop=$('#stShop').value.trim()||S.shop; const r=parseFloat($('#stRate').value); if(r>0) S.rate=r2(r);
   const rj=parseFloat($('#stRateJ').value); if(rj>0) S.rateJ=r2(rj); const f=parseFloat($('#stFee').value); if(f>=0&&f<=50){ if(f!==S.appFee) audit(`رسوم التطبيق صارت ${f}%`); S.appFee=r2(f)}
@@ -4601,6 +4613,7 @@ async addOldDebt(d){ const kind=d.kind==='suppliers'?'suppliers':'customers', c=
   c.ledger.push({ts:dts,amt:a,note:'دين سابق'+(note?': '+note:''),photo:pid||undefined,...(cur?{cur}:{})}); audit(`إضافة دين سابق ${fx(a)} ${CURS[cur||'ILS']} ${kind==='suppliers'?'للمورد':'على'} ${c.name}${dtxt}`); save(); render(); A.party({kind,id:c.id}); toast('انضاف الدين السابق')},
 delParty(d){ const c=S.customers.find(x=>x.id===+d.id); if(!c) return; const b=balance(c);
   if(!confirm(`حذف حساب «${c.name}» كامل؟${b>0?`\nعليه دين ${fx(b)} ₪ وبينحذف مع الحساب.`:''}\nبيضل بسلة المحذوفات وبتقدر ترجّعه.`)) return;
+  if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'delparty',ts:Date.now(),who:opWho(),pid:c.id,pname:c.name}); closeSheet(); render(); toast('انحذف الحساب'); return }
   trashPut('party',JSON.parse(JSON.stringify(c)),'حساب زبون: '+c.name+(b>0?` (دين ${fx(b)} ₪)`:'')); S.customers=S.customers.filter(x=>x.id!==c.id); audit(`حذف حساب زبون ${c.name}${b>0?' (دين '+fx(b)+' ₪)':''}`); save(); closeSheet(); render(); toast('انحذف الحساب')},
 saveScanNext(){ const n=S.items.length; A.saveItem(); if(!$('#sheet.open')) setTimeout(()=>openScan('edit'),350) },
 iCat(d){ ICAT=d.c||''; render() },
@@ -4952,7 +4965,7 @@ function cloudViewOnly(){openSheet(`${sheetHead('هذا الجهاز للمتا�
 const CASH_ITEM=new Set(['editItem','saveItem','genCode','variant']);
 const canItems=()=>can('items');
 const OWNER_ONLY=new Set(['dressDelAsk','dressDelGo','chOff','chCfgSave','scaleSave','savePt','daySum','supOrder','supOrderGo','trashBack','trashOpen','rentDelAsk','rentDelGo','edInv','saleDebtAsk','saleDebtGo','edInvSave','editSaleAsk','editSale','delSaleAsk','delSale','multiSet','devDrop','delExp','cloudNew','cloudNewGo','cloudOut','cloudOutGo','switchAcct','switchGo','cloudTake','cloudTakeGo','cloudLogin','adjAsk','doAdj','itemLog','doReturn','editItem','saveItem','delItem','genCode','refund','openSub','wipeAsk','wipe','bkIn','bkOut','bkFile','closeDay','addBuy','confirmPay','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRej','faceRejClear','punchDel','staffView','addStaff','setLoc','delStaff','chqSet','addChq','saveLoy','redeem','makePlan','dropPlan','csv','variant','photoClear','retAsk','retAll','topUp','dropHeld','saveSet','savePin','addExp','importItems','doImport','pdfGo','pdfMake','pdfAll','pdfPer']);
-SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale','addBuy','edInv','edInvQ','edInvRm','edInvAdd','edInvSave','editSaleAsk','editSale'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
+SELLER_NO.delete('addOldDebt'); SELLER_NO.delete('saleDebtGo'); ['addParty','saveParty','debtNew','debtNewGo','topUp','retAsk','retAll','doReturn','delSaleAsk','delSale','addBuy','edInv','edInvQ','edInvRm','edInvAdd','edInvSave','editSaleAsk','editSale','closeDay','supPre','delItem','delParty'].forEach(a=>SELLER_NO.delete(a)); /* إضافة زبون/مورد بتنبعت كعملية من أي جهاز (انظر saveParty) */ /* الدين القديم بيتبعت كعملية من أي جهاز (انظر addOldDebt) */
 ['chDelAsk','chDelGo','chCardDelAsk','chCardDelGo'].forEach(a=>OWNER_ONLY.add(a)); /* حذف شحنة/بطاقة: للمالك بس، وبينبعت كعملية من أي جهاز */
 /* ===================== نظام الصيدلية =====================
    بيتفعّل من المزيد ← مجال العمل. المحلات اللي ما فعّلت ما بيتغيّر عندها إشي.
@@ -6004,6 +6017,7 @@ rentOff(){ closeSheet(); S.rentOn=0; S.rentSide=0; audit('إلغاء تفعيل 
 rentTab(d){ RENTV=d.v; render() },
 rPg(d){ if(['rcan','ropen','rpost'].includes(d.s)) RCQ=''; if(d.s==='rday'){ RPGD=d.v==='1'?rTm():d.v==='x'?(RPGD||rToday()):rToday() } if(d.s==='rwork') RWD=''; A.openSub({s:d.s}); if(d.v==='x') setTimeout(()=>{ const i=$('#rpgIn'); if(i){ try{ i.showPicker() }catch(e){ i.focus() } } },200) },
 supPre(d){ const c=S.suppliers.find(x=>x.id===+d.id), a=r2(+(($('#spAmt')||{}).value)||0), det=String(($('#spDet')||{}).value||'').trim().slice(0,120); if(!c) return; if(a<=0){ toast('اكتب المبلغ'); return }
+  if(isSeller2()){ const at=Date.now(); opQueue({id:opId(),k:'rec',t:'led',ts:at,who:opWho(),kind:'suppliers',pid:c.id,pname:c.name,pphone:c.phone||'',bname:c.name,e:{ts:at,amt:-a,note:'دفع مسبق للمورد',...(det?{det}:{})}}); opQueue({id:opId(),k:'rec',t:'add',coll:'audit',ts:at,x:{ts:at,who:opWho(),what:`دفع مسبق ${fx(a)} ₪ للمورد ${c.name}`}}); render(); A.party({kind:'suppliers',id:c.id}); toast(`✓ انسجل ${fx(a)} ₪`); return }
   c.ledger.push({ts:Date.now(),amt:-a,note:'دفع مسبق للمورد',...(det?{det}:{})}); audit(`دفع مسبق ${fx(a)} ₪ للمورد ${c.name}`); save(); render(); A.party({kind:'suppliers',id:c.id}); toast(`✓ انسجل ${fx(a)} ₪ · ${balance(c)<0?'إلك عنده '+fx(-balance(c))+' ₪':'الباقي إله '+fx(balance(c))+' ₪'}`) },
 permStaff(d){ const st=S.staff.find(x=>x.id===+d.id); if(!st) return; const P=st.perm;
   openSheet(`${sheetHead('🔐 صلاحيات '+esc(st.name))}${st.pin?'':`<p class="pdup" style="margin:0">${esc(st.name)} ما إله رمز 4 أرقام، فما بيقدر يختار اسمه على الكاشير. حطّله رمز من صفحته بقسم العمال.</p>`}

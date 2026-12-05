@@ -45,6 +45,6 @@ with sync_playwright() as p:
     # فاتورة فيها إرجاع: بتنرفض من الشاشة
     pg,sid=page('seller'); pg.evaluate("(sid)=>{ S.sales.find(x=>x.id===sid).ret={0:1}; BASE=JSON.stringify(S) }",sid); pg.evaluate(GO,{'sid':sid,'d':1}); pg.wait_for_timeout(400)
     ok('فاتورة فيها إرجاع: ما انبعتت عملية',pg.evaluate("()=>OPQ.length")==0); pg.close()
-    pg,sid=page('seller'); r=pg.evaluate("()=>({e:SELLER_NO.has('edInvSave'),a:SELLER_NO.has('edInv'),s:SELLER_NO.has('supPre'),w:SELLER_NO.has('wipe')})")
+    pg,sid=page('seller'); r=pg.evaluate("()=>({e:SELLER_NO.has('edInvSave'),a:SELLER_NO.has('edInv'),s:SELLER_NO.has('staffNew'),w:SELLER_NO.has('wipe')})")
     ok('تعديل الفاتورة مفتوح، والباقي (دفع مسبق للمورد، مسح البيانات) لسا مقفل',not r['e'] and not r['a'] and r['s'] and r['w'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

@@ -43,6 +43,6 @@ with sync_playwright() as p:
     pg,sid=page('main'); n1=pg.evaluate("()=>S.customers.length"); pg.evaluate("(j)=>{ const ops=JSON.parse(j); S.sales.find(x=>x.id===ops[0].sid).ts=ops[0].sts; JSON.parse(j).forEach(o=>applyOp(o)); JSON.parse(j).forEach(o=>applyOp(o)) }",opj); v=pg.evaluate(VIEW,sid)
     ok('زبون جديد: انعمل مرة وحدة عند الأساسي وعليه الدين',v['ncust']==n1+1 and v['cname']=='زبون جديد كلياً' and v['pays']['debt']==3 and len(v['led'])==1,v); pg.close()
     # 5) الصلاحيات: saleDebtGo ما عاد بدها الأساسي، والباقي لسا
-    pg,sid=page('seller'); r=pg.evaluate("()=>({go:SELLER_NO.has('saleDebtGo'),edInv:SELLER_NO.has('wipe'),edInvSave:SELLER_NO.has('supPre')})")
-    ok('saleDebtGo مفتوحة للجهاز التابع، ودفع المورد المسبق لسا مقفل',r['go'] is False and r['edInv'] and r['edInvSave'],r); pg.close()
+    pg,sid=page('seller'); r=pg.evaluate("()=>({go:SELLER_NO.has('saleDebtGo'),edInv:SELLER_NO.has('wipe'),edInvSave:SELLER_NO.has('staffNew')})")
+    ok('saleDebtGo مفتوحة للجهاز التابع، وإضافة عامل لسا مقفل',r['go'] is False and r['edInv'] and r['edInvSave'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

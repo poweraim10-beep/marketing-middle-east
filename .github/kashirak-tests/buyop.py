@@ -39,6 +39,6 @@ with sync_playwright() as p:
         ok(f'[{tag}] الأساسي مباشرة: نفس نتيجة العملية بالضبط (كمية، تكلفة، سعر، مشتريات، دين المورد)',vd['q']==vm['q'] and vd['cost']==vm['cost'] and vd['price']==vm['price'] and vd['last']==vm['last'] and vd['led']==vm['led'] and vd['sitems']==vm['sitems'] and vd['aud']==vm['aud'] and pg.evaluate("()=>OPQ.length")==0,(vd,vm)); pg.close()
     pg=page('seller'); pg.evaluate("()=>{ PHOTO.data='data:image/png;base64,AAAA'; PHOTO.id='' }"); pg.evaluate(GO,{'qty':'2','cost':'3','paid':'cash','sup':0}); pg.wait_for_timeout(800)
     ok('شراء معه صورة: بيحوّل الدور (مش عملية)',('/main' in pg.evaluate("()=>window.__api.map(x=>x[0])")) and pg.evaluate("()=>OPQ.filter(o=>o.t==='buy').length")==0,pg.evaluate("()=>window.__api.map(x=>x[0])")); pg.close()
-    pg=page('seller'); r=pg.evaluate("()=>({b:SELLER_NO.has('addBuy'),e:SELLER_NO.has('wipe'),s:SELLER_NO.has('supPre')})")
+    pg=page('seller'); r=pg.evaluate("()=>({b:SELLER_NO.has('addBuy'),e:SELLER_NO.has('wipe'),s:SELLER_NO.has('staffNew')})")
     ok('الشراء مفتوح، ومسح البيانات لسا مقفل',not r['b'] and r['e'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()

@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "c8ce952f631c"
+   "36f944bc3b6a"
   ],
   "applyRemote": [
    "applyRemote",
@@ -243,6 +243,10 @@
    "if(x.k==='chcard'){ if((S.chCards||[]).some(y=>y.id===d.id)) return 'البطاقة موجودة أصلًا'",
    1
   ],
+  "0d8e4c4ae1a1": [
+   "const di=(op.iid&&S.items.find(x=>x.id===op.iid&&x.name===op.iname))||S.items.find(x=>x.na",
+   1
+  ],
   "1a4ff622f7cd": [
    "S.charges=S.charges||[]; S.chCards=S.chCards||[]; const cm={}; (op.cards||[]).forEach(c=>{",
    1
@@ -251,8 +255,8 @@
    "sv.forEach(i=>{ const bc=String(i.barcode||'').trim(); if(ids.has(i.id)||(bc&&bars.has(bc)",
    1
   ],
-  "1d7e6b12313d": [
-   "delItem(d){const di=itemById(d.id); if(di){ audit(`حذف صنف ${di.name}`); trashPut('item',J",
+  "1e355a120d12": [
+   "const c=(op.pid&&S.customers.find(x=>x.id===op.pid&&String(x.name).trim()===String(op.pnam",
    1
   ],
   "2b3bc648fc3c": [
@@ -305,6 +309,10 @@
   ],
   "5cd974e5536b": [
    "if(!dr){ const n=v('rfDname'); if(!n){ toast('اكتب اسم الفستان'); return } dr={id:(S.nextI",
+   1
+  ],
+  "61f550c3b706": [
+   "if(di){ audit(`حذف صنف ${di.name}`); trashPut('item',JSON.parse(JSON.stringify(di)),'صنف: ",
    1
   ],
   "63962aa3598b": [

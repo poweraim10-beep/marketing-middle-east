@@ -38,8 +38,8 @@ with sync_playwright() as p:
     pg=page('main'); pg.evaluate(OPEN,{'kind':'customers','id':777,'amt':'16','note':'25/11'}); pg.evaluate(CLICK,{'kind':'customers','id':777}); pg.wait_for_timeout(500); led=pg.evaluate(LED,['customers',777])
     ok('الجهاز الأساسي: الدين بينضاف مباشرة زي قبل',led['n']==1 and led['amt']==16 and pg.evaluate("()=>OPQ.length")==0,led); pg.close()
     # 6) الصلاحيات: addOldDebt ما عاد بدها الأساسي، والباقي لسا
-    pg=page('seller'); h=pg.evaluate("()=>({old:SELLER_NO.has('addOldDebt'),delSale:SELLER_NO.has('supPre'),addParty:SELLER_NO.has('delParty'),n:SELLER_NO.size})")
-    ok('addOldDebt طلعت من قائمة «بدها الأساسي»، والباقي (دفع المورد المسبق، حذف حساب...) لسا فيها',(not h['old']) and h['delSale'] and h['addParty'],h); pg.close()
+    pg=page('seller'); h=pg.evaluate("()=>({old:SELLER_NO.has('addOldDebt'),delSale:SELLER_NO.has('staffNew'),addParty:SELLER_NO.has('delParty'),n:SELLER_NO.size})")
+    ok('addOldDebt طلعت من قائمة «بدها الأساسي»، والباقي (إضافة عامل، حذف حساب...) لسا فيها',(not h['old']) and h['delSale'] and h['addParty'],h); pg.close()
     # 7) استلام الدور فشل (الأساسي عنده شغل ما انرفع): بنسأل، والفورم بيضل
     for code in ('dirty','here'):
         pg=page('seller'); pg.evaluate("(c)=>{ window.__mainMode=c; const os=window.setTimeout; window.setTimeout=(f,t,...a)=>os(f,t>=3000?15:t,...a); window.__asked=0 }",code)
