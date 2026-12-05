@@ -18,6 +18,9 @@ with sync_playwright() as p:
         ok(f'[{sf}] كل خانة تاريخ فيها نص واحد (يوم/شهر/سنة)', r and all(x[1]==1 for x in r) and any(x[3]=='1/12/2026' for x in r), r)
         for nm,st in [('rhome',"A.go({tab:'home'})"),('rent',"A.openSub({s:'rent'})"),('ritems',"A.go({tab:'items'})")]:
             pg.evaluate("()=>{ closeSheet(); "+st+" }"); pg.wait_for_timeout(300); pg.screenshot(path=f'out/wk_{sf}_{nm}.png')
+        try: pg.wait_for_load_state('networkidle',timeout=5000)
+        except Exception: pass
+        pg.wait_for_timeout(1500)  # نخلّي أي طلب شبكة جاري ينتهي قبل ما نسكّر الصفحة (سفاري بيعتبر الطلب المقطوع «access control» غلط)
         ctx.close()
     ok('بدون أخطاء على سفاري', not errs, errs[:5])
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) else 'FAIL'); b.close()
