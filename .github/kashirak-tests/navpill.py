@@ -5,7 +5,7 @@ R=[]
 def ok(n,c,e=''): R.append((n,bool(c),e)); print(('✅' if c else '❌'),n,e,flush=True)
 CHK="""()=>{ const n=document.querySelector('#nav'), bs=[...n.querySelectorAll('button:not(.fab)')]; const cs=getComputedStyle(n), r=n.getBoundingClientRect();
   const clip=bs.filter(b=>{ const t=[...b.childNodes].find(x=>x.nodeType===3&&x.textContent.trim()); if(!t) return false; const rg=document.createRange(); rg.selectNodeContents(t); const w=rg.getBoundingClientRect().width; return w>b.getBoundingClientRect().width-2 }).map(b=>b.innerText.trim());
-  return {radius:parseFloat(cs.borderTopLeftRadius),shadow:cs.boxShadow!=='none',left:r.left,right:innerWidth-r.right,n:bs.length,svg:bs.filter(b=>b.querySelector('svg.ni')).length,cur:bs.filter(b=>b.getAttribute('aria-current')==='page').length,curBg:(bs.find(b=>b.getAttribute('aria-current')==='page')&&getComputedStyle(bs.find(b=>b.getAttribute('aria-current')==='page')).backgroundColor),overflow:document.documentElement.scrollWidth>innerWidth,clip} }"""
+  return {radius:parseFloat(cs.borderTopLeftRadius),shadow:cs.boxShadow!=='none',left:r.left,right:innerWidth-r.right,n:bs.length,svg:bs.filter(b=>b.querySelector('svg.ni')).length,cur:bs.filter(b=>b.getAttribute('aria-current')==='page').length,curBg:(()=>{ const c=bs.find(b=>b.getAttribute('aria-current')==='page'); if(!c) return ''; const g=getComputedStyle(c); return g.backgroundImage!=='none'?'img':g.backgroundColor })(),overflow:document.documentElement.scrollWidth>innerWidth,clip} }"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); errs=[]
     for sch in ('light','dark'):
