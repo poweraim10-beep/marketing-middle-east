@@ -882,6 +882,19 @@ async function admin(env, request, b) {
     let sent = 0; for (const x of subs) { if (await pSend(env, x.endpoint)) sent++; }
     return json({ ok: true, subs: subs.length, sent });
   }
+  if (b === 'shadow' && m === 'GET') { // تجربة جافة (قراءة فقط، بدون أي كتابة): بتطبّق العمليات المعلّقة على لقطة المحل بنفس كود التطبيق، وبترجّع أعداد بس (ما في أسماء ولا أرقام هواتف)
+    const sid = clean(new URL(request.url).searchParams.get('shop') || '', 40);
+    const ex = sid ? await env.DB.prepare('SELECT id FROM ksr_shops WHERE id = ?').bind(sid).first() : null; if (!ex) return err('المحل غير موجود');
+    const raw = await readState(env, sid); if (!raw) return err('ما في لقطة للمحل');
+    const t0 = Date.now(); let txt;
+    if (raw.startsWith('g:')) { const bin = atob(raw.slice(2)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); txt = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    else if (raw.startsWith('p:')) txt = raw.slice(2); else return err('صيغة اللقطة غير معروفة');
+    const rows = (await env.DB.prepare('SELECT data FROM ksr_ops WHERE shop = ? ORDER BY t LIMIT 800').bind(sid).all()).results || [];
+    const ops = rows.map((x) => { try { return JSON.parse(x.data); } catch { return null; } }).filter(Boolean);
+    const cnt = (o) => ({ items: (o.items || []).length, sales: (o.sales || []).length, returns: (o.returns || []).length, customers: (o.customers || []).length, suppliers: (o.suppliers || []).length, ledger: [...(o.customers || []), ...(o.suppliers || [])].reduce((a, c) => a + (c.ledger || []).length, 0), qty: Math.round((o.items || []).reduce((a, i) => a + (+i.qty || 0), 0) * 1000) / 1000 });
+    const before = cnt(JSON.parse(txt)), { makeApp } = await import('./_applyop.mjs'), S = makeApp().run(txt, ops);
+    return json({ ok: true, shop: sid, ops: ops.length, before, after: cnt(S), ms: Date.now() - t0 });
+  }
   if (b === 'flags' && m === 'GET') { // قراءة بس: القائمة المسموحة + قيمة العام + قيمة المحل (إذا انحدد)
     const sid = clean(new URL(request.url).searchParams.get('shop') || '*', 40);
     const rows = (await env.DB.prepare("SELECT shop, v FROM ksr_sig WHERE k = 'flags' AND shop IN ('*', ?)").bind(sid).all()).results || [];
