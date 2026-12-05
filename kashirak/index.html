@@ -2769,9 +2769,10 @@ more(){
     ${grp('تجهيز المحل',[['assets','الأصول الثابتة','الثلاجات والمولّد والرفوف وإهلاكها الشهري','box'],['biz','مجال العمل',(S.pharm?'💊 صيدلية مفعّلة · ':'')+'أصناف جاهزة: سوبر ماركت، صيدلية، خضار، لحوم، ألبان، مخبوزات…','gear'],['inv','تعديل الفاتورة','الاسم والشعار والملاحظة وحجم الورق','list'],['lab','ملصقات الباركود','طباعة ملصقات للأصناف','tag'],...(S.pharm?[['pexp','⏳ تقرير الصلاحية','المنتهي، اللي قرّب، وخسارة المنتهي','list']]:[]),...(S.wh?[['wh','📦 المخزن','بضاعة منفصلة، وإضافة لها ونقلها للمحل','truck']]:[])])}
     ${grp('إضافات',[['rent',S.rentOn?'تأجير الفساتين':'تأجير فساتين أو بدل رجالية',S.rentOn?'حجز الفستان بالاسم والهوية، العربون والتأمين، ومواعيد الاستلام والإرجاع':'اختار: فساتين نسائية أو بدل رجالية، وفعّل بضغطة','tag'],['offers','العروض والخصومات','خصم بنسبة لقسم أو صنف لفترة، واشتري وخذ مجانًا','tag'],['cat','كتالوج واتساب','رابط فيه أصنافك وأسعارك، والزبون بيطلب على واتساب','cash'],['tools','أدوات','استيراد وتصدير الأصناف، تحديث الأسعار، الملصقات، النسخ الاحتياطية','gear'],['chq','الشيكات','الواردة والصادرة ومواعيدها','list'],['loy','نقاط الولاء','نقاط للزبائن على مشترياتهم','tag']])}
     ${grp('العمال',[...(!isOwner()&&(S.staff||[]).some(x=>x.pin)?[['cby','مين على الكاشير؟','اختار اسمك عشان تنطبق صلاحياتك'+cbyName(),'users','cbyOpen']]:[]),['perm','🔐 الصلاحيات','شو بيقدر يعمل الكاشير، وصلاحيات خاصة لكل عامل','users'],...(featOn('staff')?[['staffT','العمال','قائمة العمال وصلاحياتهم ودوامهم','users','goStaff']]:[]),['ann','التعميمات','رسالة بتظهر على كل أجهزة المحل','users'],['att','بصمة العمال','الدوام والساعات وصور البصمة','users'],['payroll','الرواتب والسُلف','راتب كل عامل، السُلف، المكافآت والخصومات، والصرف','users'],['audit','سجل عمليات التحويلات الإلكترونية','مين عمل شو وإمتى','list']])}
-    ${grp('الحساب والمساعدة',[['help','المساعدة','شرح كل صفحة والأسئلة الشائعة','list'],['acct','حسابي','صورتك، بيانات المحل، والاشتراك','users'],['set','الإعدادات','السحابة، الأسعار، وضع المالك، والنسخ الاحتياطي','gear'],['share','مشاركة التطبيق','ابعت رابط التطبيق الأصلي على واتساب أو انسخه','list','appShare'],['fb','رأيك يهمنا','بلّغ عن مشكلة أو اطلب ميزة على واتساب','list','fbOpen'],['walq','محافظ الاستلام (QR)','أرقام جوال باي وبال باي اللي بيطلعوا للزبون كرمز QR','wallet','walSet'],['tour','الجولة التعليمية','تعلّم التطبيق خطوة بخطوة','list','tourStart']])}
+    ${grp('الحساب والمساعدة',[['prn','🖨️ الطابعات','اختيار الطابعة (عادية أو بلوتوث أو زيبرا)، ربطها، واختبارها','list'],['help','المساعدة','شرح كل صفحة والأسئلة الشائعة','list'],['acct','حسابي','صورتك، بيانات المحل، والاشتراك','users'],['set','الإعدادات','السحابة، الأسعار، وضع المالك، والنسخ الاحتياطي','gear'],['share','مشاركة التطبيق','ابعت رابط التطبيق الأصلي على واتساب أو انسخه','list','appShare'],['fb','رأيك يهمنا','بلّغ عن مشكلة أو اطلب ميزة على واتساب','list','fbOpen'],['walq','محافظ الاستلام (QR)','أرقام جوال باي وبال باي اللي بيطلعوا للزبون كرمز QR','wallet','walSet'],['tour','الجولة التعليمية','تعلّم التطبيق خطوة بخطوة','list','tourStart']])}
     ${isOwner()?`<button class="updb" data-act="trashOpen"><span class="ui">🗑️</span><span><b>سلة المحذوفات</b><small>${(S.trash||[]).filter(x=>!x.back).length?`<span class="num">${(S.trash||[]).filter(x=>!x.back).length}</span> إشي محذوف وبيرجع بضغطة`:'أي إشي بينحذف بيرجع من هون'}</small></span><span class="chev">‹</span></button>`:''}
     <button class="updb" data-act="appUpd"><span class="ui">🔄</span><span><b>تحديث التطبيق</b><small id="verInfo">بنفحص النسخة…</small></span><span class="chev">‹</span></button>
+    ${isOwner()?`<button class="updb" data-act="bkFile"><span class="ui">💾</span><span><b>تنزيل نسخة احتياطية</b><small>${S.lastBackup?'آخر نسخة: '+fdate(S.lastBackup):'ما نزّلت نسخة قبل. نزّل نسخة على جوالك أو لابتوبك'}</small></span><span class="chev">‹</span></button>`:''}
     ${linked()?`<button class="btn block logout" data-act="logoutAsk">🚪 تسجيل خروج</button>`:''}
     <div class="lic-foot"><span class="lic-seal">${I3('h-shield')}</span><div><b>نسخة مرخّصة ومعتمدة</b><span>لدى شركة ماركتنج الشرق الأوسط<br>Marketing Middle East</span><em>✓ النسخة الأصلية · احذر البرامج المزيفة والتقليد</em><em class="g">🌍 أحدث إصدار · على أسس المحاسبة المعتمدة دوليًا</em><a class="lic-lnk" href="https://marketingmiddleeast.com/" target="_blank" rel="noopener">🌐 marketingmiddleeast.com ↗</a><span class="lic-rep"><i>🇵🇸 الوكيل المعتمد في فلسطين</i>شركة أبو عمر الغزاوي للإعلانات والتسويق الرقمي</span><small>الإصدار ${APPVER} · © ${new Date().getFullYear()} جميع الحقوق محفوظة</small></div></div>`;
   }
@@ -2899,6 +2900,7 @@ more(){
       <label for="cnt">المبلغ المعدود فعليًا (₪)<input id="cnt" type="number" inputmode="decimal" min="0" placeholder="${fx(d.expected)}"></label>
       <button class="btn primary" data-act="closeDay">إقفال وتسجيل الفرق</button></div>
     <div class="card"><h2>آخر الإقفالات</h2><div class="list">${[...S.closes].reverse().slice(0,5).map(c=>`<div class="li"><span><span class="t">${fdate(c.ts)}</span><br><span class="muted">المعدود ${fx(c.counted)} ₪</span></span><span class="pill ${c.diff===0?'ok':c.diff<0?'bad':'warn'}">${c.diff===0?'مطابق':c.diff<0?`عجز ${fx(-c.diff)}`:`زيادة ${fx(c.diff)}`}</span></div>`).join('')}</div></div>`}
+  if(sub==='prn') return back('الطابعات')+prnView();
   if(sub==='lab'){ const ok=S.items.filter(i=>eanValid(i.barcode)), no=S.items.filter(i=>!i.barcode||!String(i.barcode).trim()), qq=LABQ.trim(), L=ok.filter(i=>!qq||iHas(i,qq)||String(i.barcode).includes(qq)), sel=Object.values(LABS).reduce((a,n)=>a+n,0);
     return back('ملصقات الباركود')+`<div class="card labh"><h2 style="margin:0">🏷️ شو هاي الصفحة؟</h2>
       <p style="margin:0">بتطبع ملصقات صغيرة فيها <b>اسم الصنف وسعره وباركوده</b>، وبتلزقها على البضاعة أو على الرف. بعدها بتبيع بالمسح بدل ما تدوّر على الصنف بالاسم.</p>
@@ -3607,6 +3609,21 @@ function zplRaster(cv){
   let body='', prev=null; rows.forEach(r=>{ body+=(prev!==null&&r===prev)?':':zplCompressRow(r); prev=r });
   const total=bw*hgt, W=bw*8;
   return new TextEncoder().encode(`^XA^MNN^PW${W}^LL${hgt+20}^LH0,0^FO0,0^GFA,${total},${total},${bw},${body}^FS^PQ1^XZ\r\n`) }
+/* قسم الطابعات: نوع الطابعة المختارة (لهالجهاز بس) وربطها واختبارها وأدوات زيبرا */
+const PRN_KINDS={sys:['🖨️','طابعة عادية','واي فاي أو USB أو حفظ PDF: بتفتح نافذة الطباعة'],esc:['📶','طابعة بلوتوث حرارية','58 أو 80 مم (لغة ESC/POS): أغلب الطابعات الصغيرة'],zbr:['🦓','طابعة زيبرا بلوتوث','ZQ320 وأخواتها (لغة ZPL)']};
+const prnKind=()=>{ try{ const k=localStorage.getItem('ksr-prn'); return PRN_KINDS[k]?k:'sys' }catch(e){ return 'sys' } };
+function prnView(){ const k=prnKind(), bt=k!=='sys', dev=BT.ch&&BT.ch.service&&BT.ch.service.device, on=!!(dev&&dev.gatt&&dev.gatt.connected);
+  return `<div class="card"><h2>🖨️ شو الطابعة اللي بتطبع فيها؟</h2><p class="muted" style="margin:0">الاختيار لهالجهاز بس. زر «طباعة» بالفاتورة بيطبع بالطابعة اللي بتختارها هون.</p>
+    <div class="list">${Object.entries(PRN_KINDS).map(([id,[ic,t,d]])=>`<button class="li" data-act="prnSet" data-v="${id}" aria-pressed="${k===id}"><span><span class="t">${ic} ${t}</span><br><span class="muted">${d}</span></span><span class="pill ${k===id?'ok':'mute'}">${k===id?'مختارة':'اختار'}</span></button>`).join('')}</div></div>
+  ${bt?`<div class="card"><h2>📡 ربط الطابعة</h2>
+    <div class="row"><span>الحالة</span><b>${on?'✅ متصلة: '+esc(dev.name||'طابعة'):'⚪ غير متصلة'}</b></div>
+    <button class="btn accent block" data-act="prnPair">🔍 دوّر على الطابعات واختار طابعتك</button>
+    <p class="fh" style="margin:0;white-space:normal">شغّل الطابعة وفعّل البلوتوث بالجوال، وافتح التطبيق من <b>كروم على أندرويد</b> (الآيفون وسفاري ما بيدعموا هالطريقة). إذا طلب الجوال رمز اقتران، اكتب الرقم المطبوع عن الطابعة.</p></div>`:''}
+  <div class="card"><h2>🧪 اختبار</h2><button class="btn block" data-act="prnTest">طباعة ورقة اختبار</button>
+    ${k==='zbr'?`<button class="btn block" data-act="btZebraSetup">⚙️ ضبط لغة الطابعة على ZPL (مرة وحدة، لو طبعت نص طويل)</button><button class="btn block" data-act="zebraLab" data-id="">🔧 تشخيص زيبرا (5 اختبارات)</button>`:''}</div>` }
+function prnTestCanvas(w){ const cv=document.createElement('canvas'), W=w||384, k=W/384; cv.width=W; cv.height=Math.round(300*k); const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.fillStyle='#000'; x.textAlign='center'; x.direction='rtl';
+  x.font=`bold ${Math.round(28*k)}px Alexandria,Tahoma,sans-serif`; x.fillText(S.shop||'كاشيرك',W/2,Math.round(60*k)); x.font=`${Math.round(22*k)}px Alexandria,Tahoma,sans-serif`; x.fillText('ورقة اختبار الطباعة ✓',W/2,Math.round(110*k)); x.fillText(new Date().toLocaleString('ar-u-nu-latn'),W/2,Math.round(150*k));
+  x.fillRect(Math.round(20*k),Math.round(180*k),W-Math.round(40*k),Math.round(6*k)); x.font=`${Math.round(18*k)}px Alexandria,Tahoma,sans-serif`; x.fillText('إذا قدرت تقرأ هالورقة، الطابعة شغّالة',W/2,Math.round(230*k)); return cv }
 const BT={ch:null}, ZBR_SVC='38eb4a80-c570-11e3-9507-0002a5d5c51b', ZBR_WR='38eb4a82-c570-11e3-9507-0002a5d5c51b';
 async function btSend(data,opt){
   if(!navigator.bluetooth) throw new Error('البلوتوث غير مدعوم هنا. افتح التطبيق من كروم على أندرويد');
@@ -4861,7 +4878,7 @@ async activate(){const v=$('#licIn').value.trim(), btn=$('[data-act=activate]');
     if(!o) throw new Error('شهادة التفعيل مش صحيحة. تواصل مع الدعم');
     audit('تفعيل الاشتراك بكود '+v.toUpperCase()); save(); closeSheet(); render();
   }catch(e){toast(e.message); if(e.status===401) cloudSignedOut(); btn.disabled=false; btn.textContent='تفعيل'}},
-printSale(d){const s=S.sales.find(x=>x.id===+d.id); if(!s){toast('تعذّر تجهيز الفاتورة');return} A.prOpen({k:'s',id:s.id})},
+printSale(d){const s=S.sales.find(x=>x.id===+d.id); if(!s){toast('تعذّر تجهيز الفاتورة');return} const pk=prnKind(); if(pk==='esc') return A.btPrint(d); if(pk==='zbr') return A.btPrintZ(d); A.prOpen({k:'s',id:s.id})},
 /* شاشة الطباعة: حجم الورقة وحجم التصميم قبل ما نطبع، وبنتذكّر الاختيار */
 async prOpen(d){ const c=prCfg(); PRJ={k:d.k,id:+d.id,ts:d.ts,src:'',name:'',html:''};
   if(d.k==='s'){ const sl=S.sales.find(x=>x.id===+d.id); if(!sl) return; PRJ.name=`فاتورة-${sl.id}`; PRJ.html=invHTML(sl,invCfg()); try{ const cv=receiptCanvas(sl); if(cv) PRJ.src=cv.toDataURL('image/png') }catch(e){} }
@@ -4898,6 +4915,12 @@ async zebraTest(d){ const E=t=>new TextEncoder().encode(t), bar=n=>'^XA^MNN^PW57
       for(let y=0;y<h;y++) for(let xb=0;xb<bw;xb++){ let b=0; for(let k=0;k<8;k++){ const x=xb*8+k; if(x<w){ const i=(y*w+x)*4; if(px[i]*.3+px[i+1]*.59+px[i+2]*.11<150) b|=0x80>>k } } hex+=(b<16?'0':'')+b.toString(16).toUpperCase() }
       data=E('^XA^MNN^PW'+(bw*8)+'^LL'+(h+20)+'^LH0,0^FO0,0^GFA,'+(bw*h)+','+(bw*h)+','+bw+','+hex+'^FS^XZ\r\n') }
     toast('جاري الإرسال…'); await btSend(data,d.k==='rs'?{slow:1}:null); toast('انبعت ('+data.length+' بايت). شو طلع على الورقة؟') }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
+prnSet(d){ try{ localStorage.setItem('ksr-prn',d.v) }catch(e){} render() },
+async prnPair(){ try{ toast('اختار طابعتك من القائمة…'); await btSend(new Uint8Array(0)); toast('✓ انربطت الطابعة'); render() }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
+async prnTest(){ const k=prnKind();
+  try{ if(k==='esc'){ toast('جاري الإرسال…'); await btSend(escposRaster(prnTestCanvas(384))); toast('تم إرسال ورقة الاختبار'); render() }
+    else if(k==='zbr'){ toast('جاري الإرسال…'); await btSend(zplRaster(prnTestCanvas(576))); toast('تم إرسال ورقة الاختبار لطابعة زيبرا'); render() }
+    else { const cv=prnTestCanvas(384); $('#printArea').innerHTML=`<style>@media print{@page{size:80mm auto;margin:0} #printArea{width:80mm!important} #printArea img{width:100%!important}}</style><img src="${cv.toDataURL('image/png')}" alt="">`; setTimeout(()=>{ try{ window.print() }catch(e){ toast('الطباعة غير متاحة هنا') } },200) } }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
 async btZebraSetup(){ /* مرة وحدة: لو الطابعة مضبوطة على «طباعة نصوص» بتطبع أوامر ZPL كنص طويل. هاد بيضبطها على لغة ZPL (أمر إعداد زيبرا العادي) */
   try{ toast('جاري ضبط طابعة زيبرا…'); await btSend(new TextEncoder().encode('! U1 setvar "device.languages" "zpl"\r\n')); toast('تم. طفّي الطابعة وشغّلها من جديد، وبعدين جرّب «طابعة زيبرا (بلوتوث)»') }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
 async btPrintZ(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s,1.5); if(!cv) return; /* 1.5 = 576 نقطة = عرض طابعة زيبرا 3 إنش */
