@@ -41,6 +41,6 @@ with sync_playwright() as p:
     pg=page('seller'); pg.evaluate(OPEN,{'kind':'suppliers','name':'مورد للشراء','phone':'','from':'buy'}); pg.wait_for_timeout(800)
     ok('من شاشة الشراء: طلب تحويل الدور بدل العملية',('/main' in pg.evaluate("()=>window.__api.map(x=>x[0])")) and pg.evaluate("()=>OPQ.filter(o=>o.t==='led').length")==0,pg.evaluate("()=>window.__api.map(x=>x[0])")); pg.close()
     # 6) الصلاحيات
-    pg=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('addParty'),s:SELLER_NO.has('saveParty'),d:SELLER_NO.has('delParty'),dn:SELLER_NO.has('wipe')})")
+    pg=page('seller'); r=pg.evaluate("()=>({a:SELLER_NO.has('addParty'),s:SELLER_NO.has('saveParty'),d:SELLER_NO.has('staffNew'),dn:SELLER_NO.has('wipe')})")
     ok('addParty/saveParty مفتوحين، وإضافة عامل ومسح البيانات لسا مقفلين',r['a'] is False and r['s'] is False and r['d'] and r['dn'],r); pg.close()
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
