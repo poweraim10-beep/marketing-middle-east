@@ -2952,7 +2952,7 @@ more(){
       ${CL&&CL.token?'':`<label for="stPin">كلمة سر الحساب (4 لـ8 أرقام)<input id="stPin" type="password" inputmode="numeric" autocomplete="off"></label>
       <button class="btn primary" data-act="savePin">حفظ كلمة السر</button>`}</div>`)}
   ${setSec('🔔','الإشعارات والصوت','تذكير خلال اليوم، وصوت مسح الباركود',pushSetCard()+`<div class="sin"><label class="chk" for="stSound"><input type="checkbox" id="stSound" ${S.sound===false?'':'checked'}>صوت «بيب» واهتزاز عند مسح الباركود</label><button class="btn" data-act="testBeep">تجربة الصوت</button></div>`)}
-  ${setSec('💾','النسخ الاحتياطي','تنزيل نسخة من بياناتك أو استرجاعها',`<div class="sin"><p class="muted" style="margin:0">البيانات محفوظة على هذا الجهاز. نزّل نسخة كل أسبوع واحفظها على واتساب أو الدرايف، لأنه لو ضاع الجوال بتضيع البيانات.</p>
+  ${setSec('💾','النسخ الاحتياطي','تنزيل نسخة من بياناتك أو استرجاعها',`<div class="sin"><p class="muted" style="margin:0">البيانات محفوظة على هذا الجهاز. نزّل نسخة كل أسبوع واحفظها على واتساب أو الدرايف، لأنه لو ضاع الجوال بتضيع البيانات.<br>الملف اللي بينزل هو بياناتك كلها (حتى صور الأصناف)، وإذا انفتح بتشوفه نص طويل غريب، وهاد طبيعي. لا تفتحه ولا تعدّل عليه، بس خزّنه.</p>
       <div class="grid2"><button class="btn primary" data-act="bkFile">تنزيل ملف نسخة</button><label class="btn" for="bkPick" style="color:var(--ink);font-size:15px;flex-direction:row;justify-content:center;align-items:center">استرجاع من ملف</label></div>
       <input id="bkPick" type="file" accept=".json,application/json,text/plain" hidden>
       ${isOwner()&&!isSeller2()?`<label class="btn" for="mgPick" style="color:var(--ink);font-size:15px;flex-direction:row;justify-content:center;align-items:center">🔗 دمج نسخة من حساب تاني لنفس المحل</label><input id="mgPick" type="file" accept=".json,application/json,text/plain" hidden><small class="fh">بيضيف الأصناف الجديدة والمبيعات والزبائن من ملف نسخة حساب تاني، بدون ما يمسح أو يغيّر إشي من بيانات هالمحل. وقبل الدمج بتنزل نسخة احتياطية تلقائيًا.</small>`:''}
@@ -4934,7 +4934,7 @@ async btPrintZ(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s,1
 async btPrint(d){const s=S.sales.find(x=>x.id===+d.id), cv=s&&receiptCanvas(s); if(!cv) return;
   try{await btSend(escposRaster(cv)); toast('تم إرسال الإيصال للطابعة')}catch(e){toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة')}},
 bkFile(){S.lastBackup=Date.now(); save();const name=`كاشيرك-${S.shop}-${new Date().toISOString().slice(0,10)}.json`, blob=new Blob([JSON.stringify(S)],{type:'application/json'});
-  try{const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000); toast('تم تنزيل النسخة')}catch(e){A.bkOut()}},
+  try{const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000); toast('✓ انحفظت النسخة. لا تفتح الملف، خزّنه بمكان آمن')}catch(e){A.bkOut()}},
 importItems(){openSheet(`${sheetHead('📥 استيراد أصناف من إكسل')}
   <div class="imph"><b>شو بيعمل؟</b> بيضيف كل أصنافك مرة وحدة من ملف إكسل (الاسم والسعر والكمية والباركود)، بدل ما تضيفها صنف صنف.</div>
   <div class="imps"><div><span>1</span><b>جهّز الملف</b><small>كل صنف بسطر، والأعمدة زي هيك (الترتيب مش مهم إذا في عناوين):</small>
