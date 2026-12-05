@@ -2592,6 +2592,7 @@ home(){
   if(typeof rentMode==='function'&&rentMode()) return rentHomePage(ban);
   return `${RCFG.notice?`<div class="banner" style="background:#FFFBEB;border:1px solid #F59E0B"><span>📢 ${esc(RCFG.notice)}</span></div>`:''}${(Array.isArray(RCFG.cards)?RCFG.cards:[]).map(x=>{ const u=/^\d{9,15}$/.test(x.u||'')?'https://wa.me/'+x.u:(/^https:\/\//.test(x.u||'')?x.u:''); const inner=`<span class="ccic">${esc(x.ic||'⭐')}</span><span style="flex:1;min-width:0"><b>${esc(x.t)}</b>${x.d?`<small>${esc(x.d)}</small>`:''}</span>${u?'<span class="chev">‹</span>':''}`; return u?`<a class="ccard" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="ccard">${inner}</div>` }).join('')}${greetCard()}${gsBtn()}${annBanner()}${ban}${chHomeCard()}${startCard()}${quickGrid()}${rentHome()}
   ${S.staff.length?`<button class="pdfhero" data-act="go" data-tab="staff"><span class="mic big m3">${I3('att')}</span><span hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6M17 3l2 2 3-3"/></svg></span><span style="flex:1;text-align:start"><b>بصمة العمال</b><br><span>اضغط على صورتك وخلّي الكاميرا تصوّرك</span></span><span class="chev">‹</span></button>`:''}
+  ${progOf()==='cloth'?clothHome():''}
   <div class="tiles">
     <div class="tile hl">${I3('h-sales','t3')}<div class="lbl">مبيعات اليوم</div><div class="val">${money(t.rev)}</div><div class="lbl">${t.count} فاتورة</div></div>
     ${isOwner()?(mOk()?`<div class="tile">${I3('h-profit','t3')}<div class="lbl">ربح اليوم بعد المصروفات</div><div class="val">${money(t.net)}</div></div>`:mLock('ربح اليوم')):`<div class="tile"><div class="lbl">وضع الكاشير</div><div class="val" style="font-size:16px">الأرباح مخفية</div></div>`}
@@ -2762,7 +2763,7 @@ more(){
     const RMm=rentMode(), CMm=chMode(), grp=(title,list)=>{const l=list.filter(([k])=>(isOwner()||['log','help','ann','fb','offers','rent','rentM','cby','chR','chD','chC','chK','chS'].includes(k)||PERMS.some(p=>p[5].includes(k)&&can(p[0])))&&(['chR','chD','chC','chK','chS'].includes(k)||featOn(k))&&!(RMm&&RHIDE.includes(k))&&!(CMm&&CHIDE.includes(k)));return l.length?`<div class="mgroup"><h3>${title}</h3><div class="mlist">${l.map(row).join('')}</div></div>`:''};
     const st=status(), plan=st.paid?(planName(S.licPlan)||'مشترك'):st.why==='trial'?'تجربة مجانية':'غير مفعّل';
     return `<button class="mprof" data-act="openSub" data-s="acct"><span class="gav">${avHTML()}</span><span class="mt"><b>${esc(S.shop)}</b><small>${esc(ownerName()||'صاحب المحل')} · <span class="pill ${st.active?'ok':'bad'}" style="font-size:11.5px;padding:1px 8px">${plan}</span></small></span><span class="chev" aria-hidden="true">‹</span></button>
-    ${isOwner()?`<button class="progb" data-act="progOpen"><span class="pi">${({market:'🛒',rent:'👗',charge:'🔌'})[progOf()]}</span><span><small>نوع البرنامج</small><b>${({market:'سوبر ماركت',rent:S.rentKind==='suit'?'تأجير بدل':'تأجير فساتين',charge:'نقطة شحن جوالات'})[progOf()]}</b></span><span class="chev">تغيير ‹</span></button>`:''}
+    ${isOwner()?`<button class="progb" data-act="progOpen"><span class="pi">${({market:'🛒',rent:'👗',charge:'🔌',cloth:'👕'})[progOf()]}</span><span><small>نوع البرنامج</small><b>${({market:'سوبر ماركت',rent:S.rentKind==='suit'?'تأجير بدل':'تأجير فساتين',charge:'نقطة شحن جوالات',cloth:'محل ملابس'})[progOf()]}</b></span><span class="chev">تغيير ‹</span></button>`:''}
     ${CMm?grp('🔌 نقطة الشحن',[['chR','الغرف والاستلام والتسليم','استلام جهاز، صفحة الزبون، الدفع والتسليم','tag','chNavR'],['chD','السجل اليومي','كل يوم بصفحة لحاله، وبدء يوم جديد','list','chNavD'],['chC','الزبائن','كل زبون بصفحته: عليه وإله وسجله','users','chNavC'],['chK','بطاقات الشحن','بطاقات مسبقة الدفع للزبائن','cash','chNavK'],['chS','إعدادات نقطة الشحن','الغرف، الأسعار لكل نوع جهاز، والبطاقات','gear','chNavS']]):''}
     ${grp('شغلك اليومي',[...(RMm?[['rentM','الحجوزات والفساتين','كل الحجوزات، التسليم والإرجاع، والفساتين وإعدادات التأجير','tag','rentGo'],['rcptE','تعديل سند الحجز','شكل السند: السطر تحت الاسم، الخانات، الشروط والسطور الإضافية','list','rcptEdit']]:[]),['cash','الصندوق','النقد المتوقع وإقفال اليوم','cash'],['log','سجل المبيعات','كل الفواتير والمرتجعات','list'],['buy','المشتريات','استلام بضاعة من مورد','truck'],['sup','الموردين','أرصدتهم ودفعاتهم','users'],['exp','المصروفات','إيجار وكهرباء ورواتب وغيرها','wallet']])}
     ${grp('التقارير والملفات',[['rep','التقارير','الأرباح والخسائر وتفاصيل الأصناف','chart'],['acc','المحاسبة','الميزانية، ميزان المراجعة، دفتر الأستاذ، التدفقات النقدية','chart'],['pdf','مركز ملفات PDF','الأرباح، المبيعات، الديون، المخزون','pdf']])}
@@ -4563,8 +4564,8 @@ install(){ if(INSTALL){INSTALL.prompt(); INSTALL.userChoice.then(r=>{if(r&&r.out
    <p class="muted" style="margin:0">على اللابتوب: بكروم أو إيدج، اضغط أيقونة التثبيت بآخر شريط العنوان.</p>`}
    <label for="instUrl">رابط التطبيق<input id="instUrl" readonly value="${esc(url)}" dir="ltr"></label><button class="btn block" data-act="copy" data-id="instUrl">نسخ الرابط</button>`)},
 wholesale(){const c=cart(); c.wholesale=!c.wholesale; render(); toast(c.wholesale?'سعر الجملة مفعّل لهالسلة':'رجع سعر المفرّق')},
-clothOn(){ if(isSeller2()){ toast('فعّلها من الجهاز الأساسي'); return } S.cloth=true; S.bizType=S.bizType||'ملابس'; audit('تفعيل وضع محل الملابس'); save(); render(); toast('تفعّل وضع محل الملابس') },
-clothOff(){ if(isSeller2()){ toast('الغيها من الجهاز الأساسي'); return } S.cloth=false; audit('إلغاء وضع محل الملابس'); save(); render(); toast('رجع الوضع العادي. أصنافك كلها زي ما هي') },
+clothOn(){ if(isSeller2()){ toast('فعّلها من الجهاز الأساسي'); return } S.cloth=true; S.bizType=S.bizType||'ملابس'; audit('تفعيل وضع محل الملابس'); pApplyWords(); tab='home'; save(); render(); toast('تفعّل وضع محل الملابس') },
+clothOff(){ if(isSeller2()){ toast('الغيها من الجهاز الأساسي'); return } S.cloth=false; audit('إلغاء وضع محل الملابس'); pApplyWords(); save(); render(); toast('رجع الوضع العادي. أصنافك كلها زي ما هي') },
 clothNew(){ if(!canItems()) return; CLM={name:'',code:'',cost:'',price:'',szSet:'ab',sizes:['S','M','L','XL'],colors:'',szX:''}; A.clothNew2() },
 clothSet(d){ if(!CLM) return; CLM.name=($('#cmName')||{}).value||''; CLM.code=($('#cmCode')||{}).value||''; CLM.cost=($('#cmCost')||{}).value||''; CLM.price=($('#cmPrice')||{}).value||''; CLM.colors=($('#cmColors')||{}).value||''; CLM.szX=($('#cmSizeX')||{}).value||''; CLM.szSet=d.k; CLM.sizes=(CL_SETS[d.k]||[]).slice(0,d.k==='ab'?4:d.k==='shoe'?5:4); A.clothNew2() },
 clothNew2(){ const c=CLM; openSheet(`${sheetHead('👕 موديل جديد')}<label for="cmName">اسم الموديل<input id="cmName" value="${esc(c.name)}"></label><label for="cmCode">رقم الموديل (اختياري)<input id="cmCode" value="${esc(c.code)}"></label>
@@ -5030,7 +5031,7 @@ const pExpQ=it=>S.pharm&&it.batches?r3(it.batches.filter(pIsExp).reduce((a,b)=>a
 const iHas=(i,q)=>{ if(i.name.includes(q)) return true; if(i.no&&String(i.no)===String(q).trim()) return true; if(!S.pharm||!q) return false; const l=q.toLowerCase(); return !!(i.sci&&i.sci.toLowerCase().includes(l))||!!(i.trade&&i.trade.includes(q)) };
 const pAlts=it=>it&&it.sci?S.items.filter(x=>x.id!==it.id&&x.sci&&x.sci.trim().toLowerCase()===it.sci.trim().toLowerCase()&&String(x.conc||'').replace(/\s/g,'').toLowerCase()===String(it.conc||'').replace(/\s/g,'').toLowerCase()):[];
 const pSub=i=>S.pharm&&(i.sci||i.conc||i.form)?`<br><span class="muted" style="font-size:12.5px" dir="auto">${esc([i.sci,i.conc,i.form].filter(Boolean).join(' · '))}${i.shelf?' · 📍 '+esc(i.shelf):''}${i.fridge?' · ❄️':''}</span>`:'';
-function pApplyWords(){ const t=TABS.find(x=>x[0]==='items'); if(t) t[1]=S&&S.pharm?'الأدوية':'الأصناف' }
+function pApplyWords(){ const t=TABS.find(x=>x[0]==='items'); if(t) t[1]=S&&S.pharm?'الأدوية':(S&&S.cloth&&progOf()==='cloth')?'الموديلات':'الأصناف' }
 /* ---------- البيع: منع المنتهي ---------- */
 function pCheckCart(lines){ if(!S.pharm) return true; const need={};
   lines.forEach(l=>{ need[l.itemId]=r3((need[l.itemId]||0)+l.baseQty) });
@@ -5158,6 +5159,8 @@ const CL_SETS={ab:['XS','S','M','L','XL','XXL','3XL'],num:['36','38','40','42','
 let CLM=null;
 const clModels=()=>{ const m={}; S.items.forEach(i=>{ if(i.model){ (m[i.model]=m[i.model]||[]).push(i) } }); return m };
 const clSizesHtml=()=>(CL_SETS[CLM.szSet]||[]).map(z=>`<button class="btn sm${CLM.sizes.includes(z)?' primary':''}" data-act="clothSz" data-s="${esc(z)}">${esc(z)}</button>`).join('');
+function clothHome(){ const m=clModels(), ks=Object.keys(m), pcs=S.items.filter(i=>i.model), low=pcs.filter(i=>i.qty>0&&i.qty<=(+i.min||0)).length, out=pcs.filter(i=>i.qty<=0).length;
+  return `<div class="card" style="gap:8px"><b>👕 محل الملابس</b><div class="grid2"><button class="btn primary" data-act="clothNew">＋ موديل جديد</button><button class="btn" data-act="go" data-tab="items">الموديلات (${ks.length})</button></div>${pcs.length?`<div class="muted">${pcs.length} قطعة${low?` · ⚠️ ${low} قليلة`:''}${out?` · ❌ ${out} خالصة`:''}</div>`:'<div class="muted">ابدأ بإضافة أول موديل: اسمه وسعره ومقاساته وألوانه.</div>'}</div>` }
 function clothModelsCard(){ const m=clModels(), ks=Object.keys(m); if(!ks.length) return '';
   return `<div class="card" style="gap:6px"><b>👕 الموديلات (${ks.length})</b><div class="list">${ks.map(k=>{ const a=m[k], q=a.reduce((x,i)=>x+(+i.qty||0),0), lo=a.filter(i=>i.qty<=0).length; return `<button class="li" data-act="clothView" data-m="${esc(k)}"><span><span class="t">${esc(k)}</span><br><span class="muted">${a.length} قطعة بالجدول${lo?` · ❌ ${lo} خالص`:''}</span></span><b class="num">${q}</b></button>` }).join('')}</div></div>` }
 
@@ -5173,7 +5176,7 @@ function pBizView(){ const on=!!S.pharm;
 /* ===== تأجير الفساتين: فساتين، حجوزات بالهوية والعربون والتأمين، تسليم وإرجاع، ومنع الحجز المزدوج =====
    البيانات بمصفوفتين جداد (S.dresses و S.rentals) بالإضافة بس، وما بتلمس أي بيانات تانية */
 /* البرنامج: سوبر ماركت هو الأساسي. تفعيل الفساتين أو نقطة الشحن بيحوّل البرنامج كله إلها، والإلغاء بيرجع للسوبر ماركت. ما في خلط ولا قسم جانبي. كل البيانات بتضل محفوظة */
-const progOf=()=>!S?'market':S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':'market'; /* لو محل قديم مفعّل الثنتين: الفساتين بتضل (ما بيتقلب على أحد) */
+const progOf=()=>!S?'market':S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':S.cloth?'cloth':'market'; /* لو محل قديم مفعّل الثنتين: الفساتين بتضل (ما بيتقلب على أحد) */
 const rentMode=()=>progOf()==='rent';
 /* «نقطة شحن بس»: الرئيسية والأزرار تحت والمزيد كلها لنقطة الشحن، وبيختفي إشي المحل (أصناف، بيع، مشتريات، موردين…). ما بينمسح ولا إشي، وبيرجع من الإعدادات */
 const chMode=()=>progOf()==='charge';
@@ -6141,8 +6144,10 @@ progOpen(){ const P=progOf(), card=(k,ic,t,d,act)=>`<button class="progc${P===k?
   openSheet(`${sheetHead('🧭 نوع البرنامج')}<p class="muted" style="margin:0">كل نوع إله برنامجه وواجهته الخاصة. واحد بس بيشتغل بكل وقت، و<b>ولا إشي بينمسح</b> لما تغيّر.</p>
    ${card('market','🛒','سوبر ماركت (الأساسي)','البيع، الأصناف، المشتريات، الموردين، الديون','progMarket')}
    ${card('rent','👗','تأجير فساتين أو بدل','الحجوزات، التسليم والإرجاع، العربون والتأمين، وبيع الفساتين','progRent')}
-   ${card('charge','🔌','نقطة شحن جوالات','الغرف، الاستلام والتسليم، الزبائن، البطاقات، السجل اليومي','progCharge')}`) },
-progMarket(){ const P=progOf(); closeSheet(); if(P==='rent') A.rentOffAsk(); else if(P==='charge') A.chOff() },
+   ${card('charge','🔌','نقطة شحن جوالات','الغرف، الاستلام والتسليم، الزبائن، البطاقات، السجل اليومي','progCharge')}
+   ${card('cloth','👕','محل ملابس','الموديلات بمقاساتها وألوانها، جدول الكميات، الاستبدال، والبيع بالباركود','progCloth')}`) },
+progMarket(){ const P=progOf(); closeSheet(); if(P==='rent') A.rentOffAsk(); else if(P==='charge') A.chOff(); else if(P==='cloth') A.clothOff() },
+progCloth(){ closeSheet(); const P=progOf(); if(P==='cloth') return; if(P!=='market'){ toast('ارجع لسوبر ماركت أول من «نوع البرنامج»، وبعدها فعّل الملابس'); return } A.clothOn() },
 progRent(){ closeSheet(); if(S.rentOn&&S.dresses&&S.dresses.length&&!chMode()){ return } if(S.rentKind&&(S.dresses||[]).length){ RKIND=S.rentKind; A.rentOnGo({m:'full'}); toast('✓ صار البرنامج تأجير فساتين'); return } A.rentPitch({}) },
 progCharge(){ closeSheet(); A.chPitch() },
 chHomeGo(d){ const goCh=()=>{ if(chMode()){ tab='home'; sub='' } else { tab='more'; sub='chg' } };
