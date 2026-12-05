@@ -822,6 +822,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r2=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
 const r3=n=>Math.round((Number(n)+Number.EPSILON)*1000)/1000;
+/* ===== المخزون: المكان الوحيد اللي بتتغير فيه كمية الصنف =====
+   أي بيع أو شراء أو إرجاع أو جرد أو نقل بيمر من هون (stockMove / stockSet / itemApply). ممنوع أي مكان ثاني يكتب it.qty مباشرة،
+   وفحص stockguard بالبوابة بيفشل لو انكتب. هيك لما تتغير قاعدة (التقريب، المخزن الثاني، سجل الحركات) بنعدّلها بمكان واحد.
+   why: سبب الحركة (sale, buy, return...). حالياً للتوثيق بس، وهو الأساس لسجل حركات المخزون (الخطوة الجاية). */
+function stockMove(it,delta,why,opt){ if(!it) return false; const q=r3((+it.qty||0)+(+delta||0)); it.qty=opt&&opt.floor!=null?Math.max(opt.floor,q):q; return true }
+function stockSet(it,qty,why){ if(!it) return false; it.qty=qty; return true }
+function itemApply(it,data,why){ const rest=Object.assign({},data), has=Object.prototype.hasOwnProperty.call(rest,'qty'), q=rest.qty; delete rest.qty; Object.assign(it,rest); if(has) stockSet(it,q,why); return it }
 const fx=n=>r2(n).toFixed(2);
 const money=n=>`<span class="num">${fx(n)} ₪</span>`;
 const DAY=864e5;
@@ -1360,7 +1367,7 @@ function opSale(op){
   if(pays.debt>0){debtor=S.customers.find(x=>x.name.trim()===dName);
     if(!debtor){debtor={id:S.nextId++,name:dName,phone:op.dPhone||'',ledger:[]};S.customers.push(debtor)}
     else if(op.dPhone&&!debtor.phone) debtor.phone=op.dPhone}
-  op.lines.forEach(l=>{const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name)||itemById(l.itemId); if(it){ l.itemId=it.id; it.qty=r3(it.qty-l.baseQty)}});
+  op.lines.forEach(l=>{const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name)||itemById(l.itemId); if(it){ l.itemId=it.id; stockMove(it,-l.baseQty,'sale')}});
   const app=pays.app>0;
   const sale={...(op.rcv&&op.rcv.v>0?{rcv:op.rcv}:{}),id:S.nextInv++,ts:op.ts,lines:op.lines,discount:op.disc,promo:op.promo||0,wholesale:!!op.wholesale,fee:op.fee,total:op.total,cost:op.cost,pays,appMethod:app?op.appMethod:'',ref:app?op.ref||'':'',confirmed:!app,payer:app?op.payer||'':'',proof:app&&op.proof?op.proof:'',proofHash:app&&op.proof?op.proofHash:'',custId:debtor?debtor.id:null,who:op.who||''};
   if(op.extra>0){sale.extra=op.extra; sale.extraNote=op.extraNote||''}
@@ -1403,7 +1410,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
       if(!it&&!op.iid) it=S.items.find(x=>x.name.trim()===String(d.name).trim());
       if(it){ const dq=op.iid&&it.name===op.oname?r3(d.qty-op.oqty):(op.iid?0:d.qty); delete d.qty;
         if(it.price!==d.price) opAudit(op,`تغيير سعر ${it.name} من ${fx(it.price)} إلى ${fx(d.price)} ₪`);
-        Object.assign(it,d); if(dq){ it.qty=r3(it.qty+dq); opAudit(op,`تعديل كمية ${it.name} (${dq>0?'+':''}${dq})`) } }
+        itemApply(it,d,'op-item'); if(dq){ stockMove(it,dq,'op-item'); opAudit(op,`تعديل كمية ${it.name} (${dq>0?'+':''}${dq})`) } }
       else { S.items.push({id:S.nextId++,...d}); opAudit(op,`إضافة صنف ${d.name}`) } }
     else if(op.k==='chg'){ /* نقطة الشحن من جهاز ثاني: بننزّل اللي تغيّر مكانه أو بنضيفه */
       const M=idMapOf(op), up=(arr,x0,pf)=>{ const x=JSON.parse(JSON.stringify(x0)), o=x.id; if((S.chgDel||[]).some(g=>g.k===pf&&g.id===o&&g.created===x.created)) return x; if(!knHas(op,pf,o)&&M[pf+o]) x.id=M[pf+o]; const i=arr.findIndex(y=>y.id===x.id); if(i>=0&&arr[i].created===x.created) arr[i]=x; else { if(i>=0){ x.id=S.nextId++; M[pf+o]=x.id } arr.push(x) } if(x.id>=S.nextId) S.nextId=x.id+1; return x };
@@ -1544,7 +1551,7 @@ function dupFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0; c
   const bk='dupfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
   G.forEach(g=>{ g.sort((a,b)=>a.id-b.id); if(!g.every(safe)){ skip+=g.length-1; return } const keep=g[0];
     g.slice(1).forEach(d=>{
-      (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name); if(it&&+l.baseQty) it.qty=r3((+it.qty||0)+(+l.baseQty)) });
+      (d.lines||[]).forEach(l=>{ const it=S.items.find(x=>x.id===l.itemId&&x.name===l.name)||S.items.find(x=>x.name===l.name); if(it&&+l.baseQty) stockMove(it,+l.baseQty,'dupfix') });
       (S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.ledger.filter(e=>e.sid!==d.id) });
       if(d.ptsCust&&d.points){ const cu=S.customers.find(x=>x.id===d.ptsCust); if(cu) cu.points=Math.max(0,(cu.points||0)-d.points) }
       S.sales=S.sales.filter(x=>x!==d); n++; txt.push(`${d.id}←${keep.id}`) }) });
@@ -2553,7 +2560,7 @@ function costHist(it){ const ps=S.purchases.filter(p=>p.itemId===it.id).sort((a,
     ${rows.length?`<div class="list">${rows.slice(0,30).map(r=>r.html).join('')}</div>`:''}
     ${ch.length?`<div class="list">${ch.map(a=>`<div class="li"><span><span class="t" style="font-size:13.5px">${esc(a.what.replace(`تغيير سعر ${it.name}: `,''))}</span><br><span class="muted">${fdate(a.ts)} · ${esc(a.who)}</span></span></div>`).join('')}</div>`:''}</div>`}
 function receive(it,qty,cost){ /* weighted average cost */
-  const old=Math.max(it.qty,0); it.cost=r2(old+qty>0?(old*it.cost+qty*cost)/(old+qty):cost); it.qty=r3(it.qty+qty);
+  const old=Math.max(it.qty,0); it.cost=r2(old+qty>0?(old*it.cost+qty*cost)/(old+qty):cost); stockMove(it,qty,'buy');
 }
 
 /* ---------- ui state ---------- */
@@ -4023,7 +4030,7 @@ checkout(){
 sale(d){const s=S.sales.find(x=>x.id===+d.id); if(s) saleSheet(s,'تفاصيل الفاتورة')},
 refund(d){
   const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
-  s.lines.forEach(l=>{const it=itemById(l.itemId); if(it) it.qty=r3(it.qty+l.baseQty)});
+  s.lines.forEach(l=>{const it=itemById(l.itemId); if(it) stockMove(it,l.baseQty,'void-sale')});
   if(s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:Date.now(),amt:-payOf(s).debt,note:`إرجاع فاتورة رقم ${s.id}`,noCash:true})}
   S.sales=S.sales.filter(x=>x.id!==s.id); save(); closeSheet(); render(); toast('تم إرجاع الفاتورة ورجعت الكمية للمخزون');
 },
@@ -4088,7 +4095,7 @@ saveItem(){
   if(it&&!can('itemCost')){ data.cost=it.cost; data.qty=it.qty; data.min=it.min }
   if(!costSane(data.cost,data.price)) return;
   if(isSeller2()){ opQueue({id:opId(),k:'item',ts:Date.now(),who:opWho(),iid:it?it.id:0,oname:it?it.name:'',obar:it?it.barcode:'',oqty:it?it.qty:0,data}); closeSheet(); render(); toast('تم حفظ الصنف'); return }
-  if(it){ if(it.price!==data.price) audit(`تغيير سعر ${it.name} من ${fx(it.price)} إلى ${fx(data.price)} ₪`); if(it.qty!==data.qty) audit(`تعديل كمية ${it.name} من ${it.qty} إلى ${data.qty} من شاشة الصنف`); Object.assign(it,data)}
+  if(it){ if(it.price!==data.price) audit(`تغيير سعر ${it.name} من ${fx(it.price)} إلى ${fx(data.price)} ₪`); if(it.qty!==data.qty) audit(`تعديل كمية ${it.name} من ${it.qty} إلى ${data.qty} من شاشة الصنف`); itemApply(it,data,'item-save')}
   else {S.items.push({id:S.nextId++,...data}); audit(`إضافة صنف ${data.name}`)}
   save(); closeSheet(); render(); toast('تم حفظ الصنف');
 },
@@ -4693,7 +4700,7 @@ delSale(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
   /* جهاز مش أساسي: بيبعت الحذف كعملية للأساسي (نفس الحساب بالضبط)، بدل ما يستنى استلام الدور */
   if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'delsale',ts:Date.now(),who:opWho(),sid:s.id,sts:s.ts,tot:s.total}); closeSheet(); render(); toast('تم حذف الفاتورة'); return }
   s.ret=s.ret||{};
-  s.lines.forEach((l,k)=>{const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-(s.ret[k]||0)); if(left>0) it.qty=r3(it.qty+(l.baseQty/l.count)*left)});
+  s.lines.forEach((l,k)=>{const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-(s.ret[k]||0)); if(left>0) stockMove(it,(l.baseQty/l.count)*left,'return')});
   const debtBack=S.returns.filter(x=>x.saleId===s.id&&x.method==='debt').reduce((a,x)=>a+x.amount,0);
   const net=r2(payOf(s).debt-debtBack);
   if(s.custId&&net!==0){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:Date.now(),amt:-net,note:`حذف فاتورة رقم ${s.id}`,noCash:true})}
@@ -4713,7 +4720,7 @@ doReturn(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
     lines.push({name:l.name,itemId:l.itemId,count:q,baseQty:r3(per*q),amount:r2(l.price*q*k),cost:r2(l.cost*per*q)}); s.ret[i]=r3((s.ret[i]||0)+q)}});
   if(!lines.length){toast('اكتب كمية الإرجاع');return}
   const method=$('#retM').value, amount=r2(lines.reduce((a,l)=>a+l.amount,0)), cost=r2(lines.reduce((a,l)=>a+l.cost,0));
-  lines.forEach(l=>{const it=itemById(l.itemId); if(it) it.qty=r3(it.qty+l.baseQty)});
+  lines.forEach(l=>{const it=itemById(l.itemId); if(it) stockMove(it,l.baseQty,'restore')});
   S.returns.push({id:Date.now(),ts:Date.now(),saleId:s.id,lines,amount,cost,method}); s.returns=(s.returns||[]).concat(amount);
   if(method==='debt'&&s.custId){const c=S.customers.find(x=>x.id===s.custId); if(c) c.ledger.push({ts:Date.now(),amt:-amount,note:`إرجاع من فاتورة ${s.id}`,noCash:true})}
   audit(`إرجاع ${lines.map(l=>l.name+'×'+l.count).join('، ')} من فاتورة ${s.id} بقيمة ${fx(amount)} ₪ ${method==='debt'?'من الدين':'نقدًا'}`);
@@ -4733,7 +4740,7 @@ whSave(){ const sel=$('#wItem').value, q=r3(parseFloat($('#wQty').value)); if(!(
   const it=itemById(+sel); if(!it){toast('اختار الصنف');return} it.wqty=r3((it.wqty||0)+q); audit(`إضافة للمخزن: ${it.name} × ${q}`)
   save(); closeSheet(); render(); toast('تمت الإضافة للمخزن')},
 xferAsk(){ const L=S.items.filter(i=>(i.wqty||0)>0); if(!L.length){toast('ما في بضاعة بالمخزن');return} openSheet(`${sheetHead('نقل من المخزن للمحل')}<label for="xItem">الصنف<select id="xItem">${L.map(i=>`<option value="${i.id}">${esc(i.name)} · بالمخزن ${r3(i.wqty)}</option>`).join('')}</select></label><label for="xQty">الكمية اللي بدك تنقلها<input id="xQty" type="number" inputmode="decimal" value="1"></label><p class="muted" style="margin:0;font-size:13px">بتنخصم من المخزن وبتزيد على المحل.</p><button class="btn primary block" data-act="xfer">نقل</button>`)},
-xfer(){ const it=itemById(+$('#xItem').value), q=r3(parseFloat($('#xQty').value)); if(!it){toast('اختار صنف');return} if(!(q>0)){toast('اكتب كمية أكبر من صفر');return} if(q>(it.wqty||0)){toast(`المخزن فيه ${r3(it.wqty||0)} بس`);return} it.wqty=r3((it.wqty||0)-q); it.qty=r3(it.qty+q); audit(`نقل من المخزن للمحل: ${it.name} × ${q}`); save(); closeSheet(); render(); toast('تم النقل للمحل')},
+xfer(){ const it=itemById(+$('#xItem').value), q=r3(parseFloat($('#xQty').value)); if(!it){toast('اختار صنف');return} if(!(q>0)){toast('اكتب كمية أكبر من صفر');return} if(q>(it.wqty||0)){toast(`المخزن فيه ${r3(it.wqty||0)} بس`);return} it.wqty=r3((it.wqty||0)-q); stockMove(it,q,'xfer'); audit(`نقل من المخزن للمحل: ${it.name} × ${q}`); save(); closeSheet(); render(); toast('تم النقل للمحل')},
 adjAsk(d){const it=itemById(d.id); openSheet(`${sheetHead('جرد / تعديل الكمية')}<div class="tile hl"><div class="lbl">${esc(it.name)} · الكمية بالنظام</div><div class="val">${qtyTxt(it)}</div></div>
   ${S.wh?`<label for="adjW">كمية المخزن بعد العد<input id="adjW" type="number" inputmode="decimal" value="${it.wqty||0}"></label>`:''}
   <label for="adjQ">الكمية الفعلية بعد العد<input id="adjQ" type="number" inputmode="decimal" step="${it.byWeight?0.05:1}" value="${it.qty}"></label>
@@ -4743,7 +4750,7 @@ doAdj(d){const it=itemById(d.id), nq=r3(parseFloat($('#adjQ').value)), why=$('#a
   if(S.wh&&$('#adjW')){ const nw=r3(parseFloat($('#adjW').value)); if(!isNaN(nw)&&nw>=0&&nw!==r3(it.wqty||0)){ const dw=r3(nw-(it.wqty||0)); S.adjusts.push({ts:Date.now(),itemId:it.id,name:it.name+' (مخزن)',diff:dw,reason:'جرد مخزن',cost:r2(Math.abs(dw)*it.cost)}); audit(`جرد مخزن: ${it.name} من ${r3(it.wqty||0)} إلى ${nw}`); it.wqty=nw } }
   const diff=r3(nq-it.qty); if(!diff){save();closeSheet();render();return}
   S.adjusts.push({ts:Date.now(),itemId:it.id,name:it.name,diff,reason:why,cost:r2(Math.abs(diff)*it.cost)}); audit(`${why}: ${it.name} ${diff>0?'+':''}${diff} (من ${it.qty} إلى ${nq})`);
-  it.qty=nq; save(); closeSheet(); render(); toast(`تم: ${why} ${diff>0?'+':''}${diff}`)},
+  stockSet(it,nq,'adjust'); save(); closeSheet(); render(); toast(`تم: ${why} ${diff>0?'+':''}${diff}`)},
 itemLog(d){const it=itemById(d.id), ev=[];
   S.sales.forEach(s=>s.lines.forEach(l=>{if(l.itemId===it.id) ev.push([s.ts,`بيع فاتورة ${s.id}`,-l.baseQty])}));
   S.purchases.forEach(p=>{if(p.itemId===it.id) ev.push([p.ts,`شراء${p.supId?' من '+((S.suppliers.find(x=>x.id===p.supId)||{}).name||'مورد'):''} · تكلفة ${fx(p.cost)} ₪`,p.qty])});
@@ -5020,7 +5027,7 @@ function pBuyCheck(it){ if(!S.pharm) return true; const e=($('#pExp')||{}).value
 function pBuyBatch(it,qty){ if(!S.pharm) return null; pSync(it); const b={q:qty,exp:($('#pExp')||{}).value||'',lot:(($('#pLot')||{}).value||'').trim()};
   const same=it.batches.find(x=>x.exp===b.exp&&x.lot===b.lot); if(same) same.q=r3(same.q+qty); else it.batches.push(b); return b }
 /* ---------- إتلاف المنتهي ومرتجع المستودع ---------- */
-function pTake(it,bi,q){ const b=it.batches[bi]; if(!b||q<=0||q>b.q) return false; b.q=r3(b.q-q); it.qty=r3(Math.max(0,it.qty-q)); return true }
+function pTake(it,bi,q){ const b=it.batches[bi]; if(!b||q<=0||q>b.q) return false; b.q=r3(b.q-q); stockMove(it,-q,'pharm',{floor:0}); return true }
 function pExpView(){
   const lim=pLimit(), ex=[], soon=[];
   S.items.forEach(it=>(it.batches||[]).forEach((b,bi)=>{ if(b.q<=0||!b.exp) return; if(pIsExp(b)) ex.push([it,b,bi]); else if(b.exp<=lim) soon.push([it,b,bi]) }));
@@ -5270,7 +5277,7 @@ function trashRestore(x){ const d=x.d;
   if(x.k==='dress'){ if((S.dresses||[]).some(y=>y.id===d.id)) return 'الفستان موجود أصلًا'; (S.dresses=S.dresses||[]).push(d); return '' }
   if(x.k==='rental'){ if((S.rentals||[]).some(r=>r.id===d.id)) return 'الحجز موجود أصلًا'; (S.rentals=S.rentals||[]).push(d); return '' }
   if(x.k==='sale'){ const sl=d.s; if(S.sales.some(y=>y.id===sl.id)) return 'الفاتورة موجودة أصلًا';
-    sl.lines.forEach((l,k)=>{ const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-((sl.ret||{})[k]||0)); if(left>0) it.qty=r3(it.qty-(l.baseQty/l.count)*left) });
+    sl.lines.forEach((l,k)=>{ const it=itemById(l.itemId); if(!it) return; const left=r3(l.count-((sl.ret||{})[k]||0)); if(left>0) stockMove(it,-(l.baseQty/l.count)*left,'undo-return') });
     if(sl.custId&&d.net){ const c=S.customers.find(y=>y.id===sl.custId); if(c) c.ledger.push({ts:Date.now(),amt:d.net,note:`استرجاع فاتورة رقم ${sl.id} من المحذوفات`,noCash:true}) }
     if(sl.addTo){ const o=S.sales.find(y=>y.id===sl.addTo); if(o) o.adds=[...new Set([...(o.adds||[]),sl.id])] }
     (d.rets||[]).forEach(r=>{ if(!S.returns.some(y=>y.id===r.id)) S.returns.push(r) }); S.sales.push(sl); S.sales.sort((a,b)=>a.ts-b.ts); return '' }
@@ -5916,7 +5923,7 @@ async mgGo(){ if(!MG||!isOwner()||isSeller2()) return; const P=MG; MG=null;
   try{ A.bkFile() }catch(e){}
   const B=P.B, ts=Date.now(), tag='دمج من «'+(B.shop||'حساب تاني')+'»';
   for(const it of P.newItems){ const n={...it,id:S.nextId++}; delete n._t; P.iMap[it.id]=n.id; S.items.push(n) }
-  for(const [id,q] of Object.entries(P.qtyDec)){ const it=itemById(+id); if(it) it.qty=r3((+it.qty||0)-q) }
+  for(const [id,q] of Object.entries(P.qtyDec)){ const it=itemById(+id); if(it) stockMove(it,-q,'merge') }
   const cNew={}; for(const c of P.newCust){ const n={...c,id:S.nextId++,ledger:[]}; cNew[c.id]=n; P.cMap[c.id]=n.id; S.customers.push(n) }
   const sMap={};
   for(const x of [...P.sales].sort((a,b)=>a.ts-b.ts)){ const n=JSON.parse(JSON.stringify(x)); n.id=S.nextInv++; sMap[x.id]=n.id; n.merged=tag; delete n.proof; delete n.adds; delete n.addTo;
@@ -6706,7 +6713,7 @@ Object.assign(A,{
   if($('#dfCost')){ data.cost=r2(+v('dfCost')||0); data.noCost=!(data.cost>0) } else if(!it){ data.cost=0; data.noCost=true }
   if($('#dfCat')) data.dcat=v('dfCat')==='suit'?'suit':''; if(RDIMG) data.img=RDIMG; delete data.id;
   if(isSeller2()){ opQueue({id:opId(),k:'item',ts:Date.now(),who:opWho(),iid:it?it.id:0,oname:it?it.name:'',obar:it?it.barcode:'',oqty:it?it.qty:0,data}); closeSheet(); DSALE=1; render(); toast('✓ انحفظ'); return }
-  if(it){ if(it.price!==data.price) audit(`تغيير سعر ${it.name} من ${fx(it.price)} إلى ${fx(data.price)} ₪`); if(it.qty!==data.qty) audit(`تعديل كمية ${it.name} من ${it.qty} إلى ${data.qty}`); Object.assign(it,data) }
+  if(it){ if(it.price!==data.price) audit(`تغيير سعر ${it.name} من ${fx(it.price)} إلى ${fx(data.price)} ₪`); if(it.qty!==data.qty) audit(`تعديل كمية ${it.name} من ${it.qty} إلى ${data.qty}`); itemApply(it,data,'item-save') }
   else { S.items.push({id:S.nextId++,...data}); audit(`إضافة ${data.name} للبيع`) }
   save(); closeSheet(); DSALE=1; render(); toast('✓ انحفظ') },
  dSell(d){ const it=itemById(+d.id); if(!it) return; if(!(it.qty>0)){ toast('هاد انباع كله'); return } DSELL={m:'cash',id:it.id}; const im=imgOf(it);
