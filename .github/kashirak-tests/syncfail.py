@@ -32,7 +32,8 @@ def handler(dev):
                 dd=body['data']; t=dd[2:] if dd.startswith('p:') else gzip.decompress(B64.b64decode(dd[2:])).decode()
                 o=json.loads(t); print('PUT',d,SV['ver'],'dresses',len(o.get('dresses') or []),'rentals',len(o.get('rentals') or []),'items',len(o.get('items') or []),flush=True)
             except Exception as e: print('PUTERR',e)
-            seen(d); SV['dirty']=''
+            seen(d)
+            if not SV.get('pin'): SV['dirty']=''  # pin: رفع الأساسي الدوري ما بيمسح حالة «عنده شغل» اللي ثبّتها الاختبار
             done=set(body.get('done') or []); SV['ops']=[x for x in SV['ops'] if json.loads(x)['id'] not in done]
             return J({'version':SV['ver'],'updated':now()})
         if path=='ops' and m=='POST':
