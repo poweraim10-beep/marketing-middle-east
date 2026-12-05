@@ -61,4 +61,13 @@ with sync_playwright() as p:
     for i in range(8):
         sh=ops_all[:]; random.shuffle(sh); sh=sh+random.sample(ops_all,len(ops_all)); _,hC=replay(sh,True); ok_all&=(hC==hA)
     ok('كل الأنواع: 8 ترتيبات عشوائية مع تكرار: نفس النتيجة بالضبط',ok_all)
+
+    # نفس العمليات بكود applyOp الحقيقي لكن خارج المتصفح (Node): لازم تطلع نفس بصمة المتصفح بالضبط
+    import subprocess, tempfile, os
+    pg=page('main',True); base=pg.evaluate("()=>JSON.stringify(S)"); pg.close()
+    pg=page('main',True); pg.evaluate("(j)=>{ JSON.parse(j).sort((a,b)=>a.ts-b.ts).forEach(o=>applyOp(JSON.parse(JSON.stringify(o)))) }",J(ops_all)); hBr=pg.evaluate(HASH); pg.close()
+    d=tempfile.mkdtemp(); open(d+'/in.json','w',encoding='utf8').write(J({'base':base,'ops':ops_all}))
+    r=subprocess.run(['node','nodeapply.js','../../kashirak/index.html',d+'/in.json'],capture_output=True,text=True,encoding='utf8')
+    hNode=r.stdout; ok('Node شغّل applyOp الحقيقي بدون أخطاء',r.returncode==0 and len(hNode)>50,r.stderr[:300])
+    ok('نتيجة Node (خارج المتصفح) = نتيجة المتصفح بالضبط، لكل أنواع العمليات',hNode==hBr,'' if hNode==hBr else (hBr[:250],hNode[:250]))
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
