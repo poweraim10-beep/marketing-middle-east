@@ -1,11 +1,11 @@
-# القائمة السفلية بشكل حبة عائمة: أيقونات خطّية، التبويب الحالي بخلفية، والعناوين ما بتتقطع ولا بتتداخل، وكل التبويبات بتشتغل
+# القائمة السفلية بشكل حبة عائمة: أيقونات، التبويب الحالي بخلفية، والعناوين ما بتتقطع ولا بتتداخل، وكل التبويبات بتشتغل
 from playwright.sync_api import sync_playwright
 exec(open('genhelp.py').read().split("SPECS=[")[0].split("only=")[0])
 R=[]
 def ok(n,c,e=''): R.append((n,bool(c),e)); print(('✅' if c else '❌'),n,e,flush=True)
 CHK="""()=>{ const n=document.querySelector('#nav'), bs=[...n.querySelectorAll('button:not(.fab)')]; const cs=getComputedStyle(n), r=n.getBoundingClientRect();
   const clip=bs.filter(b=>{ const t=[...b.childNodes].find(x=>x.nodeType===3&&x.textContent.trim()); if(!t) return false; const rg=document.createRange(); rg.selectNodeContents(t); const w=rg.getBoundingClientRect().width; return w>b.getBoundingClientRect().width-2 }).map(b=>b.innerText.trim());
-  return {radius:parseFloat(cs.borderTopLeftRadius),shadow:cs.boxShadow!=='none',left:r.left,right:innerWidth-r.right,n:bs.length,svg:bs.filter(b=>b.querySelector('svg.ni')).length,cur:bs.filter(b=>b.getAttribute('aria-current')==='page').length,curBg:(()=>{ const c=bs.find(b=>b.getAttribute('aria-current')==='page'); if(!c) return ''; const g=getComputedStyle(c); return g.backgroundImage!=='none'?'img':g.backgroundColor })(),overflow:document.documentElement.scrollWidth>innerWidth,clip} }"""
+  return {radius:parseFloat(cs.borderTopLeftRadius),shadow:cs.boxShadow!=='none',left:r.left,right:innerWidth-r.right,n:bs.length,svg:bs.filter(b=>b.querySelector('img.i3,svg.ni')).length,cur:bs.filter(b=>b.getAttribute('aria-current')==='page').length,curBg:(()=>{ const c=bs.find(b=>b.getAttribute('aria-current')==='page'); if(!c) return ''; const g=getComputedStyle(c); return g.backgroundImage!=='none'?'img':g.backgroundColor })(),overflow:document.documentElement.scrollWidth>innerWidth,clip} }"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); errs=[]
     for sch in ('light','dark'):
@@ -14,7 +14,7 @@ with sync_playwright() as p:
         pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1000); pg.evaluate(X)
         pg.evaluate("()=>{ closeSheet(); LICREADY=false; S.mode='owner'; tab='items'; render() }"); pg.wait_for_timeout(250); r=pg.evaluate(CHK)
         ok(f'[{sch} {w}] حبة عائمة: مدوّرة، بظل، وبهامش من الأطراف',r['radius']>=20 and r['shadow'] and r['left']>=4 and r['right']>=4,r)
-        ok(f'[{sch} {w}] أيقونات خطّية بكل التبويبات، وتبويب وحيد حالي بخلفية',r['svg']==r['n'] and r['cur']==1 and r['curBg'] not in ('rgba(0, 0, 0, 0)','transparent'),r)
+        ok(f'[{sch} {w}] أيقونات (3D الأصلية) بكل التبويبات، وتبويب وحيد حالي بخلفية',r['svg']==r['n'] and r['cur']==1 and r['curBg'] not in ('rgba(0, 0, 0, 0)','transparent'),r)
         ok(f'[{sch} {w}] ما في تمرير أفقي ولا عنوان متقطع',not r['overflow'] and not r['clip'],r['clip'])
         if sch=='light' and w==390:
             for t in ('home','items','debts','more'):
