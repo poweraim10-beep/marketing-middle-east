@@ -2826,7 +2826,7 @@ more(){
         ${BUYLN.length?BUYLN.map((x,k)=>`<div class="row"><span><span class="num muted">${k+1}.</span> ${esc(x.n)} <span class="muted">× <span class="num">${fx(x.q)}</span></span></span><span class="num">${fx(x.c)} ₪</span></div>`).join('')+`<button class="btn sm primary" data-act="buyLnClr">✓ خلصت الفاتورة (${BUYLN.length} ${BUYLN.length===1?'صنف':'أصناف'})</button>`:'<small class="muted">بتقدر تضيف أصناف قد ما بدك لنفس الفاتورة: اختار الصنف، اكتب العدد والسعر، واضغط «➕ أضف الصنف للفاتورة»، وكمّل الصنف اللي بعده.</small>'}</div>
       <label for="pFind">🔎 بحث عن الصنف<input id="pFind" placeholder="اكتب اسم الصنف أو امسح الباركود" autocomplete="off"><small class="fh">اكتب أول حرفين، واضغط على الصنف من القائمة.</small></label><button type="button" class="btn sm" data-act="scan" data-target="pFind">📷 امسح باركود الصنف بالكاميرا</button><div id="pFindL" class="pfl"></div><div id="pPick" class="ppick" hidden></div>
       ${(()=>{const sp=S.suppliers.find(x=>x.id===+BUYSUP)||S.suppliers[0], my=(sp&&sp.items||[]).filter(x=>itemById(x.itemId)), ids=new Set(my.map(x=>x.itemId));
-        return `<label for="pItem">الصنف<select id="pItem">${my.length?`<optgroup label="⭐ أصناف ${esc(sp.name)}">${my.map(x=>`<option value="${x.itemId}" data-pc="${x.price||''}">${esc(itemById(x.itemId).name)}${x.price?' · '+fx(x.price)+' ₪':''}</option>`).join('')}</optgroup><optgroup label="كل الأصناف">`:''}${S.items.filter(x=>!ids.has(x.id)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}${my.length?'</optgroup>':''}</select></label>`})()}
+        return `<label for="pItem">الصنف<select id="pItem">${my.length?`<optgroup label="⭐ أصناف ${esc(sp.name)}">${my.map(x=>`<option value="${x.itemId}" data-pc="${x.price||''}">${esc(itemById(x.itemId).name)}${x.price?' · '+fx(x.price)+' ₪':''}</option>`).join('')}</optgroup><optgroup label="كل الأصناف">`:''}${S.items.filter(x=>!ids.has(x.id)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}${my.length?'</optgroup>':''}</select></label><button type="button" class="btn sm" data-act="buyNew" style="margin-top:4px">➕ منتج جديد (مش موجود بالقائمة)</button>`})()}
       <label for="pUnit">بتشتري بالـ<select id="pUnit"><option value="piece">حبة</option><option value="carton">كرتونة</option><option value="big">كرتونة كبيرة (فيها كراتين)</option>${S.pharm?'':'<option value="kg">بالوزن (كيلو)</option><option value="sack">شوال أو كيس بالوزن (مثلاً 20 أو 50 كيلو)</option>'}</select><small class="fh">مثال: كرتونة كبيرة فيها 10 كراتين، وكل كرتونة 24 حبة</small></label>
       <label for="pSack" id="pSackBox" hidden>كم كيلو بالشوال؟<input id="pSack" type="number" inputmode="decimal" min="0" placeholder="مثلاً 25"><small class="fh">اكتب وزن الشوال الواحد، وبعدين تحت كم شوال استلمت.</small></label>
       <div class="grid2" id="pUnitBox" hidden><label for="pCs">حبات الكرتونة<input id="pCs" type="number" inputmode="numeric" min="1"></label><label for="pBig">كراتين بالكبيرة<input id="pBig" type="number" inputmode="numeric" min="1" value="10"></label></div>
@@ -4132,6 +4132,23 @@ async payParty(d){const c=S[d.kind].find(x=>x.id===+d.id), a=r2(parseFloat($('#p
 pPickIt(d){ const sel=$('#pItem'); if(!sel) return; sel.value=String(d.id); sel.dispatchEvent(new Event('change',{bubbles:true})); A._pPicked=1; const f=$('#pFind'), L=$('#pFindL'); if(f) f.value=''; if(L) L.innerHTML=''; pPickUI(); const q=$('#pQty'); if(q) q.focus() },
 buyLnClr(){ const n=BUYLN.length, t=r2(BUYLN.reduce((a,x)=>a+x.c,0)); BUYLN=[]; render(); if(n) toast(`✓ انحفظت الفاتورة: ${n} ${n===1?'صنف':'أصناف'} بـ${fx(t)} ₪`) },
 pPickClr(){ A._pPicked=0; pPickUI(); const f=$('#pFind'); if(f) f.focus() },
+/* منتج جديد من شاشة الشراء: بتكتب الاسم وسعر الشراء وسعر البيع والكمية، وبينعمل الصنف وبينضاف للمخزون كمشتريات (على المورد والدفع المختارين بالشاشة) بخطوة وحدة. لو الاسم موجود، بنختاره بدل ما نكرره */
+buyNew(){ openSheet(`${sheetHead('➕ منتج جديد للشراء')}<p class="muted" style="margin:0">اكتب المنتج، وبينعمل وبينضاف للمخزون بنفس الشراء. اختيار المورد وطريقة الدفع بيضلوا من شاشة الشراء.</p>
+  <label for="bnName">اسم المنتج<input id="bnName" autocomplete="off"></label>
+  <div class="grid2"><label for="bnCost">سعر الشراء (₪)<input id="bnCost" type="number" inputmode="decimal"></label><label for="bnPrice">سعر البيع (₪)<input id="bnPrice" type="number" inputmode="decimal"></label></div>
+  <label for="bnQty">الكمية<input id="bnQty" type="number" inputmode="decimal"></label>
+  <button class="btn primary block big" data-act="buyNewGo">✓ أضف المنتج والكمية</button><button class="btn block" data-act="close">رجوع</button>`) },
+async buyNewGo(){ const name=String(($('#bnName')||{}).value||'').trim().replace(/\s+/g,' ').slice(0,60), cost=r2(parseFloat(($('#bnCost')||{}).value)||0), price=r2(parseFloat(($('#bnPrice')||{}).value)||0), qty=r3(parseFloat(($('#bnQty')||{}).value)||0);
+  if(!name){ toast('اكتب اسم المنتج'); return } if(!(cost>0)){ toast('اكتب سعر الشراء'); return } if(!(price>0)){ toast('اكتب سعر البيع'); return } if(!(qty>0)){ toast('اكتب الكمية'); return } if(!costSane(cost,price)) return;
+  let it=S.items.find(x=>arNorm(x.name).replace(/\s/g,'')===arNorm(name).replace(/\s/g,'')); const existed=!!it;
+  if(!it){ const data={name,barcode:'',cost,price,qty:0,wqty:0,min:0,cartonSize:0,cartonPrice:0,exp:'',byWeight:false,priceW:0,promoBuy:0,promoGet:0,packs:[]};
+    if(isSeller2()){ opQueue({id:opId(),k:'item',ts:Date.now(),who:opWho(),iid:0,oname:'',obar:'',oqty:0,data}); it=S.items.find(x=>x.name===name) }
+    else { it={id:S.nextId++,...data}; S.items.push(it); audit(`إضافة صنف ${name} (من شاشة الشراء)`); save() } }
+  if(!it){ toast('ما انعمل المنتج، جرّب كمان مرة'); return }
+  closeSheet(); render(); await new Promise(r=>setTimeout(r,60));
+  const sel=$('#pItem'); if(!sel){ toast(existed?'المنتج موجود. اخترته':'انعمل المنتج'); return } sel.value=String(it.id); sel.dispatchEvent(new Event('change',{bubbles:true}));
+  const q=$('#pQty'), c=$('#pCost'), u=$('#pUnit'); if(u) u.value='piece'; if(q) q.value=String(qty); if(c) c.value=String(cost);
+  A.addBuy() },
 addBuy(){
   const it=itemById($('#pItem').value), sup=S.suppliers.find(x=>x.id===+$('#pSup').value), f=pFactor(), unit=$('#pUnit').value, uq=parseFloat($('#pQty').value)||0, uc=parseFloat($('#pCost').value)||0, qty=r3(uq*f), cost=r2(uc/f), paid=$('#pPaid').value, wal=paid==='wallet'?$('#pWal').value:'';
   if(!sup&&paid==='credit'){toast('للشراء على الحساب، أضف المورد أول من قسم الموردين');return}
