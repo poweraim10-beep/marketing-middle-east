@@ -70,4 +70,10 @@ with sync_playwright() as p:
     r=subprocess.run(['node','nodeapply.js','../../kashirak/index.html',d+'/in.json'],capture_output=True,text=True,encoding='utf8')
     hNode=r.stdout; ok('Node شغّل applyOp الحقيقي بدون أخطاء',r.returncode==0 and len(hNode)>50,r.stderr[:300])
     ok('نتيجة Node (خارج المتصفح) = نتيجة المتصفح بالضبط، لكل أنواع العمليات',hNode==hBr,'' if hNode==hBr else (hBr[:250],hNode[:250]))
+
+    # اختياري (يدوي، مش بالبوابة): نفس العمليات داخل workerd (بيئة Cloudflare المحلية). SHADOW_WORKER=http://localhost:8799
+    if os.environ.get('SHADOW_WORKER'):
+        import urllib.request
+        rq=urllib.request.Request(os.environ['SHADOW_WORKER'],data=open(d+'/in.json','rb').read(),method='POST'); hW=urllib.request.urlopen(rq,timeout=120).read().decode('utf8')
+        ok('نتيجة workerd (بيئة Cloudflare) = نتيجة المتصفح بالضبط',hW==hBr,'' if hW==hBr else (hBr[:250],hW[:250]))
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
