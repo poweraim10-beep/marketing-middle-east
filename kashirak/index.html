@@ -3618,6 +3618,7 @@ function prnView(){ const k=prnKind(), bt=k!=='sys', dev=BT.ch&&BT.ch.service&&B
     <div class="list">${Object.entries(PRN_KINDS).map(([id,[ic,t,d]])=>`<button class="li" data-act="prnSet" data-v="${id}" aria-pressed="${k===id}"><span><span class="t">${ic} ${t}</span><br><span class="muted">${d}</span></span><span class="pill ${k===id?'ok':'mute'}">${k===id?'مختارة':'اختار'}</span></button>`).join('')}</div></div>
   ${bt?`<div class="card"><h2>📡 ربط الطابعة</h2>
     <div class="row"><span>الحالة</span><b>${on?'✅ متصلة: '+esc(dev.name||'طابعة'):'⚪ غير متصلة'}</b></div>
+    ${(()=>{ const sv=btSaved(), can=!!(navigator.bluetooth&&typeof navigator.bluetooth.getDevices==='function'); return sv?`<div class="row"><span>🔗 الطابعة المحفوظة</span><b>${esc(sv.name||'طابعة')}</b></div><small class="fh">${can?'بتتصل لحالها لما تطبع، بدون ما تختار كل مرة.':'جوالك أو متصفحك ما بيسمح بالاتصال التلقائي، فبتطلع قائمة الاختيار كل ما انقطع الاتصال. (بكروم: chrome://flags ← Web Bluetooth new permissions backend ← Enabled)'}</small><button class="btn sm" data-act="prnForget">نسيان الطابعة</button>`:`<small class="fh">أول مرة بتختار الطابعة، وبعدها بتنحفظ وبتتصل لحالها.</small>` })()}
     <button class="btn accent block" data-act="prnPair">🔍 دوّر على الطابعات واختار طابعتك</button>
     <p class="fh" style="margin:0;white-space:normal">شغّل الطابعة وفعّل البلوتوث بالجوال، وافتح التطبيق من <b>كروم على أندرويد</b> (الآيفون وسفاري ما بيدعموا هالطريقة). إذا طلب الجوال رمز اقتران، اكتب الرقم المطبوع عن الطابعة.</p></div>`:''}
   <div class="card"><h2>🧪 اختبار</h2><button class="btn block" data-act="prnTest">طباعة ورقة اختبار</button>
@@ -3626,15 +3627,26 @@ function prnTestCanvas(w){ const cv=document.createElement('canvas'), W=w||384, 
   x.font=`bold ${Math.round(28*k)}px Alexandria,Tahoma,sans-serif`; x.fillText(S.shop||'كاشيرك',W/2,Math.round(60*k)); x.font=`${Math.round(22*k)}px Alexandria,Tahoma,sans-serif`; x.fillText('ورقة اختبار الطباعة ✓',W/2,Math.round(110*k)); x.fillText(new Date().toLocaleString('ar-u-nu-latn'),W/2,Math.round(150*k));
   x.fillRect(Math.round(20*k),Math.round(180*k),W-Math.round(40*k),Math.round(6*k)); x.font=`${Math.round(18*k)}px Alexandria,Tahoma,sans-serif`; x.fillText('إذا قدرت تقرأ هالورقة، الطابعة شغّالة',W/2,Math.round(230*k)); return cv }
 const BT={ch:null}, ZBR_SVC='38eb4a80-c570-11e3-9507-0002a5d5c51b', ZBR_WR='38eb4a82-c570-11e3-9507-0002a5d5c51b';
+const BT_OPT=[0x18f0,0xff00,0xffe0,0xae30,0xfee7,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',ZBR_SVC];
+const btSaved=()=>{ try{ return JSON.parse(localStorage.getItem('ksr-prn-dev')||'null') }catch(e){ return null } };
+async function btFindCh(g){ let found=null;
+  try{ const zs=await g.getPrimaryService(ZBR_SVC); found=await zs.getCharacteristic(ZBR_WR) }catch(e){} /* زيبرا: خدمة البلوتوث الخاصة فيها */
+  if(!found) for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){found=c;break}} if(found) break}
+  if(!found) throw new Error('الطابعة ما بتدعم الطباعة عبر بلوتوث المتصفح'); return found }
+/* بيرجع يوصل بالطابعة المحفوظة لحاله بدون قائمة اختيار (لو كروم بيسمح): getDevices بيرجّع الأجهزة اللي انربطت قبل. لو ما نفع، بنفتح القائمة مرة وحدة */
+async function btAuto(){ if(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=='function') return null;
+  const sv=btSaved(); if(!sv) return null;
+  const ds=await navigator.bluetooth.getDevices(), dev=ds.find(d=>d.id===sv.id)||ds.find(d=>sv.name&&d.name===sv.name); if(!dev||!dev.gatt) return null;
+  const g=await Promise.race([dev.gatt.connect(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),9000))]); return await btFindCh(g) }
 async function btSend(data,opt){
   if(!navigator.bluetooth) throw new Error('البلوتوث غير مدعوم هنا. افتح التطبيق من كروم على أندرويد');
   if(!BT.ch||!BT.ch.service.device.gatt.connected){
-    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[0x18f0,0xff00,0xffe0,0xae30,0xfee7,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',ZBR_SVC]});
-    const g=await dev.gatt.connect(); let found=null;
-    try{ const zs=await g.getPrimaryService(ZBR_SVC); found=await zs.getCharacteristic(ZBR_WR) }catch(e){} /* زيبرا: خدمة البلوتوث الخاصة فيها */
-    if(!found) for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){found=c;break}} if(found) break}
-    if(!found) throw new Error('الطابعة ما بتدعم الطباعة عبر بلوتوث المتصفح');
-    BT.ch=found;
+    let ch=null; try{ ch=await btAuto() }catch(e){ ch=null }
+    if(ch){ BT.ch=ch; BT.auto=1 } else {
+      const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BT_OPT});
+      const g=await dev.gatt.connect(); BT.ch=await btFindCh(g); BT.auto=0;
+      try{ localStorage.setItem('ksr-prn-dev',JSON.stringify({id:dev.id,name:dev.name||''})) }catch(e){}
+    }
   }
   const c=BT.ch, n=c.service&&c.service.uuid===ZBR_SVC?100:(c.properties.writeWithoutResponse?180:100);
   const dl=opt&&opt.slow?40:20, nn=opt&&opt.slow?Math.min(n,80):n, wr=opt&&opt.slow&&c.properties.write; /* بطيء وآمن: قطع صغيرة + كتابة مع تأكيد */
@@ -4965,6 +4977,7 @@ async zebraTest(d){ const E=t=>new TextEncoder().encode(t), bar=n=>'^XA^MNN^PW57
       data=E('^XA^MNN^PW'+(bw*8)+'^LL'+(h+20)+'^LH0,0^FO0,0^GFA,'+(bw*h)+','+(bw*h)+','+bw+','+hex+'^FS^XZ\r\n') }
     toast('جاري الإرسال…'); await btSend(data,d.k==='rs'?{slow:1}:null); toast('انبعت ('+data.length+' بايت). شو طلع على الورقة؟') }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
 prnSet(d){ try{ localStorage.setItem('ksr-prn',d.v) }catch(e){} render() },
+prnForget(){ try{ localStorage.removeItem('ksr-prn-dev') }catch(e){} BT.ch=null; toast('نُسيت الطابعة'); render() },
 async prnPair(){ try{ toast('اختار طابعتك من القائمة…'); await btSend(new Uint8Array(0)); toast('✓ انربطت الطابعة'); render() }catch(e){ toast(e&&e.message?e.message:'تعذّر الاتصال بالطابعة') } },
 async prnTest(){ const k=prnKind();
   try{ if(k==='esc'){ toast('جاري الإرسال…'); await btSend(escposRaster(prnTestCanvas(384))); toast('تم إرسال ورقة الاختبار'); render() }
