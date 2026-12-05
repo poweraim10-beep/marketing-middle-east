@@ -4684,7 +4684,7 @@ retAsk(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; s.ret=s.ret||{};
   openSheet(`${sheetHead('إرجاع أصناف')}<p class="muted" style="margin:0">اكتب كمية كل صنف راجع. الكمية بترجع للمخزون.</p><div class="card"><div class="list">${rows}</div></div>
     <button class="btn sm" data-act="retAll">إرجاع الكل</button>
     <label for="retM">رجّع المبلغ<select id="retM"><option value="cash">نقدًا من الصندوق</option>${s.custId?`<option value="debt"${payOf(s).debt>0?' selected':''}>خصم من دين الزبون</option>`:''}</select></label>
-    <button class="btn danger block" data-act="doReturn" data-id="${s.id}">تأكيد الإرجاع</button>`)},
+    <button class="btn danger block" data-act="doReturn" data-id="${s.id}">تأكيد الإرجاع</button>${S.cloth?`<button class="btn primary block" data-act="exchGo" data-id="${s.id}">🔄 إرجاع واستبدال بقطعة ثانية</button><small class="fh">بيرجع القطعة (مثل الإرجاع بالضبط)، وبعدها بيفتح لك شاشة البيع تختار القطعة الجديدة وتحاسب الفرق.</small>`:''}`)},
 editSaleAsk(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; if((s.adds||[]).length){toast('في إضافات على هالفاتورة. احذف الإضافات أولاً');return}
   openSheet(`${sheetHead('تعديل الفاتورة '+s.id)}<p style="margin:0">الفاتورة القديمة بتنلغي (البضاعة والدين والصندوق بيرجعوا مثل ما كانوا)، وأصنافها بتنحط بسلة البيع. عدّل الكميات أو الأسعار أو الزبون، واضغط «بيع» من جديد.</p><button class="btn primary block" data-act="editSale" data-id="${s.id}">تمام، عدّلها</button>`)},
 editSale(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return; const ret=s.ret||{}; let k0=carts.findIndex(c=>!c.lines.length); if(k0<0){toast('فضّي سلة أول');return}
@@ -4753,6 +4753,7 @@ delSale(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
   S.sales=S.sales.filter(x=>x.id!==s.id);
   audit(`حذف فاتورة ${s.id} بقيمة ${fx(s.total)} ₪`);
   save(); closeSheet(); render(); toast('تم حذف الفاتورة')},
+exchGo(d){ const n0=S.returns.length; A.doReturn(d); if(S.returns.length>n0){ closeSheet(); tab='sell'; render(); toast('رجعت القطعة. اختار القطعة الجديدة وحاسب الفرق') } },
 retAll(){document.querySelectorAll('.retq').forEach(i=>i.value=i.dataset.max)},
 doReturn(d){const s=S.sales.find(x=>x.id===+d.id); if(!s) return;
   /* جهاز مش أساسي: بيبعت الإرجاع كعملية للأساسي (بنفس الحساب بالضبط، وبيتأكد إن الكمية ما تزيد عن الباقي)، بدل ما يستنى استلام الدور */
