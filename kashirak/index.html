@@ -5793,6 +5793,7 @@ function rentDetail(r){ const [stt,cls]=RST[r.st], late=rLate(r), d=dressById(r.
   ${r.st==='out'?`<button class="addbig" data-act="rentBack" data-id="${r.id}"><span>↩️</span>${RT('استلام الفستان (إرجاع)')}</button>`:''}
   <div class="rdm"><div><small>الإيجار</small><b class="num">${fx(r.price)}</b></div><div class="ok"><small>المدفوع</small><b class="num">${fx(rPaid(r))}</b></div><div class="${left>0?'bad':'ok'}"><small>الباقي</small><b class="num">${fx(left)}</b></div></div>
   ${act&&left>0?`<button class="btn block rpayb" data-act="rentPay" data-id="${r.id}">＋ تسجيل دفعة</button>`:''}
+  ${act&&isOwner()?`<button class="btn block" data-act="rentDepEdit" data-id="${r.id}">✏️ تعديل العربون</button>`:''}
   <div class="rdk">${rFees(r)?`<span>غرامات <b class="num">${fx(rFees(r))} ₪</b></span>`:''}${r.ins?`<span>🔒 تأمين ${r.st==='back'?'(رجع)':''} <b class="num">${fx(r.ins||0)} ₪</b></span>`:''}${rInsHeld(r)?`<span>محفوظ عندك <b class="num">${fx(rInsHeld(r))} ₪</b></span>`:''}${r.insDoc?`<span>🪪 الرهن: <b>${esc(r.insDoc)}</b></span>`:''}</div>
   ${rDetExtras(r)}
   <div class="card rdc2"><div class="rdcu"><b>👤 ${esc(r.cname)}</b>${r.cphone?`<a class="btn sm" href="tel:${esc(r.cphone)}">📞 <span class="num">${esc(r.cphone)}</span></a>`:''}</div>
@@ -5834,6 +5835,18 @@ rentRcptGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(r) rentRcpt(r,d
 rentRevAsk(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r) return; const g=rPayGroup(r,d.ts), t=r2(g.reduce((a,p)=>a+p.amt,0));
   openSheet(`${sheetHead('إلغاء دفعة انسجلت غلط')}<p style="margin:0;line-height:1.8">بنسجّل حركة عكسية بقيمة <b class="num">${fx(t)}</b> ₪ (${g.map(p=>RPK[p.k]).join(' + ')} · ${fdate(+d.ts)}). الدفعة الأصلية بتضل بالسجل، والحسابات والصندوق بيرجعوا مضبوطين.</p><p class="fh" style="margin:0">استعملها بس إذا الدفعة انكتبت غلط أو رجّعت المبلغ للزبونة.</p>
   <button class="btn danger block big" data-act="rentRevGo" data-id="${r.id}" data-ts="${d.ts}">تأكيد إلغاء الدفعة</button><button class="btn block" data-act="rentView" data-id="${r.id}">رجوع</button>`) },
+/* تعديل العربون: لو العربون انكتب غلط. بنسجّل حركة فرق (زيادة أو نقص) بنفس طريقة الدفع، والأصلي بيضل بالسجل، والصندوق والباقي بيتحسبوا لحالهم. المجموع (عربون + إيجار) ما بيزيد عن سعر الحجز */
+rentDepEdit(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||!isOwner()||r.st==='back'||r.st==='cancel') return; const D=rSum(r,['dep']), other=r2(rPaid(r)-D), mx=r2(Math.max(0,(+r.price||0)-other));
+  openSheet(`${sheetHead('✏️ تعديل العربون · #'+r.no)}<p style="margin:0;line-height:1.8">العربون المسجّل هلأ: <b class="num">${fx(D)}</b> ₪ · سعر الإيجار <b class="num">${fx(+r.price||0)}</b> ₪${other>0?` · دفعات ثانية <b class="num">${fx(other)}</b> ₪`:''}</p>
+  <label for="rdNew">العربون الصحيح (₪)<input id="rdNew" type="number" inputmode="decimal" value="${D}" min="0" max="${mx}"></label><small class="fh">أكبر مبلغ ممكن: ${fx(mx)} ₪ (سعر الإيجار ناقص الدفعات الثانية)</small>
+  <p class="fh" style="margin:0">بنسجّل حركة فرق بالسجل (الأصلي بيضل). لو نقص العربون، الفرق بينخصم من الصندوق، ولو زاد بينضاف.</p>
+  <button class="btn primary block big" data-act="rentDepGo" data-id="${r.id}">✓ احفظ التعديل</button><button class="btn block" data-act="rentView" data-id="${r.id}">رجوع</button>`) },
+rentDepGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||!isOwner()||r.st==='back'||r.st==='cancel') return; const D=rSum(r,['dep']), other=r2(rPaid(r)-D), mx=r2(Math.max(0,(+r.price||0)-other)), nv=r2(parseFloat(($('#rdNew')||{}).value));
+  if(!(nv>=0)){ toast('اكتب العربون الصحيح'); return } if(nv>mx+0.001){ toast(`العربون أكبر من المسموح (${fx(mx)} ₪)`); return }
+  const diff=r2(nv-D); if(Math.abs(diff)<0.005){ toast('ما في تغيير'); return }
+  const ref=(r.pays||[]).filter(p=>p.k==='dep'&&!p.rev&&p.amt>0).slice(-1)[0]||{}, now=Date.now();
+  r.pays=r.pays||[]; r.pays.push({ts:now,amt:diff,m:ref.m||'cash',...(ref.am?{am:ref.am}:{}),k:'dep',adj:1});
+  audit(`تعديل عربون حجز فستان #${r.no} من ${fx(D)} إلى ${fx(nv)} ₪`); save(); closeSheet(); render(); A.rentView({id:r.id}); toast(`✓ انعدّل العربون: ${fx(D)} ← ${fx(nv)} ₪`) },
 rentRevGo(d){ const r=(S.rentals||[]).find(x=>x.id===+d.id); if(!r||!rCanRev(r,d.ts)) return; const now=Date.now();
   rPayGroup(r,d.ts).forEach(p=>r.pays.push({ts:now,amt:-p.amt,m:p.m,...(p.am?{am:p.am}:{}),k:p.k,rev:1,revOf:+d.ts}));
   audit(`إلغاء دفعة بحجز فستان #${r.no}`); save(); closeSheet(); render(); A.rentView({id:r.id}); toast('✓ انلغت الدفعة بحركة عكسية') },
@@ -6295,7 +6308,7 @@ function rSyncWrap(k){ const f=A[k]; if(!f) return; A[k]=function(d,el){ if(!isS
   SYNCW++; let res; const end=()=>{ SYNCW=Math.max(0,SYNCW-1); const q=fin(); if(!q&&!SYNCW&&isSeller2()){ if(!rebuild()) persist() } };
   try{ res=f.call(this,d,el) }catch(e){ SYNCW=Math.max(0,SYNCW-1); throw e }
   if(res&&typeof res.then==='function') return res.then(v=>{ end(); return v },e=>{ SYNCW=Math.max(0,SYNCW-1); throw e }); end(); return res } }
-['rentNew','rcptSave','rentOnGo','rentOff','rentOffAsk','rentModeSet','rentKindSet','rentRevAsk','rentRevGo','rentCfgSave','rentEdit','rentSave','rentPay','rentOut','rentPayGo','rentBack','rentBackGo','rentCancel','rentCancelGo','dressEdit','dressSave','washSet','washDone','trfOkR','rentPostGo','rentDelGo','trashBack','dressDelGo','rentReviveGo','rDateFix'].forEach(rSyncWrap);
+['rentNew','rcptSave','rentOnGo','rentDepGo','rentOff','rentOffAsk','rentModeSet','rentKindSet','rentRevAsk','rentRevGo','rentCfgSave','rentEdit','rentSave','rentPay','rentOut','rentPayGo','rentBack','rentBackGo','rentCancel','rentCancelGo','dressEdit','dressSave','washSet','washDone','trfOkR','rentPostGo','rentDelGo','trashBack','dressDelGo','rentReviveGo','rDateFix'].forEach(rSyncWrap);
 document.addEventListener('change',e=>{ const t=e.target; if(!t) return;
   if(['rfEvent','rfPick','rfRet'].includes(t.id)) setTimeout(()=>{ rWdUI(); rfDqUI() },0); if(t.id==='rpEv') setTimeout(rWdUI,0);
   if(t.id==='rdDate'&&t.value){ RDATE=t.value; render() } else if(t.id==='rdDateB'&&t.value){ RDATE2B=t.value; render() }
