@@ -19,7 +19,7 @@ with sync_playwright() as p:
         pg.screenshot(path=f'/tmp/pg1_{sf}.png')
         pg.click('.progb'); pg.wait_for_timeout(150)
         r=pg.evaluate("()=>[...document.querySelectorAll('.progc')].map(b=>[b.innerText.split('\\n')[0],b.disabled])")
-        ok(f'[{sf}] شاشة الاختيار: 4 برامج (سوبر ماركت، فساتين، شحن، ملابس)، والسوبر ماركت مفعّل', len(r)==4 and r[0][1]==True and not r[1][1] and not r[2][1] and not r[3][1], r)
+        ok(f'[{sf}] شاشة الاختيار: 5 برامج (سوبر ماركت، فساتين، شحن، مولد، ملابس)، والسوبر ماركت مفعّل', len(r)==5 and r[0][1]==True and not any(x[1] for x in r[1:]), r)
         pg.screenshot(path=f'/tmp/pg2_{sf}.png')
         # تفعيل نقطة الشحن
         pg.click('.progc[data-act=progCharge]'); pg.wait_for_timeout(150)
