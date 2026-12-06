@@ -23,7 +23,7 @@
   "cloudPush": [
    "cloudPush",
    1,
-   "f112c4633216"
+   "92dbecd498ba"
   ],
   "dupFix": [
    "dupFix",
@@ -83,7 +83,7 @@
   "recoverOps": [
    "recoverOps",
    1,
-   "1215779d194c"
+   "10df03796d44"
   ],
   "restoreFromIdb": [
    "restoreFromIdb",
@@ -195,6 +195,10 @@
   ],
   "a8269b9f9b94": [
    "if(sale.custId){debtor.ledger.push({ts:sale.ts,amt:pays.debt,sid:orig?orig.id:sale.id,note",
+   1
+  ],
+  "a8bbf57b94fc": [
+   "trashPut('led',{cid:c.id,e:JSON.parse(JSON.stringify(e))},`قيد دين سابق ${fx(e.amt)} ₪ · $",
    1
   ],
   "b61b273015c8": [
