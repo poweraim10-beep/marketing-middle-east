@@ -755,6 +755,18 @@ function ledDupGroups(){ const out=[]; [S.customers,S.suppliers].forEach(L=>(L||
   c.ledger.forEach(e=>{ if(!e) return; const k=JSON.stringify(Object.keys(e).sort().map(x=>[x,e[x]])); if(!m.has(k)) m.set(k,[]); m.get(k).push(e) });
   m.forEach(g=>{ if(g.length>1) out.push({c,g}) }) })); return out }
 function ledDupCount(){ try{ return ledDupGroups().reduce((a,x)=>a+x.g.length-1,0) }catch(e){ return -1 } }
+/* تصليح مرة وحدة لدكان المصري (بإذن المالك): دين سابق انكتب مرتين (كإجمالي يوم 25/26 نوفمبر، وكتفاصيل بالأيام). بنشيل الإجمالي بس إذا تفاصيله لسا كلها موجودة بنفس الدفتر، وبيروح لسلة المحذوفات (بترجّع). قائمة محددة (زبون، وقت، مبلغ، وأجزاؤه)، مش قاعدة عامة. استثنينا 4 زبائن لأن الحذف كان رح يخلّي رصيدهم بالسالب (يعني دفعوا على الدين المضاعف)، وصاحب المحل بيقرر فيهم. وقبلها بننسخ بيانات المحل على الجهاز */
+const MANFIX_SHOP='b04f534587d8c70f5029', MANFIX=[[770,1795699937320,5,[[1796118702442,2],[1796119920845,3]]],[774,1795539318730,8,[[1795965404991,7],[1795971644138,1]]],[776,1795700082941,30,[[1796118567892,10],[1796151035586,9],[1796153645818,11]]],[789,1795700893234,98,[[1796149846400,43],[1796151565284,55]]],[790,1795632906830,16,[[1796119634134,7],[1796153936694,9]]],[800,1795702226923,8,[[1796118746957,7],[1796151796263,1]]],[812,1795702789457,23,[[1796119175752,18],[1796152521982,5]]],[830,1795716529278,51,[[1796118724732,5],[1796149870221,23],[1796151197513,23]]],[842,1795714381568,31,[[1796117257304,13],[1796150759168,8],[1796152428646,10]]]];
+function manFix(){ if(!S||!CL||CL.shopId!==MANFIX_SHOP||!isMain()||S._manFix) return 0;
+  const bk='manfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
+  let n=0, skip=0, sum=0;
+  MANFIX.forEach(([cid,ts,amt,parts])=>{ const c=S.customers.find(x=>x.id===cid); if(!c){ skip++; return }
+    const e=c.ledger.find(x=>+x.ts===ts&&r2(+x.amt)===r2(amt)&&!x.sid&&String(x.note||'').trim()==='دين سابق'); if(!e){ skip++; return }
+    if(!parts.every(([pt,pa])=>c.ledger.some(x=>+x.ts===pt&&r2(+x.amt)===r2(pa)&&/^دين سابق/.test(String(x.note||''))))){ skip++; return }
+    trashPut('led',{cid:c.id,e:JSON.parse(JSON.stringify(e))},`قيد دين سابق ${fx(e.amt)} ₪ · ${c.name} (تصليح تكرار)`); c.ledger=c.ledger.filter(x=>x!==e); n++; sum+=amt });
+  S._manFix=1; S._manFixBk=bk;
+  S.audit.push({ts:Date.now(),who:'النظام',what:`تصليح دين سابق مكرر (إدخال مزدوج): انشال ${n} قيد إجمالي (${fx(sum)} ₪) لأن تفاصيله بالأيام موجودة، وما انلمس ${skip}. القيود بسلة المحذوفات وبتنرجّع`});
+  return n }
 function ledDupFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0; const G=ledDupGroups(); if(!G.length) return 0;
   const bk='dupled-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
   let n=0; const txt=[];
@@ -794,7 +806,7 @@ function dupRetFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0
   return n }
 async function cloudPush(rebase){
   if(!isMain()||!S) return; if(CLS.busy){CLS.dirty=true;return}
-  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(); if(a||b||c){ save(); return } } }catch(e){}
+  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(), m=manFix(); if(a||b||c||m){ save(); return } } }catch(e){}
   if(!navigator.onLine){CLS.state='off';CLS.dirty=true;setCloudUI();return}
   CLS.busy=true; CLS.dirty=false; CLS.state='sync'; setCloudUI();
   try{
@@ -922,7 +934,7 @@ async function recoverOps(){ try{
   if(CH.length||CK.length||cf) ops.push(mk({k:'chg',ts:Date.now(),charges:CH,cards:CK,cfg:cf?cur.chg:null}));
   { const bs=idSets(base); ops.forEach(o=>{ if((o.k==='rent'||o.k==='chg')&&!o.kn) o.kn=knOf(bs,o) }) }
   /* أي إشي ثاني تغيّر (إعدادات، موظفين…) ما بينقل لحاله: بنحفظ نسخة وبنحكي */
-  const done=new Set(['sales','items','itemSeq','cloth','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk','chgDel',...LOCALF]);
+  const done=new Set(['sales','items','itemSeq','cloth','_manFix','_manFixBk','customers','suppliers','expenses','draws','audit','rentals','dresses','charges','chCards','chg','rentOn','rentSide','rentKind','rentCfg','_ops','_idm','nextId','nextInv','held','_t','_by','_dupFixed','_dupBk','_dupLedFixed','_dupLedBk','_dupRetFixed','_dupRetBk','chgDel',...LOCALF]);
   Object.keys(Object.assign({},base,cur)).forEach(k=>{ if(!done.has(k)&&J(base[k])!==J(cur[k])) other.push('إعدادات') });
   return {ops,other:[...new Set(other)]} }catch(e){ return null } }
 /* كل الأجهزة أساسية: إذا الجهاز اللي ماسك الدور غايب (مسكّر أو بدون نت) وفي شغل مستني، هذا الجهاز بيستلم لحاله بدون ما حدا يضغط إشي */
