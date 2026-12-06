@@ -4,7 +4,9 @@ import http.server, functools, os, threading
 ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
-SRV=http.server.ThreadingHTTPServer(('127.0.0.1',8765),functools.partial(Q,directory=ROOT)); threading.Thread(target=SRV.serve_forever,daemon=True).start()
+try:
+    SRV=http.server.ThreadingHTTPServer(('127.0.0.1',8765),functools.partial(Q,directory=ROOT)); threading.Thread(target=SRV.serve_forever,daemon=True).start()
+except OSError: pass
 exec(open('genhelp.py').read().split("SPECS=[")[0].split("only=")[0])
 R=[]
 def ok(n,c,e=''): R.append((n,bool(c),e)); print(('✅' if c else '❌'),n,e,flush=True)
