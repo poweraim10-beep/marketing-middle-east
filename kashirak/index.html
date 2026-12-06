@@ -5270,6 +5270,7 @@ const chMode=()=>progOf()==='charge';
 const CHIDE=['log','buy','sup','assets','biz','inv','lab','offers','cat','tools','chq','loy','rent','acc','pdf','pexp','wh'];
 const RPITCH=[['🪪','حجز بالاسم والهوية'],['💰','العربون والباقي'],['🧾','سند قبض على واتساب'],['🚫','ما في حجز مكرر'],['📅','الاستلام والإرجاع'],['📊','الدخل والأرباح']];
 let RKIND='dress', RPRE=null;
+let BTNEW=null, BTPAY='cash';
 let RPK0=''; const rentPitchBody=()=>{ if(RPK0){ RKIND=RPK0; RPK0='' } else if(S.rentKind) RKIND=S.rentKind; const nd=(S.dresses||[]).length, nr=(S.rentals||[]).length; return `${nd||nr?`<div class="rfcred" style="margin-bottom:8px">🔒 بياناتك محفوظة: <b class="num">${nd}</b> ${RT('فستان')} و<b class="num">${nr}</b> حجز. لما تفعّل بيرجعوا كلهم زي ما هم.</div>`:''}<div class="rpt0"><span class="rpic"><img src="icons/biz2/dress.webp" alt=""><img src="icons/biz2/suit.webp" alt=""></span><div><b>محل تأجير</b><small>اختار شو بتأجّر، والتطبيق كله بيتشكّل عليه بضغطة</small></div></div>
   <div class="rkind" role="radiogroup"><button type="button" data-act="rKind" data-k="dress" aria-pressed="${RKIND==='dress'}"><span><img class="rkimg" src="icons/biz2/dress.webp" alt=""></span><b>فساتين نسائية</b><small>أعراس · سهرة · خطوبة</small></button><button type="button" data-act="rKind" data-k="suit" aria-pressed="${RKIND==='suit'}"><span><img class="rkimg" src="icons/biz2/suit.webp" alt=""></span><b>بدل رجالية</b><small>شبابية · أعراس · تخرّج</small></button></div>
   <div class="rpgrid">${RPITCH.map(([i,t])=>`<div><span>${i}</span>${t}</div>`).join('')}</div>
@@ -6172,12 +6173,27 @@ cbyGo(d){ const st=S.staff.find(x=>x.id===+d.id), v=String(($('#cbyPin')||{}).va
   if(!st||v!==st.pin){ beep(false); toast('الرمز غلط'); return } try{localStorage.setItem('ksr_cby',String(st.id))}catch(e){} closeSheet(); render(); toast(`أهلًا ${st.name} ✓`) },
 btAdd(){ BUYT.push({}); render(); setTimeout(()=>{ const L=document.querySelectorAll('.bti'); const x=L[L.length-1]; if(x) x.focus() },60) },
 btDel(d){ BUYT.splice(+d.k,1); if(!BUYT.length) BUYT=[{}]; render() },
+btNewAsk(miss){ BUYSUP=+(($('#btSup')||{}).value||0)||''; BTPAY=(($('#btPay')||{}).value)||'cash'; const R=miss.map((r,i)=>({n:String(r.n).trim().replace(/\s+/g,' ').slice(0,60),c:r2(parseFloat(r.c)||0),u:r.u||'piece',p:r.p})); BTNEW=R;
+  openSheet(`${sheetHead('➕ أصناف جديدة')}<p class="muted" style="margin:0">${R.length===1?'هذا الصنف':'هدول الأصناف'} مش موجودين بقائمتك. اكتب سعر البيع، وبننشئهم لحالنا وبنكمّل الفاتورة.</p>
+   <div class="list">${R.map((r,i)=>`<div class="li" style="flex-direction:column;align-items:stretch;gap:6px"><span class="t">${esc(r.n)}</span><span class="muted">سعر الشراء ${fx(r.c)} ₪${r.u!=='piece'?' · بيتسجّل بالحبة':''}</span><label for="bnp${i}" class="fh" style="margin:0">سعر البيع (₪)<input id="bnp${i}" type="number" inputmode="decimal" min="0" step="any" value="${r.p&&parseFloat(r.p)>0?esc(String(r.p)):''}" placeholder="مثلاً ${fx(r2(r.c*1.3))}"></label></div>`).join('')}</div>
+   <button class="btn primary block" data-act="btNewGo">✓ أنشئ وكمّل الفاتورة</button><button class="btn block" data-act="close">رجوع</button>`) },
+btNewGo(){ const R=BTNEW||[]; if(!R.length) return; const P=R.map((r,i)=>r2(parseFloat(($('#bnp'+i)||{}).value)||0));
+  for(const [i,r] of R.entries()){ if(!(P[i]>0)){ toast(`اكتب سعر بيع «${r.n}»`); return } if(!costSane(r.c,P[i])) return }
+  for(const [i,r] of R.entries()){ if(btItem(r.n)) continue; const data={name:r.n,barcode:'',cost:r.c,price:P[i],qty:0,wqty:0,min:0,cartonSize:0,cartonPrice:0,exp:'',byWeight:false,priceW:0,promoBuy:0,promoGet:0,unitName:'',packs:[]};
+    if(isSeller2()) opQueue({id:opId(),k:'item',ts:Date.now(),who:opWho(),iid:0,oname:'',obar:'',oqty:0,data}); else { S.items.push({id:S.nextId++,...data}); audit(`إضافة صنف ${r.n} (من فاتورة المورد)`) } }
+  save(); BTNEW=null; closeSheet(); render(); { const pp=$('#btPay'); if(pp&&BTPAY) pp.value=BTPAY } BUYT.forEach(r=>{ const it=btItem(r.n); if(it&&r.u&&r.u!=='piece'&&!(+it.cartonSize>1)) r.u='piece' }); A.btSave() },
 btSave(){ if(!needActive()) return; const sup=S.suppliers.find(x=>x.id===+(($('#btSup')||{}).value||0)), paid=(($('#btPay')||{}).value)||'cash';
   const rows=BUYT.filter(r=>r.n||r.q||r.c); if(!rows.length){ toast('اكتب أول صنف'); return }
-  const L=[]; for(const [k,r] of rows.entries()){ const it=btItem(r.n); if(!it){ toast(`السطر ${k+1}: الصنف «${r.n||''}» مش موجود. اختاره من القائمة`); return } const uq=parseFloat(r.q)||0, uc=parseFloat(r.c)||0; if(!(uq>0)||!(uc>0)){ toast(`السطر ${k+1}: اكتب العدد والسعر`); return }
+  /* صنف جديد مش موجود بالقائمة: ما بنرفض. بنسأل عن سعر البيع بس، وبنعمله لحالنا (بصفر كمية) وبعدها بتنحفظ الفاتورة وبتنضاف الكمية */
+  const miss=rows.filter(r=>String(r.n||'').trim()&&!btItem(r.n)); if(miss.length){ for(const [k,r] of rows.entries()){ if(String(r.n||'').trim()&&!btItem(r.n)){ if(!(parseFloat(r.q)>0)||!(parseFloat(r.c)>0)){ toast(`السطر ${k+1}: اكتب العدد والسعر`); return } } } A.btNewAsk(miss); return }
+  const L=[]; for(const [k,r] of rows.entries()){ const it=btItem(r.n); if(!it){ toast(`السطر ${k+1}: اكتب اسم الصنف`); return } const uq=parseFloat(r.q)||0, uc=parseFloat(r.c)||0; if(!(uq>0)||!(uc>0)){ toast(`السطر ${k+1}: اكتب العدد والسعر`); return }
     const u=r.u||'piece', f=u==='carton'?(+it.cartonSize||1):1, np=r.p!=null&&r.p!==''?r2(parseFloat(r.p)||0):0; L.push({it,u,uq,uc,f,qty:r3(uq*f),cost:r2(uc/f),np}) }
   for(const x of L) if(!costSane(x.cost,x.it.price,x.f>1?'كرتونة':'')) return;
   if(paid==='credit'&&!sup){ toast('للدين اختار المورد'); return }
+  /* جهاز مش أساسي: كل سطر بيروح كعملية شراء للأساسي (نفس حساب التكلفة والمخزون)، بدل ما يتغيّر محلياً ويضيع */
+  if(isSeller2()){ if(S.pharm||PHOTO.data){ toast('فاتورة الصيدلية والصور من الجهاز الأساسي'); return } const ts0=Date.now(); let tot2=0;
+    L.forEach((x,i)=>{ tot2=r2(tot2+r2(x.qty*x.cost)); opQueue({id:opId(),k:'rec',t:'buy',ts:ts0+i,who:opWho(),iid:x.it.id,iname:x.it.name,sid:sup?sup.id:0,sname:sup?sup.name:'',qty:x.qty,cost:x.cost,uq:x.uq,uc:x.uc,unit:x.u,f:x.f,paid,wal:'',chg:x.np>0&&x.np!==r2(+x.it.price||0),cm:'avg',np:x.np>0?x.np:0,nw:0,pwEmpty:false,cs:0}) });
+    BUYSUP=sup?sup.id:''; BUYT=[{}]; render(); toast(`✓ انحفظت الفاتورة: ${L.length} ${L.length===1?'صنف':'أصناف'} بـ${fx(tot2)} ₪، وانضافوا للمخزون`); return }
   const ts=Date.now(); let tot=0;
   for(const x of L){ const total=r2(x.qty*x.cost); tot=r2(tot+total); receive(x.it,x.qty,x.cost);
     S.purchases.push({id:S.nextId++,ts,supId:sup?sup.id:null,itemId:x.it.id,name:x.it.name,qty:x.qty,cost:x.cost,total,paid,unitTxt:x.u==='carton'?`${x.uq} كرتونة`:x.u==='kg'?`${x.uq} كيلو`:'',photo:''});
@@ -7141,7 +7157,7 @@ document.addEventListener('input',e=>{ if(e.target&&e.target.id==='labQ'){ LABQ=
 /* فاتورة المورد كجدول: كل سطر صنف + الوحدة + العدد + سعر الوحدة، وبتنحفظ كلها مرة وحدة */
 let BUYT=[{}];
 const btUnits=it=>[['piece','حبة'],...(it&&it.cartonSize>1?[['carton',`كرتونة (${it.cartonSize})`]]:[]),...(it&&it.byWeight?[['kg','كيلو']]:[])];
-const btItem=n=>{ n=String(n||'').trim(); return n?S.items.find(i=>i.name===n)||S.items.find(i=>i.barcode&&i.barcode===n):null };
+const btItem=n=>{ n=String(n||'').trim(); if(!n) return null; const k=x=>arNorm(String(x||'')).replace(/\s/g,''); return S.items.find(i=>i.name===n)||S.items.find(i=>i.barcode&&i.barcode===n)||S.items.find(i=>k(i.name)===k(n)) };
 function btRow(r,k){ const it=btItem(r.n), t=r2((+r.q||0)*(+r.c||0));
   return `<div class="btr" data-k="${k}"><input class="bti" list="btItems" data-k="${k}" value="${esc(r.n||'')}" placeholder="اسم الصنف أو الباركود" autocomplete="off"><select class="btu" data-k="${k}">${btUnits(it).map(([v,t])=>`<option value="${v}" ${r.u===v?'selected':''}>${t}</option>`).join('')}</select><input class="btq" type="number" inputmode="decimal" data-k="${k}" value="${r.q||''}" placeholder="العدد"><input class="btc" type="number" inputmode="decimal" data-k="${k}" value="${r.c||''}" placeholder="السعر"><b class="btt num" data-k="${k}">${t?fx(t):'—'}</b><button type="button" class="btx" data-act="btDel" data-k="${k}" aria-label="حذف السطر">✕</button><label class="btpw" data-k="${k}" ${it?'':'hidden'}>💲 سعر البيع<input class="btp" type="number" inputmode="decimal" min="0" data-k="${k}" value="${r.p!=null&&r.p!==''?r.p:(it?it.price:'')}"><small class="btpo">${it?'الحالي '+fx(it.price||0)+' ₪ · غيّره إذا تغيّر':''}</small></label></div>` }
 function btTot(){ return r2(BUYT.reduce((a,r)=>a+(+r.q||0)*(+r.c||0),0)) }
