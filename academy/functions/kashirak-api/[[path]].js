@@ -80,11 +80,8 @@ async function ensure(env) {
     'CREATE INDEX IF NOT EXISTS ksr_scan_shop ON ksr_scan (shop, id)',
     'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (shop, id))',
     'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGER NOT NULL, PRIMARY KEY (shop, k))',
-<<<<<<< HEAD
     'CREATE TABLE IF NOT EXISTS ksr_log (shop TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (shop, seq), UNIQUE (shop, id))',
-=======
     'CREATE TABLE IF NOT EXISTS ksr_rej (shop TEXT NOT NULL, dev TEXT NOT NULL, why TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, first INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (shop, dev, why))',
->>>>>>> unsent
     'CREATE TABLE IF NOT EXISTS ksr_scans (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, code TEXT NOT NULL, t INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS ksr_push (endpoint TEXT PRIMARY KEY, shop TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, bc TEXT)',
   ]) { try { await env.DB.prepare(q).run(); } catch {} }
@@ -915,7 +912,6 @@ async function admin(env, request, b) {
     let sent = 0; for (const x of subs) { if (await pSend(env, x.endpoint)) sent++; }
     return json({ ok: true, subs: subs.length, sent });
   }
-<<<<<<< HEAD
   if (b === 'shadow' && m === 'GET') { // تجربة جافة (قراءة فقط، بدون أي كتابة): بتطبّق العمليات المعلّقة على لقطة المحل بنفس كود التطبيق، وبترجّع أعداد بس (ما في أسماء ولا أرقام هواتف)
     const sid = clean(new URL(request.url).searchParams.get('shop') || '', 40);
     const ex = sid ? await env.DB.prepare('SELECT id FROM ksr_shops WHERE id = ?').bind(sid).first() : null; if (!ex) return err('المحل غير موجود');
@@ -928,12 +924,11 @@ async function admin(env, request, b) {
     const cnt = (o) => ({ items: (o.items || []).length, sales: (o.sales || []).length, returns: (o.returns || []).length, customers: (o.customers || []).length, suppliers: (o.suppliers || []).length, ledger: [...(o.customers || []), ...(o.suppliers || [])].reduce((a, c) => a + (c.ledger || []).length, 0), qty: Math.round((o.items || []).reduce((a, i) => a + (+i.qty || 0), 0) * 1000) / 1000 });
     const before = cnt(JSON.parse(txt)), { makeApp } = await import('./_applyop.mjs'), S = makeApp().run(txt, ops);
     return json({ ok: true, shop: sid, ops: ops.length, before, after: cnt(S), ms: Date.now() - t0 });
-=======
+  }
   if (b === 'rejects' && m === 'GET') { // قراءة بس: الطلبات المرفوضة لمحل (عدّاد لكل جهاز وسبب)
     const sid = clean(new URL(request.url).searchParams.get('shop') || '', 40);
     const rows = (await env.DB.prepare(sid ? 'SELECT shop, dev, why, n, first, last FROM ksr_rej WHERE shop = ? ORDER BY last DESC LIMIT 100' : 'SELECT shop, dev, why, n, first, last FROM ksr_rej ORDER BY last DESC LIMIT 100').bind(...(sid ? [sid] : [])).all()).results || [];
     return json({ ok: true, rows });
->>>>>>> unsent
   }
   if (b === 'flags' && m === 'GET') { // قراءة بس: القائمة المسموحة + قيمة العام + قيمة المحل (إذا انحدد)
     const sid = clean(new URL(request.url).searchParams.get('shop') || '*', 40);

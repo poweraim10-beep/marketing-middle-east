@@ -639,6 +639,10 @@
    "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
    1
   ],
+  "187d0617e935": [
+   "'CREATE TABLE IF NOT EXISTS ksr_log (shop TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT",
+   1
+  ],
   "1d71e654e38a": [
    "'ALTER TABLE ksr_shops ADD COLUMN fp TEXT', 'ALTER TABLE ksr_shops ADD COLUMN ip TEXT', 'A",
    1
@@ -723,10 +727,6 @@
    "for (let i = 0, k = 0; i < data.length; i += CHUNK, k++) stmts.push(env.DB.prepare('INSERT",
    1
   ],
-  "4be80110e34a": [
-   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
-   1
-  ],
   "560b563f2e85": [
    "await env.DB.prepare('INSERT INTO ksr_dev (id, shop, phone, first, last, trial_end, sales,",
    1
@@ -799,10 +799,6 @@
    "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('flags_log', ?) ON CONFLICT(k) DO ",
    1
   ],
-  "76108c012e95": [
-   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
-   1
-  ],
   "77441495ab2d": [
    "env.DB.prepare('UPDATE ksr_codes SET used_for = ? WHERE used_for = ?').bind('shop:' + shop",
    1
@@ -819,6 +815,10 @@
    "await env.DB.prepare('UPDATE ksr_shops SET trial_end = ? WHERE id = ?').bind(base + days *",
    1
   ],
+  "8184a582da54": [
+   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
+   1
+  ],
   "84ad22622776": [
    "try { const r = await env.DB.prepare('SELECT v FROM ksr_kv WHERE k = ?').bind('tpl:' + k).",
    1
@@ -829,10 +829,6 @@
   ],
   "8917b0211e08": [
    "const id = 'bc' + nowMs(); await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('push_b",
-   1
-  ],
-  "8dd4457c62eb": [
-   "'CREATE TABLE IF NOT EXISTS ksr_log (shop TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT",
    1
   ],
   "92949de9d285": [
@@ -889,10 +885,6 @@
   ],
   "aef23233b724": [
    "env.DB.prepare('UPDATE ksr_shops SET version = ?, updated = ?, size = ?, meta = ?, restore",
-   1
-  ],
-  "af0946ba7f49": [
-   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
    1
   ],
   "b52876c40d86": [
