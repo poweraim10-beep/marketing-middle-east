@@ -5339,9 +5339,9 @@ Object.assign(A,{
 gsNav(d){ GSV=d.v||'home'; tab='home'; sub=''; closeSheet(); render(); window.scrollTo(0,0) },
 gsOpenList(d){ GSL=d.u; GSF='all'; GSQ=''; GSV='list'; tab='home'; sub=''; closeSheet(); render(); window.scrollTo(0,0) },
 gsFilter(d){ GSF=d.f; render() },
-progGas(){ closeSheet(); const P=progOf(); if(P==='gas') return; if(P!=='market'){ toast('ارجع لسوبر ماركت أول من «نوع البرنامج»، وبعدها فعّل الغاز'); return } A.gsOnAsk() },
-gsOnAsk(){ openSheet(`${sheetHead('🔥 برنامج غاز')}<p class="muted" style="margin:0">كشوفات المواطنين، استلام الجرة والدفع، التعبئة، التسليم، ورسائل SMS وواتساب بكل مرحلة، مع مهلة استلام بتحددها.</p><p class="muted" style="margin:0"><b>ولا إشي بينمسح</b> من بيانات المحل. بتقدر ترجع لسوبر ماركت بأي وقت.</p><button class="btn primary block big" data-act="gsOnGo">✓ فعّل برنامج الغاز</button>`) },
-gsOnGo(){ const c=Object.assign({},S.gas||{}); c.on=1; if(!c.name) c.name=S.shop; S.gas=c; S.gasLists=S.gasLists||[]; if(S.rentOn){ S.rentOn=0; S.rentSide=0 } if(S.chg&&S.chg.on) S.chg=Object.assign({},S.chg,{on:0}); if(S.pw&&S.pw.on) S.pw=Object.assign({},S.pw,{on:0}); audit('تفعيل برنامج الغاز'); save(); closeSheet(); GSV='home'; tab='home'; sub=''; render(); toast('✓ برنامج الغاز جاهز') },
+progGas(){ closeSheet(); const P=progOf(); if(P==='gas') return; if(P!=='market'){ toast('ارجع لسوبر ماركت أول من «نوع البرنامج»، وبعدها فعّل موزع الغاز'); return } A.gsOnAsk() },
+gsOnAsk(){ openSheet(`${sheetHead('🔥 برنامج موزع غاز')}<p class="muted" style="margin:0">كشوفات المواطنين، استلام الجرة والدفع، التعبئة، التسليم، ورسائل SMS وواتساب بكل مرحلة، مع مهلة استلام بتحددها.</p><p class="muted" style="margin:0"><b>ولا إشي بينمسح</b> من بيانات المحل. بتقدر ترجع لسوبر ماركت بأي وقت.</p><button class="btn primary block big" data-act="gsOnGo">✓ فعّل برنامج موزع الغاز</button>`) },
+gsOnGo(){ const c=Object.assign({},S.gas||{}); c.on=1; if(!c.name) c.name=S.shop; S.gas=c; S.gasLists=S.gasLists||[]; if(S.rentOn){ S.rentOn=0; S.rentSide=0 } if(S.chg&&S.chg.on) S.chg=Object.assign({},S.chg,{on:0}); if(S.pw&&S.pw.on) S.pw=Object.assign({},S.pw,{on:0}); audit('تفعيل برنامج موزع الغاز'); save(); closeSheet(); GSV='home'; tab='home'; sub=''; render(); toast('✓ برنامج موزع الغاز جاهز') },
 gsOffAsk(){ if(!confirm('الرجوع لسوبر ماركت؟\nكل الكشوفات والأسماء بتضل محفوظة وبترجع لما تفعّل الغاز.')) return; S.gas=Object.assign({},S.gas||{},{on:0}); audit('إلغاء تفعيل برنامج الغاز'); save(); tab='home'; sub=''; render(); toast('✓ رجع البرنامج سوبر ماركت') },
 gsListForm(d){ const l=d&&d.u?gsListBy(d.u):null, c=gsCfg(); closeSheet();
   openSheet(`${sheetHead(l?'✏️ تعديل الكشف':'＋ كشف جديد')}<input type="hidden" id="gsLU" value="${l?esc(l.uid):''}"><label for="gsLN">اسم الكشف<input id="gsLN" autocomplete="off" placeholder="مثال: كشف 1" value="${esc(l?l.name:'كشف '+(gsLists().length+1))}"></label>
@@ -5404,7 +5404,7 @@ gsSmsAll(d){ const l=gsListBy(d.l); if(!l) return; const k=d.k, T=(l.people||[])
   const nums=T.map(p=>{ const n=waNum(p.phone); return n.startsWith('970')||n.startsWith('972')?'+'+n:n }), body=gsMsg(k,l,Object.assign({},T[0],{name:'المواطن'})), sep=/iPhone|iPad/i.test(navigator.userAgent)?';':',';
   if(!confirm(`بيفتح رسالة وحدة لـ ${T.length} رقم بنص عام (من غير الاسم). تكمّل؟\n(الأفضل واتساب/SMS لكل واحد لو بدك الاسم بالرسالة)`)) return; gsDo({t:'gsmark',lu:l.uid,pus:T.map(p=>p.uid),kind:k}); location.href=`sms:${nums.join(sep)}?body=${encodeURIComponent(body)}` },
 gsSettings(){ closeSheet(); const c=gsCfg(), ta=(id,l,v)=>`<label for="${id}">${l}<textarea id="${id}" rows="5" style="width:100%;font:inherit;border-radius:12px;padding:8px;direction:rtl">${esc(v)}</textarea></label>`;
-  openSheet(`${sheetHead('⚙️ إعدادات الغاز')}<label for="gsStN">اسم الموزّع (بيظهر بالرسائل)<input id="gsStN" value="${esc(c.name)}"></label>
+  openSheet(`${sheetHead('⚙️ إعدادات موزع الغاز')}<label for="gsStN">اسم الموزّع (بيظهر بالرسائل)<input id="gsStN" value="${esc(c.name)}"></label>
    <label for="gsStG">مهلة الاستلام الافتراضية (أيام)<input id="gsStG" type="number" inputmode="numeric" min="1" value="${c.grace}"></label>
    <label for="gsStS">سعات الجرار (كغ) مفصولة بفاصلة<input id="gsStS" value="${esc(c.sizes.join('، '))}"></label>
    <label for="gsStC">فئات عدد الأنفار للكشف مفصولة بفاصلة<input id="gsStC" value="${esc(c.cats.join('، '))}"></label>
@@ -5546,7 +5546,7 @@ async function tplSync(){ if(tplSync.b||!S||!navigator.onLine||!linked()||isSell
 /* أول مرة: «شو مجال شغلك؟» بيطلع لصاحب المحل الجديد (ما عنده أصناف ولا فعّل مجال) عشان ينزّل أصنافه بضغطة */
 function bizStage1(){ const c=(ic,t,sm,k)=>`<button class="bzm" data-act="bizPick" data-k="${k}"><span class="bzmi">${ic.length>3?`<img src="icons/biz2/${ic}.webp" alt="">`:`<span style="font-size:34px;line-height:1">${ic}</span>`}</span><b>${t}</b><small>${sm}</small></button>`;
   openSheet(`<div class="row"><h2>👋 أهلًا فيك! شو نوع برنامجك؟</h2></div><p style="margin:0">اختار نوع شغلك عشان يتجهّز التطبيق إلك. بتقدر تغيّره بعدين من «نوع البرنامج».</p>
-    <div class="bzmain">${c('market','سوبر ماركت','بقالة · أصناف · مشتريات · ديون','market')}${c('dress','تأجير فساتين','حجوزات · عربون · تسليم وإرجاع','rent')}${c('⚡','مولد كهرباء','مشتركين · قراءات · فواتير بالكيلووات','power')}${c('mobile','نقطة شحن جوالات','غرف · استلام وتسليم · بطاقات','charge')}${c('🔥','غاز','كشوفات · استلام جرة · تعبئة · تسليم','gas')}${c('clothes','محل ملابس','موديلات · مقاسات · ألوان','cloth')}</div>`);
+    <div class="bzmain">${c('market','سوبر ماركت','بقالة · أصناف · مشتريات · ديون','market')}${c('dress','تأجير فساتين','حجوزات · عربون · تسليم وإرجاع','rent')}${c('⚡','مولد كهرباء','مشتركين · قراءات · فواتير بالكيلووات','power')}${c('mobile','نقطة شحن جوالات','غرف · استلام وتسليم · بطاقات','charge')}${c('🔥','موزع غاز','كشوفات · استلام جرة · تعبئة · تسليم','gas')}${c('clothes','محل ملابس','موديلات · مقاسات · ألوان','cloth')}</div>`);
   const bx=$('#sheetBox'); if(bx) bx.dataset.lock='1' }
 function bizOnboard(){ try{ if(!S||!linked()||!isOwner()||isSeller2()||$('#sheet.open')||$('#intro')||$('#land')||(typeof TOUR!=='undefined'&&TOUR.i>=0)) return; const force=localStorage.getItem('ksr-biz-force');
   if(!force&&localStorage.getItem('ksr-biz-ob2')) return clearInterval(bizOnboard.t);
@@ -6596,7 +6596,7 @@ progOpen(){ const P=progOf(), card=(k,ic,t,d,act)=>`<button class="progc${P===k?
    ${card('rent','👗','تأجير فساتين أو بدل','الحجوزات، التسليم والإرجاع، العربون والتأمين، وبيع الفساتين','progRent')}
    ${card('charge','🔌','نقطة شحن جوالات','الغرف، الاستلام والتسليم، الزبائن، البطاقات، السجل اليومي','progCharge')}
    ${card('power','⚡','مولد كهرباء','المشتركين، قراءة العداد، الفاتورة بالكيلووات، السندات، المتأخرين','progPower')}
-   ${card('gas','🔥','غاز (تعبئة جرار)','الكشوفات، استلام الجرة والدفع، التعبئة، التسليم، رسائل بكل مرحلة','progGas')}
+   ${card('gas','🔥','موزع غاز','الكشوفات، استلام الجرة والدفع، التعبئة، التسليم، رسائل بكل مرحلة','progGas')}
    ${card('cloth','👕','محل ملابس','الموديلات بمقاساتها وألوانها، جدول الكميات، الاستبدال، والبيع بالباركود','progCloth')}`) },
 progMarket(){ const P=progOf(); closeSheet(); if(P==='rent') A.rentOffAsk(); else if(P==='charge') A.chOff(); else if(P==='cloth') A.clothOff(); else if(P==='power') A.pwOffAsk(); else if(P==='gas') A.gsOffAsk() },
 progCloth(){ closeSheet(); const P=progOf(); if(P==='cloth') return; if(P!=='market'){ toast('ارجع لسوبر ماركت أول من «نوع البرنامج»، وبعدها فعّل الملابس'); return } A.clothOn() },
