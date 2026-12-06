@@ -488,6 +488,7 @@ async function addComment(env, req, user, courseId) {
 
 // ---------- certificates (public verification by ID) ----------
 const CERT_EN = { 'ai-ad-video': 'AI Ad Video Production — From Zero to Pro', 'funded-ads': 'Paid Advertising — From Zero to Pro' };
+const CERT_HOURS = { 'ai-ad-video': 6 };
 async function certTable(env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS certs (id TEXT PRIMARY KEY, enrollment_id INTEGER, user_id INTEGER, name_ar TEXT NOT NULL, name_en TEXT,
     course_id TEXT, course_title TEXT, course_title_en TEXT, issued_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)`).run();
@@ -498,7 +499,7 @@ function certId() {
   return 'MME-' + String(new Date().getUTCFullYear()).slice(2) + '-' + Array.from(b, (x) => A[x % A.length]).join('');
 }
 const certOut = (c) => c && ({ id: c.id, name_ar: c.name_ar, name_en: c.name_en, course_id: c.course_id, course_title: c.course_title,
-  course_title_en: c.course_title_en, issued_at: c.issued_at, revoked: !!c.revoked });
+  course_title_en: c.course_title_en, hours: CERT_HOURS[c.course_id] || null, issued_at: c.issued_at, revoked: !!c.revoked });
 async function getCert(env, id) {
   await certTable(env);
   const c = await env.DB.prepare('SELECT * FROM certs WHERE id = ?').bind(clean(id, 40).toUpperCase()).first();
