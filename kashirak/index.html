@@ -1415,20 +1415,27 @@ function knOf(st,op){ if(!st) return null; const D=new Set(), R=new Set(), C=new
 const knHas=(op,pf,id)=>!!(op&&op.kn&&Array.isArray(op.kn[pf])&&op.kn[pf].includes(id));
 function idMapOf(op){ S._idm=S._idm||{}; const k=String(op.dev||'_'); return S._idm[k]=S._idm[k]||{} }
 /* قاعدة ثابتة: قيد دفتر مطابق تماماً (كل الحقول بما فيها الوقت للميلي ثانية) ما بينضاف مرتين، مهما كان السبب (إعادة تشغيل عملية، استرجاع بعد تبديل الجهاز الأساسي...) */
-/* حماية من تكرار الدين (بعد حادثة دكان المصري): قبل ما يتسجّل «دين سابق» بنفحص إذا ممكن يكون مكرر، وبنسأل. ما بيمنع (في حالات حقيقية)، بس بينبّه */
+/* حماية من تكرار الدين (بعد حادثة دكان المصري): قبل ما يتسجّل «دين سابق» بنفحص إذا ممكن يكون مكرر، وبنسأل. ما بيمنع (في حالات حقيقية)، بس بينبّه.
+   النمط اللي صار: دين سابق كإجمالي (بدون ملاحظة) + نفس الدين مقسوم بالأيام (ملاحظة تاريخ مثل 25/11)، وتواريخ التفاصيل قبل أو بنفس يوم الإجمالي. تفاصيل بتواريخ بعد الإجمالي = مشتريات جديدة، مش تكرار */
 const DS_PRE='دين سابق', dsPos=c=>(c&&c.ledger||[]).filter(e=>e&&+e.amt>0&&String(e.note||'').startsWith(DS_PRE));
-const dsDateNote=e=>/^دين سابق:\s*\d{1,2}[/_]\d{1,2}\s*$/.test(String(e.note||''));
-function dsSubsetOf(pool,target,maxN){ const P=pool.slice(-40); for(let r=1;r<=maxN;r++){ const f=(st,k,sum,pick)=>{ if(k===0) return Math.abs(sum-target)<0.01?pick:null; for(let i=st;i<=P.length-k;i++){ const q=f(i+1,k-1,sum+(+P[i].amt),[...pick,P[i]]); if(q) return q } return null }; const q=f(0,r,0,[]); if(q) return q } return null }
+const dsPlain=e=>String(e.note||'').trim()===DS_PRE;
+const dsMD=e=>{ const m=/^دين سابق:\s*(\d{1,2})[/_](\d{1,2})\s*$/.exec(String(e.note||'')); return m?[+m[2],+m[1]]:null };
+const dsLE=(md,ts)=>{ if(!md) return false; const d=new Date(ts), mo=d.getMonth()+1; return md[0]<mo||(md[0]===mo&&md[1]<=d.getDate()) };
+const dsDateNote=e=>!!dsMD(e);
+function dsSubsetOf(pool,target,minN,maxN){ const P=pool.slice(-40); for(let r=minN;r<=maxN;r++){ const f=(st,k,sum,pick)=>{ if(k===0) return Math.abs(sum-target)<0.01?pick:null; for(let i=st;i<=P.length-k;i++){ const q=f(i+1,k-1,sum+(+P[i].amt),[...pick,P[i]]); if(q) return q } return null }; const q=f(0,r,0,[]); if(q) return q } return null }
+/* أجزاء مقسومة بالأيام لإجمالي E: ملاحظاتها تواريخ قبل أو بنفس يوم E، وانكتبت بعده */
+const dsPartsPool=(L,E)=>L.filter(x=>x!==E&&dsDateNote(x)&&x.ts>E.ts&&+x.amt<+E.amt&&dsLE(dsMD(x),E.ts));
 function debtGuard(c,a,note){ try{ if(!c||!(a>0)) return ''; const L=dsPos(c), now=Date.now(), nn=DS_PRE+(note?': '+note:'');
   const rec=L.find(e=>r2(+e.amt)===a&&String(e.note||'')===nn&&now-e.ts<120000); if(rec) return `هالدين (${fx(a)} ₪) انضاف قبل لحظات على نفس الحساب. ممكن تكون ضغطت مرتين.`;
-  const same=L.find(e=>r2(+e.amt)===a); if(same) return `هالزبون عنده أصلاً «دين سابق» بنفس المبلغ ${fx(a)} ₪ (${ymd(same.ts)}). ممكن يكون مكرر.`;
-  for(const e of L){ if(+e.amt>a){ const q=dsSubsetOf(L.filter(x=>x!==e),r2(+e.amt-a),2); if(q) return `هالمبلغ مع قيود ثانية بيساوي «دين سابق» موجود (${fx(e.amt)} ₪). يعني ممكن تكون عم تكتب نفس الدين مرتين: مرة إجمالي ومرة مقسوم بالأيام.` } }
-  const q=dsSubsetOf(L,a,3); if(q&&q.length>=2) return `قيود «دين سابق» الموجودة مجموعها ${fx(a)} ₪ بالضبط، وهاد نفس المبلغ اللي بتضيفه. ممكن يكون إجمالي لتفاصيل مكتوبة قبل.`;
+  const fake={note:nn}, isPlain=dsPlain(fake), md=dsMD(fake);
+  if(isPlain||md){ const same=L.find(e=>r2(+e.amt)===a&&String(e.note||'')===nn); if(same) return `هالزبون عنده أصلاً نفس القيد «${nn}» بمبلغ ${fx(a)} ₪ (${ymd(same.ts)}). ممكن يكون مكرر.` }
+  if(md){ for(const E of L.filter(dsPlain)){ if(+E.amt>a&&dsLE(md,E.ts)){ const q=dsSubsetOf(dsPartsPool(L,E),r2(+E.amt-a),1,2); if(q) return `هالمبلغ مع تفاصيل ثانية مكتوبة بالأيام بيساوي «دين سابق» موجود (${fx(E.amt)} ₪). يعني ممكن تكتب نفس الدين مرتين: مرة إجمالي ومرة مقسوم بالأيام.` } } }
+  if(isPlain){ const q=dsSubsetOf(L.filter(x=>dsDateNote(x)),a,2,3); if(q) return `قيود «دين سابق» المكتوبة بالأيام مجموعها ${fx(a)} ₪ بالضبط، وهاد نفس الإجمالي اللي بتضيفه. ممكن يكون نفس الدين مرتين.` }
  }catch(e){} return '' }
 const debtOk=(c,a,note)=>{ const w=debtGuard(c,a,note); return !w||confirm('⚠️ '+w+'\n\n«موافق» = أضفه مع ذلك\n«إلغاء» = ما بضيفه') };
-/* ديون مشبوهة بحساب زبون: (أ) قيد «دين سابق» مجموعه = مجموع قيود «دين سابق: تاريخ» أحدث منه، (ب) قيدين بنفس المبلغ والملاحظة خلال دقيقتين */
+/* ديون مشبوهة بحساب زبون: (أ) إجمالي «دين سابق» مجموعه = مجموع تفاصيل مكتوبة بالأيام (تواريخها قبل أو بنفس يومه) انكتبت بعده، (ب) قيدين بنفس المبلغ والملاحظة خلال دقيقتين */
 function susOf(c){ const out=[]; try{ const L=dsPos(c);
-  L.forEach(e=>{ const later=L.filter(x=>x!==e&&x.ts>e.ts&&+x.amt<+e.amt&&dsDateNote(x)); if(+e.amt>=3&&later.length>=2){ const q=(()=>{ for(let r=2;r<=3;r++){ const P=later.slice(-30), f=(st,k,sum,pick)=>{ if(k===0) return Math.abs(sum-e.amt)<0.01?pick:null; for(let i=st;i<=P.length-k;i++){ const z=f(i+1,k-1,sum+(+P[i].amt),[...pick,P[i]]); if(z) return z } return null }; const z=f(0,r,0,[]); if(z) return z } return null })(); if(q) out.push({k:'tp',e,parts:q}) } });
+  L.filter(dsPlain).forEach(e=>{ if(+e.amt<3) return; const pool=dsPartsPool(L,e); if(pool.length<2) return; const q=dsSubsetOf(pool,e.amt,2,3); if(q) out.push({k:'tp',e,parts:q}) });
   const S2=[...(c.ledger||[])].filter(e=>e&&+e.amt>0).sort((a,b)=>a.ts-b.ts); for(let i=1;i<S2.length;i++){ const a=S2[i-1], b=S2[i]; if(r2(+a.amt)===r2(+b.amt)&&a.note===b.note&&b.ts-a.ts>0&&b.ts-a.ts<=120000) out.push({k:'near',e:b,parts:[a]}) } }catch(e){} return out }
 const susAll=()=>S.customers.map(c=>({c,s:susOf(c)})).filter(x=>x.s.length);
 function susCard(){ if(!isOwner()) return ''; let n=0; try{ n=susAll().length }catch(e){} return n?`<button class="card" data-act="susOpen" style="border-color:#F59E0B;text-align:start"><b>⚠️ ديون ممكن تكون مكررة (${n} زبون)</b><span class="muted">راجعهم وامسح القيد المكرر لو لقيت. بتقدر ترجّعه من سلة المحذوفات.</span></button>`:'' }

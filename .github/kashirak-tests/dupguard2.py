@@ -32,8 +32,14 @@ with sync_playwright() as p:
     pg=page('main',accept=False); seed(pg,[{'ts':T,'amt':43,'note':'دين سابق: 25/11'},{'ts':T+1000,'amt':55,'note':'دين سابق: 26/11'}]); add(pg,98)
     ok('إضافة الإجمالي 98 والتفاصيل 43+55 موجودة: تنبيه',len(pg.msgs)==1 and pg.evaluate(LED)['n']==2,pg.msgs); pg.close()
     # 3) نفس المبلغ موجود
-    pg=page('main',accept=False); seed(pg,[{'ts':T,'amt':40,'note':'دين سابق: كاكاو'}]); add(pg,40,'شي ثاني')
-    ok('نفس مبلغ دين سابق موجود: تنبيه',len(pg.msgs)==1 and 'بنفس المبلغ' in pg.msgs[0],pg.msgs); pg.close()
+    pg=page('main',accept=False); seed(pg,[{'ts':T,'amt':40,'note':'دين سابق'}]); add(pg,40,'')
+    ok('نفس القيد (دين سابق بدون ملاحظة بنفس المبلغ) موجود: تنبيه',len(pg.msgs)==1 and 'عنده أصلاً' in pg.msgs[0],pg.msgs); pg.close()
+    # مشتريات حقيقية بنفس المبلغ (ملاحظات وصف): ما في إنذار كاذب
+    pg=page('main',accept=False); seed(pg,[{'ts':T,'amt':5,'note':'دين سابق: زعتر'},{'ts':T+1000,'amt':13,'note':'دين سابق: حلو'},{'ts':T+2000,'amt':4,'note':'دين سابق: خضار'}]); add(pg,5,'زعتر'); add(pg,17,'جلي')
+    ok('نفس الوصف والمبلغ (زعتر 5) أو مجموع مشتريات: ما في تنبيه (مش تكرار)',pg.msgs==[] ,pg.msgs); pg.close()
+    # تفاصيل بتواريخ بعد الإجمالي = مشتريات جديدة، مش تكرار (حالة محل ثاني حقيقية)
+    pg=page('main',accept=False); seed(pg,[{'ts':T,'amt':51,'note':'دين سابق'},{'ts':T+1000,'amt':14,'note':'دين سابق: 1/12'},{'ts':T+2000,'amt':37,'note':'دين سابق: 3/12'}]); pg.evaluate("()=>{ S.mode='owner'; tab='debts'; render() }"); pg.wait_for_timeout(150)
+    ok('تفاصيل تواريخها بعد يوم الإجمالي: ما بتنعدّ تكرار (ما في بطاقة)',pg.evaluate("()=>!document.querySelector('[data-act=susOpen]')")); add(pg,20,'4/12'); ok('وما في تنبيه عند الإضافة',pg.msgs==[] ,pg.msgs); pg.close()
     # 4) ضغطتين
     pg=page('main',accept=True); seed(pg,[]); add(pg,12,'مخلل'); add(pg,12,'مخلل')
     ok('ضغطتين بنفس المبلغ والملاحظة: تنبيه (قبل لحظات)',any('قبل لحظات' in m for m in pg.msgs),pg.msgs); pg.close()
