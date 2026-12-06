@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحقق من الشهادات · أكاديمية MME</title>
+<meta name="description" content="تحقّق من صحة شهادات أكاديمية MME (Marketing Middle East) برقم الشهادة.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Great+Vibes&family=Cormorant+Garamond:wght@500;600;700&display=swap">
+<style>
+:root{--navy:#03050B;--navy2:#0A1428;--gold:#F2B33D;--gold2:#C8902A;--ivory:#F4EFE6;--ink:#0B1A33;--mute:#9AA4B8;--ok:#2FBF71;--bad:#E5484D}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Cairo,system-ui,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#14254a 0%,var(--navy2) 40%,var(--navy) 100%);color:var(--ivory);min-height:100vh}
+a{color:var(--gold)}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+.top img{height:54px}
+.top a.home{color:var(--ivory);text-decoration:none;border:1px solid rgba(242,179,61,.45);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px}
+h1{font-size:clamp(26px,4.4vw,42px);font-weight:900;margin:0 0 6px;text-align:center}
+h1 b{color:var(--gold)}
+.sub{color:var(--mute);text-align:center;margin:0 0 22px}
+form.q{display:flex;gap:10px;max-width:620px;margin:0 auto 28px;flex-wrap:wrap}
+form.q input{flex:1 1 260px;font:700 18px Cairo,sans-serif;letter-spacing:1px;text-align:center;padding:14px 16px;border-radius:14px;border:1.5px solid rgba(242,179,61,.5);background:rgba(255,255,255,.05);color:#fff;outline:none;direction:ltr}
+form.q input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,179,61,.15)}
+form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radius:14px;border:0;background:linear-gradient(180deg,#FFD27A,var(--gold) 55%,var(--gold2));color:#1b1203;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.g{background:rgba(255,255,255,.07);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.res{max-width:820px;margin:0 auto 22px;border-radius:18px;padding:18px 20px;display:none}
+.res.ok{display:block;background:rgba(47,191,113,.1);border:1px solid rgba(47,191,113,.5)}
+.res.bad{display:block;background:rgba(229,72,77,.1);border:1px solid rgba(229,72,77,.5)}
+.res h2{margin:0 0 6px;font-size:22px}
+.res.ok h2{color:#7BE3A8}.res.bad h2{color:#FF9A9D}
+.res dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0}
+.res dt{color:var(--mute)}.res dd{margin:0;font-weight:700}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 22px}
+.stage{width:100%;overflow:hidden;display:none}
+.stage.on{display:block}
+.scaler{transform-origin:top right}
+/* ---------------- certificate (A4 landscape 1123x794) ---------------- */
+.cert{width:1123px;height:794px;position:relative;background:#FBF7EE;color:var(--ink);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);border-radius:6px}
+.cert:before{content:"";position:absolute;inset:0;background:
+  radial-gradient(700px 420px at 50% 40%,rgba(242,179,61,.10),transparent 70%),
+  repeating-linear-gradient(45deg,rgba(11,26,51,.025) 0 2px,transparent 2px 9px)}
+.c-frame{position:absolute;inset:22px;border:3px solid var(--gold2);border-radius:4px}
+.c-frame:after{content:"";position:absolute;inset:8px;border:1px solid rgba(200,144,42,.7)}
+.c-band{position:absolute;top:0;bottom:0;right:0;width:110px;background:linear-gradient(180deg,var(--navy2),#071026);}
+.c-band:after{content:"";position:absolute;top:0;bottom:0;left:0;width:6px;background:linear-gradient(180deg,#FFD27A,var(--gold),var(--gold2))}
+.c-band .vt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;color:var(--gold);font:700 15px 'Cormorant Garamond',serif;letter-spacing:6px}
+.c-corner{position:absolute;width:70px;height:70px;border-color:var(--gold2);border-style:solid}
+.c-corner.a{top:38px;left:38px;border-width:3px 0 0 3px}.c-corner.b{bottom:38px;left:38px;border-width:0 0 3px 3px}
+.c-corner.c{top:38px;right:148px;border-width:3px 3px 0 0}.c-corner.d{bottom:38px;right:148px;border-width:0 3px 3px 0}
+.c-body{position:absolute;top:44px;bottom:44px;left:60px;right:150px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.c-logo{height:86px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.c-acad{font:800 15px Cairo;color:var(--ink);letter-spacing:.5px;margin-top:2px}
+.c-acad span{font:600 13px 'Cormorant Garamond',serif;letter-spacing:3px;color:#5a6478;display:block}
+.c-title{font:900 54px Cairo;line-height:1.1;margin:14px 0 0;background:linear-gradient(180deg,#B57B14,#E9A93A 45%,#9C6610);-webkit-background-clip:text;background-clip:text;color:transparent}
+.c-title-en{font:700 20px 'Cormorant Garamond',serif;letter-spacing:7px;color:var(--ink);text-transform:uppercase}
+.c-line{width:260px;height:2px;margin:12px auto;background:linear-gradient(90deg,transparent,var(--gold2),transparent)}
+.c-give{font:600 18px Cairo;color:#3b4660}
+.c-name{font:900 46px Cairo;color:var(--navy2);margin:4px 0 0;line-height:1.25}
+.c-name-en{font:400 34px 'Great Vibes',cursive;color:#7a5410;margin-top:-2px;min-height:10px}
+.c-for{font:600 18px Cairo;color:#3b4660;margin-top:10px}
+.c-course{font:800 28px Cairo;color:var(--navy2);margin-top:2px;max-width:820px}
+.c-course-en{font:600 17px 'Cormorant Garamond',serif;letter-spacing:1.5px;color:#4d576b}
+.c-note{font:600 14px Cairo;color:#5a6478;margin-top:14px}
+.c-foot{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:20px}
+.c-sig{text-align:center}
+.c-sig .s{font:400 34px 'Great Vibes',cursive;color:var(--navy2);height:44px}
+.c-sig .l{border-top:1.5px solid #6c7486;padding-top:6px;font:800 15px Cairo;color:var(--ink)}
+.c-sig .r{font:600 12.5px Cairo;color:#59637a}
+.c-seal{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 35% 30%,#FFE3A1,#E9A93A 45%,#A86E12);box-shadow:0 6px 16px rgba(120,80,10,.4),inset 0 0 0 6px rgba(255,255,255,.25)}
+.c-seal:before{content:"";position:absolute;inset:10px;border-radius:50%;border:2px dashed rgba(60,35,0,.55)}
+.c-seal b{font:900 28px Cairo;color:#3a2400;line-height:1}
+.c-seal i{font-style:normal;font:700 11px Cairo;color:#3a2400;display:block;text-align:center;margin-top:4px}
+.c-meta{position:absolute;top:58px;left:62px;display:flex;align-items:center;gap:12px;direction:ltr;text-align:left}
+.c-meta .qr svg{width:84px;height:84px;display:block;background:#fff;padding:4px;border-radius:4px}
+.c-meta .t{font:600 12px Cairo;color:#4d576b;line-height:1.55}
+.c-meta .t b{font:800 15px Cairo;color:var(--navy2);letter-spacing:1px}
+.c-void{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.c-void span{transform:rotate(-18deg);font:900 120px Cairo;color:rgba(229,72,77,.35);border:10px solid rgba(229,72,77,.35);padding:0 40px;border-radius:20px}
+.cert.revoked .c-void{display:grid}
+.foot{color:var(--mute);text-align:center;font-size:13px;margin-top:26px}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body{background:#fff}
+  .wrap>*:not(.stage){display:none!important}
+  .wrap{padding:0;max-width:none}
+  .stage{overflow:visible}
+  .scaler{transform:none!important;height:auto!important}
+  .cert{box-shadow:none;border-radius:0;width:297mm;height:210mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .c-title{background:none!important;color:#B57B14!important;-webkit-text-fill-color:#B57B14}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="mme-logo.png" alt="Marketing Middle East">
+    <a class="home" href="/">← أكاديمية MME</a>
+  </div>
+  <h1>التحقق من <b>الشهادات</b></h1>
+  <p class="sub">اكتب رقم الشهادة المكتوب أسفلها (مثل MME-26-AB12CD) للتأكد إنها صادرة عن أكاديمية MME.</p>
+  <form class="q" id="q"><input id="cid" placeholder="MME-26-XXXXXX" autocomplete="off" spellcheck="false" maxlength="40"><button type="submit">تحقّق</button></form>
+  <div class="res" id="res"></div>
+  <div class="acts" id="acts" hidden>
+    <button class="btn" id="pdf">⬇️ تحميل / طباعة PDF</button>
+    <button class="btn g" id="copy">🔗 نسخ رابط الشهادة</button>
+    <a class="btn g" id="li" target="_blank" rel="noopener">in · أضفها على لينكدإن</a>
+  </div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler">
+    <div class="cert" id="cert">
+      <div class="c-band"><div class="vt">MARKETING MIDDLE EAST ACADEMY</div></div>
+      <div class="c-frame"></div>
+      <div class="c-corner a"></div><div class="c-corner b"></div><div class="c-corner c"></div><div class="c-corner d"></div>
+      <div class="c-body">
+        <img class="c-logo" src="mme-logo.png" alt="">
+        <div class="c-acad">أكاديمية MME · ماركتنج الشرق الأوسط<span>MARKETING MIDDLE EAST ACADEMY</span></div>
+        <div class="c-title">شهادة إتمام</div>
+        <div class="c-title-en">Certificate of Completion</div>
+        <div class="c-line"></div>
+        <div class="c-give">تُمنح هذه الشهادة إلى</div>
+        <div class="c-name" id="nAr"></div>
+        <div class="c-name-en" id="nEn"></div>
+        <div class="c-for">وذلك لإتمام دورة</div>
+        <div class="c-course" id="cAr"></div>
+        <div class="c-course-en" id="cEn"></div>
+        <div class="c-note">بعد إتمام محاضرات الدورة وتطبيقاتها العملية أونلاين عبر أكاديمية MME</div>
+        <div class="c-foot">
+          <div class="c-sig"><div class="s">M. Nasrallah</div><div class="l">د. محمود أيمن نصرالله</div><div class="r">المدرب · Dr. Mahmoud Ayman Nasrallah</div></div>
+          <div class="c-seal"><div><b>MME</b><i>ACADEMY<br>VERIFIED</i></div></div>
+          <div class="c-sig"><div class="s" id="dEn" dir="ltr" style="font:600 22px 'Cormorant Garamond',serif;padding-top:12px"></div><div class="l" id="dAr"></div><div class="r">تاريخ الإصدار · Date of Issue</div></div>
+        </div>
+      </div>
+      <div class="c-meta"><div class="qr" id="qr"></div><div class="t">Certificate ID<br><b id="cidT"></b><br>Verify: academy.marketingmiddleeast.com/verify</div></div>
+      <div class="c-void"><span>ملغاة · VOID</span></div>
+    </div>
+  </div></div>
+  <p class="foot">أكاديمية MME · Marketing Middle East · كل شهادة إلها رقم فريد ومسجّلة على موقع الأكاديمية.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var BASE=location.origin+'/verify/?id=';
+  function fit(){var st=$('#stage');if(!st.classList.contains('on'))return;var w=st.clientWidth,k=Math.min(1,w/1123);$('#scaler').style.transform='scale('+k+')';$('#scaler').style.height=(794*k)+'px';$('#scaler').style.width='1123px'}
+  window.addEventListener('resize',fit);
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function show(c){
+    var d=new Date(c.issued_at*1000),url=BASE+encodeURIComponent(c.id);
+    $('#nAr').textContent=c.name_ar;$('#nEn').textContent=c.name_en||'';
+    $('#cAr').textContent='«'+c.course_title+'»';$('#cEn').textContent=c.course_title_en||'';
+    $('#dAr').textContent=d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+    $('#dEn').textContent=d.toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'});
+    $('#cidT').textContent=c.id;
+    try{var qr=qrcode(0,'M');qr.addData(url);qr.make();$('#qr').innerHTML=qr.createSvgTag({cellSize:3,margin:0,scalable:true})}catch(e){$('#qr').innerHTML=''}
+    $('#cert').classList.toggle('revoked',c.revoked);
+    var r=$('#res');
+    if(c.revoked){r.className='res bad';r.innerHTML='<h2>⚠️ هاي الشهادة ملغاة</h2><div>الشهادة رقم <b dir="ltr">'+esc(c.id)+'</b> كانت صادرة عن أكاديمية MME وتم إلغاؤها.</div>'}
+    else{r.className='res ok';r.innerHTML='<h2>✔ شهادة صحيحة وصادرة عن أكاديمية MME</h2><dl><dt>صاحب الشهادة</dt><dd>'+esc(c.name_ar)+(c.name_en?' · <span dir="ltr">'+esc(c.name_en)+'</span>':'')+'</dd><dt>الدورة</dt><dd>'+esc(c.course_title)+'</dd><dt>تاريخ الإصدار</dt><dd>'+esc($('#dAr').textContent)+'</dd><dt>رقم الشهادة</dt><dd dir="ltr" style="text-align:right">'+esc(c.id)+'</dd></dl>'}
+    $('#acts').hidden=!!c.revoked;
+    var li='https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name='+encodeURIComponent(c.course_title_en||c.course_title)+'&organizationName='+encodeURIComponent('Marketing Middle East Academy (MME)')+'&issueYear='+d.getFullYear()+'&issueMonth='+(d.getMonth()+1)+'&certId='+encodeURIComponent(c.id)+'&certUrl='+encodeURIComponent(url);
+    $('#li').href=li;
+    $('#stage').classList.add('on');fit();
+    document.title=c.name_ar+' · شهادة أكاديمية MME';
+  }
+  function lookup(id){
+    id=String(id||'').trim().toUpperCase();if(!id)return;
+    $('#cid').value=id;
+    history.replaceState(null,'','?id='+encodeURIComponent(id));
+    var r=$('#res');r.className='res ok';r.innerHTML='<div>جاري التحقق…</div>';$('#stage').classList.remove('on');$('#acts').hidden=true;
+    fetch('/api/cert/'+encodeURIComponent(id)).then(function(x){return x.json().then(function(d){return{ok:x.ok,d:d}})}).then(function(o){
+      if(!o.ok||!o.d.cert){r.className='res bad';r.innerHTML='<h2>✖ ما لقينا شهادة بهاد الرقم</h2><div>تأكد إنك كتبت الرقم صح زي ما هو مكتوب أسفل الشهادة. إذا الرقم صح وما ظهرت، الشهادة مش صادرة عن أكاديمية MME.</div>';return}
+      show(o.d.cert);
+    },function(){r.className='res bad';r.innerHTML='<h2>تعذّر الاتصال</h2><div>تأكد من الإنترنت وحاول مرة ثانية.</div>'});
+  }
+  $('#q').addEventListener('submit',function(e){e.preventDefault();lookup($('#cid').value)});
+  $('#pdf').addEventListener('click',function(){window.print()});
+  $('#copy').addEventListener('click',function(){var u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('#copy').textContent='✔ تم النسخ'},function(){prompt('انسخ الرابط:',u)})});
+  var p=new URLSearchParams(location.search).get('id');if(p)lookup(p);
+})();
+</script>
+</body>
+</html>
