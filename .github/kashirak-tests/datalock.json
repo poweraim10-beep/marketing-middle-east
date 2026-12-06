@@ -439,6 +439,10 @@
    "if(!c){ c={id:S.nextId++,name:n,phone:'',ledger:[]}; S.customers.push(c); isNew=true }",
    1
   ],
+  "edf02b6a981a": [
+   "if(isSeller2()) opQueue({id:opId(),k:'item',ts:Date.now(),who:opWho(),iid:0,oname:'',obar:",
+   1
+  ],
   "f2521d7e15f3": [
    "rentNew(){ if(rentMode()){ closeSheet(); A.go({tab:'sell'}); return } if(!S.rentOn){ S.ren",
    1
