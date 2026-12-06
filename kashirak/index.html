@@ -1503,6 +1503,55 @@ function pwPaysView(){ const L=pwSubs().flatMap(s=>(s.led||[]).filter(e=>e.type=
 function pwLateView(){ const c=pwCfg(), L=pwSubs().filter(s=>!s.off).map(s=>({s,d:pwLateDays(s)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
   return `<div class="card"><div class="row"><h2 style="margin:0">⏰ المتأخرين</h2><span class="muted">أكثر من ${pwDaysTxt(c.lateDays)}</span></div><div class="list">${L.length?L.map(({s,d})=>`<div class="li" style="flex-direction:column;align-items:stretch;gap:6px"><button class="li" data-act="pwSub" data-u="${esc(s.uid)}" style="border:0;padding:0"><span><span class="t">👤 ${esc(s.name)}</span><br><span class="pill bad">متأخر ${pwDaysTxt(d)}</span></span><b class="num" style="color:#B91C1C">${fx(pwBal(s))} ₪</b></button><div class="grid2">${pwBtn('pwRemind','واتساب','data-u="'+esc(s.uid)+'" data-via="wa"','btn sm wa2')}${pwBtn('pwRemind','SMS','data-u="'+esc(s.uid)+'" data-via="sms"','btn sm')}</div></div>`).join(''):'<div class="empty">ما في متأخرين ✓</div>'}</div></div>` }
 
+/* ===== غاز: كشوفات المواطنين، استلام الجرة والدفع، التعبئة، التسليم، ورسائل SMS/واتساب بكل مرحلة. بيانات منفصلة (S.gas, S.gasLists) وكل التعديلات عمليات تتطبّق بنفس الكود على أي جهاز ===== */
+const GS_TPL={call:'عزيزي المواطن {الاسم}،\nتم فتح كشف الغاز ({كشف}).\nيرجى تسليم الجرة ({سعة} كغ) لتعبئتها في أقرب وقت.\n{موزع}',
+  ready:'عزيزي {الاسم}،\nتمت تعبئة جرة الغاز ({سعة} كغ) وهي جاهزة للاستلام.\nيرجى الاستلام خلال {مهلة}.{مطلوب}\n{موزع}',
+  late:'عزيزي {الاسم}،\nجرة الغاز جاهزة للاستلام وانتهت مهلة الاستلام ({تأخير}).\nيرجى الاستلام بأقرب وقت.{مطلوب}\n{موزع}'};
+const gsMode=()=>progOf()==='gas';
+const gsCfg=()=>{ const c=(S&&S.gas)||{}; return {on:!!c.on,name:String(c.name||(S&&S.shop)||'الموزّع'),grace:Math.max(1,Math.round(+c.grace||3)),sizes:(Array.isArray(c.sizes)&&c.sizes.length?c.sizes:[6,8,12]).map(Number).filter(x=>x>0),cats:(Array.isArray(c.cats)&&c.cats.length?c.cats:['6','8','12','فوق 12']),tplCall:c.tplCall||GS_TPL.call,tplReady:c.tplReady||GS_TPL.ready,tplLate:c.tplLate||GS_TPL.late} };
+const gsLists=()=>(S&&S.gasLists)||[];
+const gsListBy=u=>gsLists().find(x=>x.uid===u);
+const gsPer=(l,u)=>l&&(l.people||[]).find(p=>p.uid===u);
+const gsPaid=p=>r2((p.pays||[]).reduce((a,e)=>a+(+e.amt||0),0));
+const gsDue=p=>p.st==='wait'?0:r2(Math.max(0,(+p.price||0)-gsPaid(p)));
+const GS_ST={wait:'بالانتظار',got:'مستلمة للتعبئة',filled:'معبّأة وجاهزة',done:'مسلّمة'};
+const gsDaysTxt=n=>n===1?'يوم واحد':n===2?'يومين':(n>=3&&n<=10)?`${n} أيام`:`${n} يوم`;
+const gsFill=(t,o)=>String(t).replace(/\{([^}]+)\}/g,(m,k)=>o[k]!=null?String(o[k]):m);
+function gsMsg(kind,l,p){ const c=gsCfg(), g=Math.max(1,Math.round(+p.grace||c.grace)), late=Math.max(0,Math.floor((Date.now()-(p.tFilled||0))/864e5)-g), du=gsDue(p);
+  const tpl=kind==='call'?c.tplCall:kind==='late'?c.tplLate:c.tplReady;
+  return gsFill(tpl,{'الاسم':p.name,'كشف':l.name,'سعة':p.size||'','موزع':c.name,'مهلة':gsDaysTxt(g),'تأخير':late>0?gsDaysTxt(late):'تجاوزت المهلة','مطلوب':du>0?`\nالمبلغ المتبقي: ${fx(du)} ₪`:''}).trim() }
+/* متأخر عن الاستلام: معبّأة ومرّت مهلتها ولسا ما انسلّمت */
+const gsLateP=(p,now=Date.now())=>p.st==='filled'&&p.tFilled&&now-p.tFilled>Math.max(1,Math.round(+p.grace||gsCfg().grace))*864e5;
+function gsAllP(){ const L=[]; gsLists().forEach(l=>(l.people||[]).forEach(p=>L.push({l,p}))); return L }
+function gsPays(){ const L=[]; gsAllP().forEach(({l,p})=>(p.pays||[]).forEach(e=>{ if(+e.amt>0) L.push({ts:e.ts,amt:r2(e.amt),m:e.m==='app'?'app':'cash',doc:'غاز: '+p.name}) })); return L }
+function gsIncome(from,to=Infinity){ return r2(gsPays().filter(x=>x.ts>=from&&x.ts<to).reduce((a,x)=>a+x.amt,0)) }
+function gsCash(from){ return r2(gsPays().filter(x=>x.ts>from&&x.m==='cash').reduce((a,x)=>a+x.amt,0)) }
+const gsNorm=x=>String(x||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+/* ---- تطبيق العمليات (نفس الكود لأي جهاز) ---- */
+function gsOpApply(op){ S.gasLists=S.gasLists||[]; S.gas=S.gas||{};
+  if(op.t==='gsset'){ const p=op.p||{}; for(const k of ['name','grace','sizes','cats','tplCall','tplReady','tplLate']) if(p[k]!==undefined) S.gas[k]=p[k]; opAudit(op,'تعديل إعدادات الغاز'); return }
+  if(op.t==='gslist'){ const x=op.list||{}; if(!x.uid) return; let l=S.gasLists.find(y=>y.uid===x.uid), isNew=false; if(!l){ l={id:S.nextId++,uid:x.uid,people:[],created:op.ts}; S.gasLists.push(l); isNew=true }
+    for(const k of ['name','cat','note']) if(x[k]!==undefined) l[k]=String(x[k]||'').trim().slice(0,120); opAudit(op,`${isNew?'كشف غاز جديد':'تعديل كشف'}: ${l.name}`); return }
+  const l=S.gasLists.find(y=>y.uid===op.lu); if(!l) return; l.people=l.people||[];
+  if(op.t==='gsadd'){ let n=0, sk=0; (op.people||[]).forEach(x=>{ if(!x.puid||!String(x.name||'').trim()) return; if(l.people.some(p=>p.uid===x.puid)||(String(x.idNo||'').trim()&&l.people.some(p=>p.idNo&&p.idNo===String(x.idNo).trim()&&gsNorm(p.name)===gsNorm(x.name)))){ sk++; return }
+      l.people.push({uid:x.puid,name:String(x.name).trim().slice(0,100),idNo:String(x.idNo||'').trim().slice(0,30),phone:String(x.phone||'').trim().slice(0,30),size:+x.size||0,st:'wait',pays:[],created:op.ts}); n++ });
+    opAudit(op,`كشف ${l.name}: إضافة ${n} شخص${sk?` (تخطّيت ${sk} مكرر)`:''}`); return }
+  const p=gsPer(l,op.pu);
+  if(op.t==='gsfill'){ let n=0; (op.pus||[]).forEach(u=>{ const q=gsPer(l,u); if(q&&q.st==='got'){ q.st='filled'; q.tFilled=op.ts; q.grace=Math.max(1,Math.round(+op.grace||gsCfg().grace)); n++ } }); if(n) opAudit(op,`كشف ${l.name}: تمت تعبئة ${n} جرة`); return }
+  if(op.t==='gsmark'){ (op.pus||[]).forEach(u=>{ const q=gsPer(l,u); if(q){ q.sent=q.sent||{}; q.sent[op.kind]=op.ts } }); return }
+  if(!p) return;
+  if(op.t==='gsedit'){ const f=op.f||{}; for(const k of ['name','idNo','phone']) if(f[k]!==undefined) p[k]=String(f[k]||'').trim().slice(0,100); if(f.size!==undefined) p.size=+f.size||0; opAudit(op,`تعديل ${p.name} بكشف ${l.name}`); return }
+  if(op.t==='gsdel'){ if(p.st!=='wait'||(p.pays||[]).length){ opAudit(op,`حذف ${p.name} ما انطبق (الجرة استُلمت)`); return } l.people=l.people.filter(q=>q.uid!==p.uid); opAudit(op,`حذف ${p.name} من كشف ${l.name}`); return }
+  if(op.t==='gsrecv'){ if(p.st!=='wait'||(p.pays||[]).some(e=>e.rid===op.id)) return; const price=r2(+op.price||0), paid=r2(Math.min(Math.max(+op.paid||0,0),price)); if(!(price>0)){ opAudit(op,`استلام جرة ${p.name} ما انسجّل (بدون سعر)`); return }
+    p.st='got'; p.price=price; p.tGot=op.ts; p.note=String(op.note||'').slice(0,120); if(op.size>0) p.size=+op.size; if(paid>0) p.pays.push({ts:op.ts,amt:paid,m:op.m==='app'?'app':'cash',rid:op.id,note:'عند الاستلام'});
+    opAudit(op,`استلام جرة ${p.name} (كشف ${l.name}): السعر ${fx(price)} ₪، المدفوع ${fx(paid)} ₪`); return }
+  if(op.t==='gspay'){ if((p.pays||[]).some(e=>e.rid===op.id)) return; const amt=r2(+op.amt); if(!(amt>0)||p.st==='wait') return; p.pays.push({ts:op.ts,amt,m:op.m==='app'?'app':'cash',rid:op.id,note:'دفعة'}); opAudit(op,`دفعة ${p.name}: ${fx(amt)} ₪`); return }
+  if(op.t==='gsdone'){ if(p.st!=='filled') return; const amt=r2(+op.amt||0); if(amt>0&&!(p.pays||[]).some(e=>e.rid===op.id)) p.pays.push({ts:op.ts,amt,m:op.m==='app'?'app':'cash',rid:op.id,note:'عند التسليم'}); p.st='done'; p.tDone=op.ts; opAudit(op,`تسليم جرة ${p.name} (كشف ${l.name})${amt>0?' وقبض '+fx(amt)+' ₪':''}`); return }
+  if(op.t==='gsback'){ if(p.st==='done'){ p.st='filled'; delete p.tDone } else if(p.st==='filled'){ p.st='got'; delete p.tFilled } else return; opAudit(op,`رجوع خطوة لـ ${p.name}`) } }
+function gsDo(op){ op.id=opId(); op.k='rec'; op.who=opWho(); op.ts=op.ts||Date.now(); if(isSeller2()) opQueue(op); else { applyOp(op); save() } }
+const gsUid=()=>'g'+devInfo().id+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function gsOpen(via,phone,text){ const ph=waNum(phone); if(!ph){ toast('ما في رقم جوال'); return } const u=via==='sms'?`sms:${ph.startsWith('970')||ph.startsWith('972')?'+'+ph:ph}?body=${encodeURIComponent(text)}`:`https://wa.me/${ph}?text=${encodeURIComponent(text)}`; try{ window.open(u,'_blank') }catch(e){ location.href=u } }
+
 function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null; let r=null;
   try{
     if(op.k==='sale') r=opSale(op);
@@ -1532,6 +1581,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
       (op.delD||[]).forEach(x=>{ const id=td(x.id), i=S.dresses.findIndex(y=>y.id===id&&y.name===x.name); if(i<0) return; const dd=S.dresses[i]; if(S.rentals.some(r=>rHas(r,dd.id)&&(r.st==='booked'||r.st==='out'))) return; trashPut('dress',JSON.parse(JSON.stringify(dd)),`فستان · ${dd.name}`); S.dresses.splice(i,1) });
       if(op.flags) Object.assign(S,op.flags); opAudit(op,'تأجير من جهاز ثاني') }
     else if(op.k==='rec'&&typeof op.t==='string'&&op.t.slice(0,2)==='pw') pwOpApply(op);
+    else if(op.k==='rec'&&typeof op.t==='string'&&op.t.slice(0,2)==='gs') gsOpApply(op);
     else if(op.k==='rec'&&op.t==='conf'){ /* «تم» على تحويل من أي جهاز (نوع rec عشان السيرفر بيقبله بدون أي تعديل عليه): بنعلّم الفاتورة متأكدة، وما بنلمس إشي ثاني */
       const s=S.sales.find(x=>x.id===op.sid&&(!op.sts||x.ts===op.sts))||(op.sts&&S.sales.find(x=>x.ts===op.sts&&(op.tot==null||x.total===op.tot)));
       if(s&&!s.confirmed){ s.confirmed=true; opAudit(op,`تأكيد تحويل فاتورة ${s.id}`) } }
@@ -2237,7 +2287,7 @@ function report(from,to=Infinity){
   sales.forEach(s=>{const p=payOf(s);for(const k in by)by[k]=r2(by[k]+(p[k]||0));s.lines.forEach(l=>{top[l.name]=r2((top[l.name]||0)+l.price*l.count)})});
   const rets=(S.returns||[]).filter(x=>x.ts>=from&&x.ts<to), ret=r2(rets.reduce((a,x)=>a+x.amount,0)), retCost=r2(rets.reduce((a,x)=>a+x.cost,0));
   rets.forEach(x=>{const k=x.method==='debt'?'debt':'cash'; by[k]=r2(by[k]-x.amount)});
-  const rv=r2(rev-ret), cg=r2(cogs-retCost), rent=(S.rentals&&S.rentals.length&&typeof rentIncome==='function')?rentIncome(from,to):0, chg=r2((typeof chIncome==='function'?chIncome(from,to):0)+(typeof pwIncome==='function'?pwIncome(from,to):0));
+  const rv=r2(rev-ret), cg=r2(cogs-retCost), rent=(S.rentals&&S.rentals.length&&typeof rentIncome==='function')?rentIncome(from,to):0, chg=r2((typeof chIncome==='function'?chIncome(from,to):0)+(typeof pwIncome==='function'?pwIncome(from,to):0)+(typeof gsIncome==='function'?gsIncome(from,to):0));
   return {count:sales.length,rev:rv,gross_rev:rev,ret,cogs:cg,gross:r2(rv-cg),ex,net:r2(rv-cg-ex+rent+chg),rent,chg,by,
           top:Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5)};
 }
@@ -2245,7 +2295,7 @@ function report(from,to=Infinity){
 const ACC=[['1','الأصول',''],['11','الأصول المتداولة','1'],['1101','الصندوق (النقدية)','11'],['1102','البنوك والمحافظ الإلكترونية','11'],['1103','ذمم الزبائن (الديون)','11'],['1104','شيكات برسم التحصيل','11'],['1105','المخزون','11'],['1106','سُلف العمال','11'],['12','الأصول الثابتة','1'],['1201','الأصول الثابتة (بسعر الشراء)','12'],['1202','مجمع الإهلاك','12'],
  ['2','الخصوم',''],['21','الخصوم المتداولة','2'],['2101','ذمم الموردين','21'],['2102','شيكات صادرة مستحقة الدفع','21'],['2104','تأمينات الزبائن (أمانات التأجير)','21'],
  ['3','حقوق الملكية',''],['3101','رأس المال والأرصدة الافتتاحية','3'],['3102','فروقات تسوية الأرصدة','3'],['3103','جاري المالك (مسحوبات وفروقات الصندوق)','3'],['3199','الأرباح المحتجزة (صافي الربح)','3'],
- ['4','الإيرادات',''],['4101','المبيعات','4'],['4102','مردودات المبيعات','4'],['4103','زيادة الصندوق','4'],['4104','إيرادات تأجير الفساتين','4'],['4105','إيرادات شحن الجوالات','4'],['4106','إيرادات مولد الكهرباء','4'],
+ ['4','الإيرادات',''],['4101','المبيعات','4'],['4102','مردودات المبيعات','4'],['4103','زيادة الصندوق','4'],['4104','إيرادات تأجير الفساتين','4'],['4105','إيرادات شحن الجوالات','4'],['4106','إيرادات مولد الكهرباء','4'],['4107','إيرادات تعبئة الغاز','4'],
  ['5','المصروفات',''],['5101','تكلفة البضاعة المباعة','5'],['52','المصروفات التشغيلية','5'],['5301','عجز الصندوق','5'],['5302','فروقات الجرد والتالف','5'],['5303','نقاط الولاء والخصومات','5']];
 const ACCN=Object.fromEntries(ACC.map(a=>[a[0],a[1]]));
 const accRoot=c=>String(c)[0], accDrN=c=>['1','5'].includes(accRoot(c)); /* الأصول والمصروفات طبيعتها مدينة */
@@ -2289,6 +2339,7 @@ function accJournal(){ if(ACCJ&&ACCJ.v===S._t&&ACCJ.n===S.sales.length) return A
     if(x.k==='insback'&&x.m==='none') continue; if(x.k==='cred') continue; /* العربون السابق انحسب إيراد وقت ما انلغى الحجز */
     const L2=x.k==='ins'||x.k==='insback'?'2104':'4104', inflow=(+x.amt||0)>0;
     E(x.ts,doc,'rent',inflow?[[acc,a,0],[L2,0,a]]:[[L2,a,0],[acc,0,a]]) }
+  for(const x of gsPays()){ const acc=x.m==='app'?bank('غاز'):'1101'; E(x.ts,x.doc,'chg',[[acc,x.amt,0],['4107',0,x.amt]]) }
   for(const x of pwPays()){ const acc=x.m==='app'?bank('مولد'):'1101'; E(x.ts,x.doc,'chg',[[acc,x.amt,0],['4106',0,x.amt]]) }
   for(const x of chPays()){ const acc=x.m==='app'?bank(x.am||'شحن'):'1101'; E(x.ts,x.doc,'chg',[[acc,x.amt,0],['4105',0,x.amt]]) }
   J.sort((a,b)=>a.ts-b.ts); ACCJ={v:S._t,n:S.sales.length,j:J}; return J }
@@ -2297,7 +2348,7 @@ const accNet=(b,c)=>{ const x=b[c]; if(!x) return 0; return accDrN(c)?r2(x.dr-x.
 const accSum=(b,pre)=>r2(Object.keys(b).filter(c=>c===pre||c.startsWith(pre)).reduce((a,c)=>a+accNet(b,c),0));
 function accPL(from,to){ const b=accBal(from,to), sales=accSum(b,'4101'), ret=r2(-accNet(b,'4102')), net_s=r2(sales-ret), cogs=accSum(b,'5101'), gross=r2(net_s-cogs);
   const ex=Object.keys(b).filter(c=>c.startsWith('52:')).map(c=>[accName(c),accNet(b,c)]).filter(x=>x[1]).sort((a,c)=>c[1]-a[1]);
-  const other=[['إيرادات تأجير الفساتين',accNet(b,'4104')],['إيرادات شحن الجوالات',accNet(b,'4105')],['إيرادات مولد الكهرباء',accNet(b,'4106')],['زيادة الصندوق',accNet(b,'4103')],['عجز الصندوق',-accNet(b,'5301')],['فروقات الجرد والتالف',-accNet(b,'5302')],['نقاط الولاء والخصومات',-accNet(b,'5303')]].filter(x=>x[1]);
+  const other=[['إيرادات تأجير الفساتين',accNet(b,'4104')],['إيرادات شحن الجوالات',accNet(b,'4105')],['إيرادات مولد الكهرباء',accNet(b,'4106')],['إيرادات تعبئة الغاز',accNet(b,'4107')],['زيادة الصندوق',accNet(b,'4103')],['عجز الصندوق',-accNet(b,'5301')],['فروقات الجرد والتالف',-accNet(b,'5302')],['نقاط الولاء والخصومات',-accNet(b,'5303')]].filter(x=>x[1]);
   const exT=r2(ex.reduce((a,x)=>a+x[1],0)), oT=r2(other.reduce((a,x)=>a+x[1],0)); return {sales,ret,net_s,cogs,gross,ex,exT,other,oT,net:r2(gross-exT+oT)} }
 function accBS(to){ const b=accBal(-Infinity,to), sub=pre=>Object.keys(b).filter(c=>c===pre||c.startsWith(pre+':')).map(c=>[accName(c),accNet(b,c)]).filter(x=>Math.abs(x[1])>0.004);
   const assets=[['الصندوق (النقدية)',accNet(b,'1101')],...sub('1102').map(([n,v])=>['🏦 '+n,v]),['ذمم الزبائن (الديون)',accNet(b,'1103')],['شيكات برسم التحصيل',accNet(b,'1104')],['المخزون',accNet(b,'1105')],['سُلف العمال',accNet(b,'1106')],['الأصول الثابتة',accNet(b,'1201')],['ناقص: مجمع الإهلاك',accNet(b,'1202')]].filter(x=>Math.abs(x[1])>0.004);
@@ -2657,7 +2708,7 @@ function drawer(){
   const buys=sum(S.purchases.filter(p=>since(p)&&p.paid==='cash'),p=>p.total);
   const supOut=sum(S.suppliers.flatMap(c=>c.ledger).filter(l=>since(l)&&l.amt<0&&!l.noCash&&!l.cur),l=>-l.amt);
   const refunds=sum((S.returns||[]).filter(x=>since(x)&&x.method==='cash'),x=>x.amount);
-  const rentC=r2((typeof rentCash==='function'?rentCash(from):0)+(typeof chCash==='function'?chCash(from):0)+(typeof pwCash==='function'?pwCash(from):0)), wages=r2(sum((S.pay||[]).filter(x=>since(x)&&(x.kind==='adv'||x.kind==='sal')&&x.src!=='app'),x=>x.amt)+sum((S.assets||[]).filter(x=>(x.at||x.ts)>from&&x.src==='cash'),x=>x.cost)), dOut=sum((S.draws||[]).filter(x=>since(x)&&x.kind==='out'),x=>x.amt), dIn=sum((S.draws||[]).filter(x=>since(x)&&x.kind==='in'),x=>x.amt);
+  const rentC=r2((typeof rentCash==='function'?rentCash(from):0)+(typeof chCash==='function'?chCash(from):0)+(typeof pwCash==='function'?pwCash(from):0)+(typeof gsCash==='function'?gsCash(from):0)), wages=r2(sum((S.pay||[]).filter(x=>since(x)&&(x.kind==='adv'||x.kind==='sal')&&x.src!=='app'),x=>x.amt)+sum((S.assets||[]).filter(x=>(x.at||x.ts)>from&&x.src==='cash'),x=>x.cost)), dOut=sum((S.draws||[]).filter(x=>since(x)&&x.kind==='out'),x=>x.amt), dIn=sum((S.draws||[]).filter(x=>since(x)&&x.kind==='in'),x=>x.amt);
   return {from,open,cashSales,debtIn,exp,buys,supOut,refunds,dOut,dIn,wages,rentC,expected:r2(open+cashSales+debtIn-exp-buys-supOut-refunds-dOut+dIn-wages+rentC)};
 }
 /* شراء نفس الصنف بسعر تكلفة جديد: بنعرض الأسعار الحالية، وبنفتح خيار تحديث سعر البيع والجملة */
@@ -3546,8 +3597,8 @@ function render(){ VIEWDIRTY=0; try{ imgHyd() }catch(e){} setTimeout(verUI,80); 
   if(tab==='sell'&&mOk()) mSet(false);
   const RM=typeof rentMode==='function'&&rentMode(), CM=chMode();
   if(CM&&tab==='more'&&sub==='chg') tab='home';
-  const PM=pwMode(); if(PM&&tab==='more'&&sub==='chg') tab='home';
-  $('#view').innerHTML=PM&&['home','sell','items','debts'].includes(tab)?RT(pwView()):CM&&['home','sell','items','debts'].includes(tab)?RT(chModeHome()):RT((tab==='more'&&(sub==='rep'||sub==='acc')&&!mOk())?mGateView():RM&&tab==='sell'&&!CASHV?rentSellPage():RM&&tab==='items'?rentItemsPage():V[tab]());
+  const PM=pwMode(), GM=gsMode(); if((PM||GM)&&tab==='more'&&sub==='chg') tab='home';
+  $('#view').innerHTML=GM&&['home','sell','items','debts'].includes(tab)?RT(gsView()):PM&&['home','sell','items','debts'].includes(tab)?RT(pwView()):CM&&['home','sell','items','debts'].includes(tab)?RT(chModeHome()):RT((tab==='more'&&(sub==='rep'||sub==='acc')&&!mOk())?mGateView():RM&&tab==='sell'&&!CASHV?rentSellPage():RM&&tab==='items'?rentItemsPage():V[tab]());
   const navBuy=isOwner()&&featOn('buy');
   $('#nav').innerHTML=TABS.filter(([k])=>k==='sell'||k==='home'||k==='more'||k==='items'||(k==='staff'&&navBuy)||featOn(k)).map(([k,v])=>k==='sell'?'<span aria-hidden="true"></span>':(k==='staff'&&navBuy)?`<button data-act="openSub" data-s="buy" ${tab==='more'&&sub==='buy'?'aria-current="page"':''}><span class="ic">${I3('buy')}</span>مشتريات</button>`:`<button ${k==='rep'?'data-act="openSub" data-s="rep"':`data-act="go" data-tab="${k}"`} ${(k==='rep'?tab==='more'&&sub==='rep':k===tab&&!(k==='more'&&(sub==='rep'||(navBuy&&sub==='buy'))))?'aria-current="page"':''}><span class="ic">${I3('n-'+k)}</span>${v}</button>`).join('')
     +`<button class="fab" data-act="go" data-tab="sell" aria-label="${RM?'حجز':'بيع'}" ${tab==='sell'?'aria-current="page"':''}>${NI(RM?'n-book':'n-sell')}<span>${RM?'حجز':'بيع'}</span></button>`;
@@ -3557,7 +3608,10 @@ function render(){ VIEWDIRTY=0; try{ imgHyd() }catch(e){} setTimeout(verUI,80); 
   if(PM){ const cur=v=>tab==='home'&&PWV===v?'aria-current="page"':'', b=(v,ic,t)=>`<button data-act="pwNav" data-v="${v}" ${cur(v)}><span class="ic">${I3(ic)}</span>${t}</button>`;
     $('#nav').innerHTML=b('home','n-home','الرئيسية')+b('subs','h-cust','مشتركين')+b('late','n-debts','متأخرين')+'<span aria-hidden="true"></span>'+b('pays','log','الدفعات')+`<button data-act="openSub" data-s="exp" ${tab==='more'&&sub==='exp'?'aria-current="page"':''}><span class="ic">${I3('exp')}</span>مصاريف</button>`+`<button data-act="go" data-tab="more" ${tab==='more'&&sub!=='exp'?'aria-current="page"':''}><span class="ic">${I3('n-more')}</span>المزيد</button>`
       +`<button class="fab" data-act="pwRead" aria-label="قراءة جديدة"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" stroke-linejoin="round"/></svg><span>قراءة</span></button>` }
-  document.body.classList.toggle('chm',!!(CM||PM));
+  if(GM){ const cur=v=>tab==='home'&&(GSV===v||(v==='lists'&&GSV==='list'))?'aria-current="page"':'', b=(v,ic,t)=>`<button data-act="gsNav" data-v="${v}" ${cur(v)}><span class="ic">${I3(ic)}</span>${t}</button>`;
+    $('#nav').innerHTML=b('home','n-home','الرئيسية')+b('lists','inv','كشوفات')+b('ready','r-pick','جاهزة')+'<span aria-hidden="true"></span>'+b('late','r-late','متأخرين')+`<button data-act="openSub" data-s="exp" ${tab==='more'&&sub==='exp'?'aria-current="page"':''}><span class="ic">${I3('exp')}</span>مصاريف</button>`+`<button data-act="go" data-tab="more" ${tab==='more'&&sub!=='exp'?'aria-current="page"':''}><span class="ic">${I3('n-more')}</span>المزيد</button>`
+      +`<button class="fab" data-act="gsFind" aria-label="استلام جرة"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2.5 3 4.5 5 4.5 8.2A4.5 4.5 0 0 1 12 15.7a4.5 4.5 0 0 1-4.5-4.5C7.5 9.3 9 8 10 6.5c.5 1.200 1 1.800 2 1.800C12.600 7 12.500 5 12 3z" stroke-linejoin="round"/><path d="M8.500 19.500h7" stroke-linecap="round"/></svg><span>استلام</span></button>` }
+  document.body.classList.toggle('chm',!!(CM||PM||GM));
   document.body.classList.toggle('pwm',!!PM);
   document.body.classList.toggle('rentm',!!RM);
   if(RM){ const n=$('#nav'); n.innerHTML=RT(n.innerHTML.replace('>الأصناف<','>الفساتين<').replace('data-act="openSub" data-s="buy"','data-act="rentGo" data-f="soon"').replace('>مشتريات<','>الحجوزات<')); if(tab==='sell') setTimeout(()=>rentAvailUI(0),0) }
@@ -5251,6 +5305,119 @@ let PWLAST=null, PWLASTP=null, PWM='cash';
 document.addEventListener('input',e=>{ const t=e.target; if(!t) return; if(t.id==='pwQ'){ PWQ=t.value; const pos=t.selectionStart; render(); const i=$('#pwQ'); if(i){ i.focus(); try{i.setSelectionRange(pos,pos)}catch(_){} } return } if(t.id==='pwPk'){ const l=$('#pwPkL'); if(l) l.innerHTML=pwPick(PWACT,'',t.value) } if(t.id==='pwRdC'||t.id==='pwRdR') pwReadPrev(); });
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='pwRdSet') e.target.dataset.touched=1 });
 
+/* ---- شاشات وأفعال الغاز ---- */
+let GSV='home', GSL='', GSF='all', GSQ='', GSM='cash', GSR=null;
+const gxBtn=(a,t,x='',cls='btn')=>`<button class="${cls}" data-act="${a}" ${x}>${t}</button>`;
+const gsCnt=l=>{ const c={wait:0,got:0,filled:0,done:0}; (l.people||[]).forEach(p=>c[p.st]=(c[p.st]||0)+1); return c };
+function gsView(){ const c=gsCfg(); return `<div class="chmh"><b>🔥 ${esc(c.name)}</b></div>`+(GSV==='lists'?gsListsView():GSV==='list'?gsListView():GSV==='ready'?gsReadyView():GSV==='late'?gsLateView():gsHomeView()) }
+function gsHomeView(){ const A0=gsAllP(), t0=sod(), tot={wait:0,got:0,filled:0,done:0}; A0.forEach(({p})=>tot[p.st]++); const late=A0.filter(({p})=>gsLateP(p)).length, due=r2(A0.reduce((a,{p})=>a+gsDue(p),0)), gotT=A0.filter(({p})=>p.tGot>=t0).length, doneT=A0.filter(({p})=>p.tDone>=t0).length;
+  return `<div class="chst"><div class="hl"><small>محصّل اليوم</small><b>${money(gsIncome(t0))}</b></div><div><small>استُلمت اليوم</small><b class="num">${gotT}</b></div><div><small>عند التعبئة</small><b class="num">${tot.got}</b></div><div><small>جاهزة للتسليم</small><b class="num">${tot.filled}</b></div></div>
+  ${!gsLists().length?`<div class="card" style="border-color:#34D399"><b>👋 ابدأ من هون</b><span class="muted">اعمل أول كشف (مثلاً «كشف 1»)، وضيف أسماء المواطنين فيه: الاسم، الهوية، الجوال، وسعة الجرة.</span>${gxBtn('gsListForm','＋ كشف جديد','','btn primary')}</div>`:''}
+  <div class="grid2">${gxBtn('gsFind','🔥 استلام جرة','','btn primary')}${gxBtn('gsListForm','＋ كشف جديد')}</div>
+  <div class="grid2">${gxBtn('gsNav','✅ جاهزة للتسليم ('+tot.filled+')','data-v="ready"')}${gxBtn('gsNav','⏰ متأخرين عن الاستلام'+(late?' ('+late+')':''),'data-v="late"')}</div>
+  ${due>0?`<div class="card" style="border-color:#FCA5A5"><b>💰 مبالغ متبقية عند الناس: ${fx(due)} ₪</b></div>`:''}
+  <div class="card"><div class="row"><h2 style="margin:0">الكشوفات</h2>${gxBtn('gsNav','الكل','data-v="lists"','btn sm')}</div><div class="list">${gsLists().length?gsLists().slice().reverse().slice(0,5).map(gsRowList).join(''):'<div class="empty">ما في كشوفات لسا</div>'}</div></div>
+  <div class="row" style="padding:0 4px"><span class="muted">مهلة الاستلام الافتراضية: <b>${gsDaysTxt(gsCfg().grace)}</b></span>${gxBtn('gsSettings','⚙️ الإعدادات','','btn sm')}</div>` }
+function gsRowList(l){ const c=gsCnt(l), n=(l.people||[]).length; return `<button class="li" data-act="gsOpenList" data-u="${esc(l.uid)}"><span style="flex:1;min-width:0"><span class="t">📋 ${esc(l.name)}${l.cat?` <span class="pill">${esc(l.cat)} أنفار</span>`:''}</span><br><span class="muted">${n} شخص · انتظار ${c.wait} · تعبئة ${c.got} · جاهزة ${c.filled} · مسلّمة ${c.done}</span></span><b class="num">‹</b></button>` }
+function gsListsView(){ return `<div class="card"><div class="row"><h2 style="margin:0">📋 الكشوفات</h2>${gxBtn('gsListForm','＋ جديد','','btn sm primary')}</div><div class="list">${gsLists().length?gsLists().slice().reverse().map(gsRowList).join(''):'<div class="empty">ما في كشوفات</div>'}</div></div>` }
+function gsPersonRow(l,p){ const d=gsDue(p), late=gsLateP(p), s=p.sent||{}; return `<button class="li" data-act="gsPerson" data-l="${esc(l.uid)}" data-u="${esc(p.uid)}"><span style="flex:1;min-width:0"><span class="t">👤 ${esc(p.name)}</span><br><span class="muted">${p.size?p.size+' كغ · ':''}${p.idNo?'هوية '+esc(p.idNo)+' · ':''}${GS_ST[p.st]}${(p.st==='wait'&&s.call)||(p.st==='filled'&&s.ready)?' · ✓ انبعتله':''}</span>${late?'<br><span class="pill bad">⏰ تجاوز المهلة</span>':''}</span><b class="num" style="color:${d>0?'#B91C1C':'#047857'}">${p.st==='wait'?'':d>0?'عليه '+fx(d)+' ₪':'✓'}</b></button>` }
+function gsListView(){ const l=gsListBy(GSL); if(!l) return gsListsView(); const c=gsCnt(l), q=gsNorm(GSQ), qd=GSQ.replace(/\D/g,''), P=(l.people||[]).filter(p=>(GSF==='all'||p.st===GSF)&&(!q||gsNorm(p.name).includes(q)||(qd.length>=2&&[p.idNo,p.phone].some(v=>String(v||'').replace(/\D/g,'').includes(qd)))));
+  const chip=(f,t,n)=>`<button type="button" class="chip" data-act="gsFilter" data-f="${f}" aria-pressed="${GSF===f}">${t} ${n}</button>`;
+  return `<div class="card"><div class="row"><h2 style="margin:0">📋 ${esc(l.name)}</h2><span class="muted">${l.cat?esc(l.cat)+' أنفار · ':''}${(l.people||[]).length} شخص</span></div>
+   <div class="chkd" role="group">${chip('all','الكل',(l.people||[]).length)}${chip('wait','انتظار',c.wait)}${chip('got','تعبئة',c.got)}${chip('filled','جاهزة',c.filled)}${chip('done','مسلّمة',c.done)}</div>
+   <input id="gsQ" type="search" autocomplete="off" placeholder="🔎 الاسم، الهوية، الجوال" value="${esc(GSQ)}">
+   <div class="grid2">${gxBtn('gsPersonForm','＋ شخص','data-l="'+esc(l.uid)+'"','btn sm')}${gxBtn('gsPaste','📋 لصق أسماء','data-l="'+esc(l.uid)+'"','btn sm')}</div>
+   <div class="grid2">${gxBtn('gsSend','📣 دعوة التسليم ('+c.wait+')','data-l="'+esc(l.uid)+'" data-k="call"','btn sm')}${gxBtn('gsFillAsk','✅ تمت التعبئة ('+c.got+')','data-l="'+esc(l.uid)+'"','btn sm')}</div>
+   ${gxBtn('gsSend','📣 «الجرة جاهزة» ('+c.filled+')','data-l="'+esc(l.uid)+'" data-k="ready"','btn sm')}
+   <div class="list">${P.length?P.slice(0,300).map(p=>gsPersonRow(l,p)).join(''):'<div class="empty">ما في أشخاص</div>'}</div>
+   <button class="btn sm" data-act="gsListForm" data-u="${esc(l.uid)}">✏️ تعديل الكشف</button></div>` }
+function gsReadyView(){ const L=gsAllP().filter(({p})=>p.st==='filled').sort((a,b)=>a.p.tFilled-b.p.tFilled); return `<div class="card"><h2>✅ جاهزة للتسليم (${L.length})</h2><div class="list">${L.length?L.map(({l,p})=>gsPersonRow(l,p)).join(''):'<div class="empty">ما في جرار جاهزة</div>'}</div></div>` }
+function gsLateView(){ const L=gsAllP().filter(({p})=>gsLateP(p)).sort((a,b)=>a.p.tFilled-b.p.tFilled); return `<div class="card"><h2>⏰ تجاوزوا مهلة الاستلام (${L.length})</h2><div class="list">${L.length?L.map(({l,p})=>`<div class="li" style="flex-direction:column;align-items:stretch;gap:6px">${gsPersonRow(l,p)}<div class="grid2">${gxBtn('gsRemind','واتساب','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'" data-via="wa"','btn sm wa2')}${gxBtn('gsRemind','SMS','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'" data-via="sms"','btn sm')}</div></div>`).join(''):'<div class="empty">ما في متأخرين ✓</div>'}</div></div>` }
+function gsFindList(q){ const qq=gsNorm(q.trim()), qd=q.replace(/\D/g,''), L=gsAllP().filter(({p})=>p.st==='wait'&&(!qq||gsNorm(p.name).includes(qq)||(qd.length>=2&&[p.idNo,p.phone].some(v=>String(v||'').replace(/\D/g,'').includes(qd))))).slice(0,60);
+  return L.length?L.map(({l,p})=>`<button class="li" data-act="gsRecvForm" data-l="${esc(l.uid)}" data-u="${esc(p.uid)}"><span class="t">👤 ${esc(p.name)}</span><span class="muted">${esc(l.name)}${p.size?' · '+p.size+' كغ':''}${p.idNo?' · '+esc(p.idNo):''}</span></button>`).join(''):'<div class="empty">ما لقيت (أو الجرة مستلمة من قبل)</div>' }
+Object.assign(A,{
+gsNav(d){ GSV=d.v||'home'; tab='home'; sub=''; closeSheet(); render(); window.scrollTo(0,0) },
+gsOpenList(d){ GSL=d.u; GSF='all'; GSQ=''; GSV='list'; tab='home'; sub=''; closeSheet(); render(); window.scrollTo(0,0) },
+gsFilter(d){ GSF=d.f; render() },
+progGas(){ closeSheet(); const P=progOf(); if(P==='gas') return; if(P!=='market'){ toast('ارجع لسوبر ماركت أول من «نوع البرنامج»، وبعدها فعّل الغاز'); return } A.gsOnAsk() },
+gsOnAsk(){ openSheet(`${sheetHead('🔥 برنامج غاز')}<p class="muted" style="margin:0">كشوفات المواطنين، استلام الجرة والدفع، التعبئة، التسليم، ورسائل SMS وواتساب بكل مرحلة، مع مهلة استلام بتحددها.</p><p class="muted" style="margin:0"><b>ولا إشي بينمسح</b> من بيانات المحل. بتقدر ترجع لسوبر ماركت بأي وقت.</p><button class="btn primary block big" data-act="gsOnGo">✓ فعّل برنامج الغاز</button>`) },
+gsOnGo(){ const c=Object.assign({},S.gas||{}); c.on=1; if(!c.name) c.name=S.shop; S.gas=c; S.gasLists=S.gasLists||[]; if(S.rentOn){ S.rentOn=0; S.rentSide=0 } if(S.chg&&S.chg.on) S.chg=Object.assign({},S.chg,{on:0}); if(S.pw&&S.pw.on) S.pw=Object.assign({},S.pw,{on:0}); audit('تفعيل برنامج الغاز'); save(); closeSheet(); GSV='home'; tab='home'; sub=''; render(); toast('✓ برنامج الغاز جاهز') },
+gsOffAsk(){ if(!confirm('الرجوع لسوبر ماركت؟\nكل الكشوفات والأسماء بتضل محفوظة وبترجع لما تفعّل الغاز.')) return; S.gas=Object.assign({},S.gas||{},{on:0}); audit('إلغاء تفعيل برنامج الغاز'); save(); tab='home'; sub=''; render(); toast('✓ رجع البرنامج سوبر ماركت') },
+gsListForm(d){ const l=d&&d.u?gsListBy(d.u):null, c=gsCfg(); closeSheet();
+  openSheet(`${sheetHead(l?'✏️ تعديل الكشف':'＋ كشف جديد')}<input type="hidden" id="gsLU" value="${l?esc(l.uid):''}"><label for="gsLN">اسم الكشف<input id="gsLN" autocomplete="off" placeholder="مثال: كشف 1" value="${esc(l?l.name:'كشف '+(gsLists().length+1))}"></label>
+   <div><b style="font-size:14px">عدد الأنفار</b><div class="chkd" role="group">${c.cats.map(k=>`<button type="button" data-act="gsCatSet" data-v="${esc(k)}" aria-pressed="${l&&l.cat===k}">${esc(k)}</button>`).join('')}<button type="button" data-act="gsCatSet" data-v="" aria-pressed="${!l||!l.cat}">بدون</button></div></div>
+   <label for="gsLNo">ملاحظة<input id="gsLNo" autocomplete="off" value="${esc(l?l.note||'':'')}"></label><button class="btn primary block big" data-act="gsListGo">✓ حفظ</button>`); GSR={cat:l?l.cat||'':''}; setTimeout(()=>{ const i=$('#gsLN'); if(i) i.select() },80) },
+gsCatSet(d){ GSR=GSR||{}; GSR.cat=d.v; document.querySelectorAll('[data-act=gsCatSet]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v)) },
+gsListGo(){ const nm=String(($('#gsLN')||{}).value||'').trim(); if(!nm){ toast('اكتب اسم الكشف'); return } const u=String(($('#gsLU')||{}).value||'')||gsUid(), isNew=!($('#gsLU')||{}).value;
+  gsDo({t:'gslist',list:{uid:u,name:nm,cat:(GSR||{}).cat||'',note:String(($('#gsLNo')||{}).value||'').trim()}}); closeSheet(); if(isNew){ A.gsOpenList({u}) } else render(); toast('✓ انحفظ الكشف') },
+gsPersonForm(d){ const l=gsListBy(d.l), p=d.u?gsPer(l,d.u):null; if(!l) return; closeSheet(); const c=gsCfg();
+  openSheet(`${sheetHead(p?'✏️ تعديل':'＋ شخص بكشف '+l.name)}<input type="hidden" id="gsPL" value="${esc(l.uid)}"><input type="hidden" id="gsPU" value="${p?esc(p.uid):''}">
+   <label for="gsPN">الاسم<input id="gsPN" autocomplete="off" value="${esc(p?p.name:'')}"></label>
+   <div class="grid2"><label for="gsPI">رقم الهوية<input id="gsPI" inputmode="numeric" value="${esc(p?p.idNo:'')}"></label><label for="gsPP">الجوال<input id="gsPP" inputmode="tel" placeholder="059xxxxxxx" value="${esc(p?p.phone:'')}"></label></div>
+   <div><b style="font-size:14px">سعة الجرة (كغ)</b><div class="chkd" role="group">${c.sizes.map(k=>`<button type="button" data-act="gsSizeSet" data-v="${k}" aria-pressed="${p&&+p.size===k}">${k}</button>`).join('')}</div><input id="gsPS" type="number" inputmode="decimal" step="any" min="0" placeholder="أو اكتب سعة ثانية" value="${p&&p.size?p.size:''}"></div>
+   <button class="btn primary block big" data-act="gsPersonGo">✓ حفظ</button>`); setTimeout(()=>{ const i=$('#gsPN'); if(i&&!p) i.focus() },80) },
+gsSizeSet(d){ const i=$('#gsPS'); if(i) i.value=d.v; document.querySelectorAll('[data-act=gsSizeSet]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v)) },
+gsPersonGo(){ const g=id=>String(($(id)||{}).value||'').trim(), nm=g('#gsPN'); if(!nm){ toast('اكتب الاسم'); return } const lu=g('#gsPL'), pu=g('#gsPU'), l=gsListBy(lu); if(!l) return;
+  if(!pu&&g('#gsPI')&&(l.people||[]).some(p=>p.idNo===g('#gsPI'))&&!confirm('في شخص بنفس رقم الهوية بهالكشف. تضيفه كمان مرة؟')) return;
+  if(pu) gsDo({t:'gsedit',lu,pu,f:{name:nm,idNo:g('#gsPI'),phone:g('#gsPP'),size:parseFloat(g('#gsPS'))||0}}); else gsDo({t:'gsadd',lu,people:[{puid:gsUid(),name:nm,idNo:g('#gsPI'),phone:g('#gsPP'),size:parseFloat(g('#gsPS'))||0}]});
+  closeSheet(); render(); toast('✓ انحفظ') },
+gsPaste(d){ closeSheet(); openSheet(`${sheetHead('📋 لصق أسماء الكشف')}<input type="hidden" id="gsPL" value="${esc(d.l)}"><p class="muted" style="margin:0">كل شخص بسطر: <b>الاسم، الهوية، الجوال، السعة</b> (بفواصل أو Tab، وفيك تنسخهم من إكسل). الهوية والجوال والسعة اختيارية.</p><textarea id="gsPT" rows="9" style="width:100%;font:inherit;border-radius:12px;padding:8px;direction:rtl" placeholder="أحمد علي، 123456789، 0599123456، 12"></textarea><div id="gsPV" class="muted"></div><button class="btn primary block big" data-act="gsPasteGo">✓ أضف الكل</button>`) },
+gsPasteGo(){ const lu=($('#gsPL')||{}).value, rows=gsParse(($('#gsPT')||{}).value||''); if(!rows.length){ toast('ما في أسماء'); return } gsDo({t:'gsadd',lu,people:rows.map(r=>Object.assign({puid:gsUid()},r))}); closeSheet(); render(); toast(`✓ انضاف ${rows.length} شخص`) },
+gsFind(){ closeSheet(); if(!gsAllP().some(({p})=>p.st==='wait')){ toast('ما في أشخاص بالانتظار. ضيف كشف وأسماء أول'); return } openSheet(`${sheetHead('🔥 استلام جرة')}<input id="gsFq" type="search" autocomplete="off" placeholder="🔎 اسم الشخص، هويته، أو جواله"><div class="list" id="gsFl" style="max-height:55vh;overflow:auto">${gsFindList('')}</div>`); setTimeout(()=>{ const i=$('#gsFq'); if(i) i.focus() },80) },
+gsRecvForm(d){ const l=gsListBy(d.l), p=gsPer(l,d.u); if(!p) return; closeSheet(); GSM='cash';
+  openSheet(`${sheetHead('🔥 استلام جرة: '+p.name)}<input type="hidden" id="gsRL" value="${esc(l.uid)}"><input type="hidden" id="gsRU" value="${esc(p.uid)}">
+   <div class="muted">${esc(l.name)}${p.size?' · '+p.size+' كغ':''}${p.idNo?' · هوية '+esc(p.idNo):''}</div>
+   <label for="gsRPr">سعر التعبئة (₪)<input id="gsRPr" type="number" inputmode="decimal" step="any" min="0" autocomplete="off"></label>
+   <label for="gsRPd">المدفوع هلأ (₪)<input id="gsRPd" type="number" inputmode="decimal" step="any" min="0" autocomplete="off"><small class="muted">اتركه فاضي = مدفوع كامل. اكتب 0 لو ما دفع.</small></label>
+   <div class="seg"><button type="button" data-act="gsPm" data-v="cash" aria-pressed="true">💵 كاش</button><button type="button" data-act="gsPm" data-v="app" aria-pressed="false">📱 تحويل</button></div>
+   <label for="gsRNo">تفاصيل<input id="gsRNo" autocomplete="off" placeholder="اختياري"></label>
+   <button class="btn primary block big" data-act="gsRecvGo">✓ تم الدفع واستلام الجرة</button>`); setTimeout(()=>{ const i=$('#gsRPr'); if(i) i.focus() },80) },
+gsPm(d){ GSM=d.v; document.querySelectorAll('[data-act=gsPm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v)) },
+gsRecvGo(){ const lu=$('#gsRL').value, pu=$('#gsRU').value, price=r2(parseFloat($('#gsRPr').value)||0), pdv=String($('#gsRPd').value).trim(), paid=pdv===''?price:r2(Math.max(0,parseFloat(pdv)||0));
+  if(!(price>0)){ toast('اكتب سعر التعبئة'); return } if(paid>price){ toast('المدفوع أكبر من السعر'); return }
+  gsDo({t:'gsrecv',lu,pu,price,paid,m:GSM,note:$('#gsRNo').value}); const p=gsPer(gsListBy(lu),pu); if(!p||p.st!=='got'){ toast('ما انسجّل الاستلام'); return } closeSheet(); render(); toast(`✓ استلمنا جرة ${p.name}${paid<price?' (باقي '+fx(price-paid)+' ₪)':''}`) },
+gsPerson(d){ const l=gsListBy(d.l), p=gsPer(l,d.u); if(!p) return; closeSheet(); const du=gsDue(p), s=p.sent||{};
+  openSheet(`${sheetHead('👤 '+p.name)}<div class="muted">${esc(l.name)} · ${GS_ST[p.st]}${p.size?' · '+p.size+' كغ':''}${p.idNo?'<br>🪪 '+esc(p.idNo):''}${p.phone?'<br>📞 '+esc(p.phone):''}${p.note?'<br>📝 '+esc(p.note):''}</div>
+   ${p.st!=='wait'?`<div class="chst"><div><small>السعر</small><b>${money(p.price||0)}</b></div><div><small>المدفوع</small><b>${money(gsPaid(p))}</b></div><div class="${du>0?'bad':''}"><small>المتبقي</small><b>${money(du)}</b></div></div>`:''}
+   ${p.st==='wait'?gxBtn('gsRecvForm','🔥 استلام الجرة ودفع','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'"','btn primary block big'):''}
+   ${p.st==='got'?`<div class="pill">بانتظار التعبئة (من «تمت التعبئة» بالكشف)</div>`:''}
+   ${p.st==='filled'?`<label for="gsDA">مبلغ مقبوض عند التسليم${du>0?' (المتبقي '+fx(du)+')':''}<input id="gsDA" type="number" inputmode="decimal" step="any" min="0" value="${du>0?fx(du):''}"></label><div class="seg"><button type="button" data-act="gsPm" data-v="cash" aria-pressed="true">💵 كاش</button><button type="button" data-act="gsPm" data-v="app" aria-pressed="false">📱 تحويل</button></div><button class="btn primary block big" data-act="gsDoneGo" data-l="${esc(l.uid)}" data-u="${esc(p.uid)}">✓ تم تسليم الجرة</button>`:''}
+   <div class="grid2">${p.phone?gxBtn('gsMsgOne','واتساب','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'" data-via="wa"','btn sm wa2')+gxBtn('gsMsgOne','SMS','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'" data-via="sms"','btn sm'):''}</div>
+   <div class="grid2">${gxBtn('gsPersonForm','✏️ تعديل','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'"','btn sm')}${isOwner()&&(p.st==='filled'||p.st==='done')?gxBtn('gsBackAsk','↩️ رجوع خطوة','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'"','btn sm'):''}${isOwner()&&p.st==='wait'?gxBtn('gsDelAsk','🗑 حذف','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'"','btn sm'):''}</div>`); GSM='cash' },
+gsDoneGo(d){ const l=gsListBy(d.l), p=gsPer(l,d.u); if(!p||p.st!=='filled') return; const amt=r2(parseFloat(($('#gsDA')||{}).value)||0), du=gsDue(p); if(amt>du+0.005&&!confirm('المبلغ أكبر من المتبقي. تكمّل؟')) return; if(du>0.005&&amt<du-0.005&&!confirm(`المتبقي ${fx(du)} ₪ وانت قابض ${fx(amt)} ₪. تسلّم الجرة والباقي يضل عليه؟`)) return;
+  gsDo({t:'gsdone',lu:l.uid,pu:p.uid,amt,m:GSM}); closeSheet(); render(); toast('✓ تم تسليم الجرة') },
+gsBackAsk(d){ const l=gsListBy(d.l), p=gsPer(l,d.u); if(!p||!confirm(`رجوع خطوة لـ ${p.name}؟\n(من ${GS_ST[p.st]} لمرحلة قبلها، بدون ما يتغيّر المبلغ المدفوع)`)) return; gsDo({t:'gsback',lu:l.uid,pu:p.uid}); closeSheet(); render(); toast('✓ رجعت خطوة') },
+gsDelAsk(d){ const l=gsListBy(d.l), p=gsPer(l,d.u); if(!p||!confirm(`حذف ${p.name} من الكشف؟`)) return; gsDo({t:'gsdel',lu:l.uid,pu:p.uid}); closeSheet(); render(); toast('✓ انحذف') },
+gsFillAsk(d){ const l=gsListBy(d.l); if(!l) return; const got=(l.people||[]).filter(p=>p.st==='got'); if(!got.length){ toast('ما في جرار مستلمة بانتظار التعبئة'); return } closeSheet();
+  openSheet(`${sheetHead('✅ تمت التعبئة: '+l.name)}<input type="hidden" id="gsFL" value="${esc(l.uid)}"><p style="margin:0">فيك تختار مين انعبّت جراره، أو كل الكشف.</p><label class="chsw" for="gsFAll"><span>كل الكشف (${got.length} جرة)</span><input id="gsFAll" type="checkbox" role="switch" checked></label>
+   <div class="list" style="max-height:34vh;overflow:auto">${got.map(p=>`<label class="chk" style="padding:6px 4px"><input type="checkbox" class="gsFp" value="${esc(p.uid)}" checked>${esc(p.name)}${p.size?' · '+p.size+' كغ':''}</label>`).join('')}</div>
+   <label for="gsFG">مهلة الاستلام (أيام)<input id="gsFG" type="number" inputmode="numeric" min="1" value="${gsCfg().grace}"></label><button class="btn primary block big" data-act="gsFillGo">✓ سجّل التعبئة</button>`) },
+gsFillGo(){ const lu=$('#gsFL').value, pus=[...document.querySelectorAll('.gsFp:checked')].map(x=>x.value); if(!pus.length){ toast('اختار جرة وحدة على الأقل'); return } gsDo({t:'gsfill',lu,pus,grace:Math.max(1,Math.round(+$('#gsFG').value||gsCfg().grace))}); closeSheet(); render(); toast(`✓ تمت تعبئة ${pus.length} جرة. هلأ ابعث «جاهزة» للناس`); setTimeout(()=>A.gsSend({l:lu,k:'ready'}),300) },
+gsSend(d){ const l=gsListBy(d.l); if(!l) return; closeSheet(); const k=d.k, T=(l.people||[]).filter(p=>k==='call'?p.st==='wait':k==='late'?gsLateP(p):p.st==='filled').sort((a,b)=>!!(a.sent||{})[k]-!!(b.sent||{})[k]); GSR={l:l.uid,k};
+  const nm={call:'دعوة التسليم',ready:'«الجرة جاهزة»',late:'تذكير التأخير'}[k], withPh=T.filter(p=>waNum(p.phone));
+  openSheet(`${sheetHead('📣 '+nm+': '+l.name)}<p class="muted" style="margin:0">${T.length} شخص${T.length-withPh.length?` (${T.length-withPh.length} بدون جوال)`:''}. اضغط واتساب أو SMS قدّام كل واحد، وبينعلّم إنه انبعتله.</p>
+   ${withPh.length>1?gxBtn('gsSmsAll','✉️ SMS للكل بضغطة وحدة ('+withPh.length+')','data-l="'+esc(l.uid)+'" data-k="'+k+'"','btn primary'):''}
+   <div class="list" style="max-height:50vh;overflow:auto">${T.length?T.map(p=>`<div class="li" data-gs="${esc(p.uid)}" style="gap:6px"><span style="flex:1;min-width:0"><span class="t">${(p.sent||{})[k]?'✓ ':''}${esc(p.name)}</span><br><span class="muted">${p.phone?esc(p.phone):'بدون جوال'}</span></span>${p.phone?gxBtn('gsMsgOne','واتساب','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'" data-via="wa" data-k="'+k+'" data-keep="1"','btn sm wa2')+gxBtn('gsMsgOne','SMS','data-l="'+esc(l.uid)+'" data-u="'+esc(p.uid)+'" data-via="sms" data-k="'+k+'" data-keep="1"','btn sm'):''}</div>`).join(''):'<div class="empty">ما في حدا</div>'}</div>`) },
+gsMsgOne(d){ const l=gsListBy(d.l), p=gsPer(l,d.u); if(!p) return; const k=d.k||(p.st==='wait'?'call':gsLateP(p)?'late':'ready'); gsOpen(d.via,p.phone,gsMsg(k,l,p)); gsDo({t:'gsmark',lu:l.uid,pus:[p.uid],kind:k}); if(d.keep){ const row=document.querySelector(`[data-gs="${p.uid}"] .t`); if(row&&!row.textContent.startsWith('✓')) row.textContent='✓ '+row.textContent } },
+gsRemind(d){ A.gsMsgOne(Object.assign({},d,{k:'late'})) },
+gsSmsAll(d){ const l=gsListBy(d.l); if(!l) return; const k=d.k, T=(l.people||[]).filter(p=>(k==='call'?p.st==='wait':k==='late'?gsLateP(p):p.st==='filled')&&waNum(p.phone)); if(!T.length) return;
+  const nums=T.map(p=>{ const n=waNum(p.phone); return n.startsWith('970')||n.startsWith('972')?'+'+n:n }), body=gsMsg(k,l,Object.assign({},T[0],{name:'المواطن'})), sep=/iPhone|iPad/i.test(navigator.userAgent)?';':',';
+  if(!confirm(`بيفتح رسالة وحدة لـ ${T.length} رقم بنص عام (من غير الاسم). تكمّل؟\n(الأفضل واتساب/SMS لكل واحد لو بدك الاسم بالرسالة)`)) return; gsDo({t:'gsmark',lu:l.uid,pus:T.map(p=>p.uid),kind:k}); location.href=`sms:${nums.join(sep)}?body=${encodeURIComponent(body)}` },
+gsSettings(){ closeSheet(); const c=gsCfg(), ta=(id,l,v)=>`<label for="${id}">${l}<textarea id="${id}" rows="5" style="width:100%;font:inherit;border-radius:12px;padding:8px;direction:rtl">${esc(v)}</textarea></label>`;
+  openSheet(`${sheetHead('⚙️ إعدادات الغاز')}<label for="gsStN">اسم الموزّع (بيظهر بالرسائل)<input id="gsStN" value="${esc(c.name)}"></label>
+   <label for="gsStG">مهلة الاستلام الافتراضية (أيام)<input id="gsStG" type="number" inputmode="numeric" min="1" value="${c.grace}"></label>
+   <label for="gsStS">سعات الجرار (كغ) مفصولة بفاصلة<input id="gsStS" value="${esc(c.sizes.join('، '))}"></label>
+   <label for="gsStC">فئات عدد الأنفار للكشف مفصولة بفاصلة<input id="gsStC" value="${esc(c.cats.join('، '))}"></label>
+   ${ta('gsStA','نص رسالة دعوة التسليم',c.tplCall)}${ta('gsStB','نص رسالة «الجرة جاهزة»',c.tplReady)}${ta('gsStD','نص رسالة تذكير التأخير',c.tplLate)}
+   <p class="muted" style="margin:0">كلمات بتتبدّل تلقائي: {الاسم} {كشف} {سعة} {موزع} {مهلة} {تأخير} {مطلوب}</p><button class="btn sm" data-act="gsStReset">↺ رجّع النصوص الأصلية</button><button class="btn primary block big" data-act="gsStGo">✓ حفظ</button>${isOwner()?`<button class="btn sm" data-act="gsOffAsk" style="color:#B91C1C">الرجوع لسوبر ماركت</button>`:''}`) },
+gsStReset(){ $('#gsStA').value=GS_TPL.call; $('#gsStB').value=GS_TPL.ready; $('#gsStD').value=GS_TPL.late },
+gsStGo(){ const sp=s=>String(s||'').split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean), sizes=sp($('#gsStS').value).map(Number).filter(x=>x>0), cats=String($('#gsStC').value||'').split(/[,،]+/).map(x=>x.trim()).filter(Boolean);
+  gsDo({t:'gsset',p:{name:String($('#gsStN').value||'').trim()||S.shop,grace:Math.max(1,Math.round(+$('#gsStG').value||3)),sizes:sizes.length?sizes:[6,8,12],cats:cats.length?cats:['6','8','12','فوق 12'],tplCall:String($('#gsStA').value||'').trim()||GS_TPL.call,tplReady:String($('#gsStB').value||'').trim()||GS_TPL.ready,tplLate:String($('#gsStD').value||'').trim()||GS_TPL.late}}); closeSheet(); render(); toast('✓ انحفظت الإعدادات') }
+});
+function gsParse(t){ return String(t||'').split(/\r?\n/).map(r=>r.trim()).filter(Boolean).map(r=>{ const c=r.split(/\t|،|,|;/).map(x=>x.trim()); const name=c[0]||''; let id='',ph='',sz=0; c.slice(1).forEach(v=>{ const d=v.replace(/\D/g,''); if(!d) return; if(/^0?5\d{8}$/.test(d)||/^(970|972)5\d{8}$/.test(d)) ph=ph||v; else if(d.length>=7) id=id||d; else if(+d>0&&+d<=100) sz=sz||+d }); return {name,idNo:id,phone:ph,size:sz} }).filter(x=>x.name) }
+document.addEventListener('input',e=>{ const t=e.target; if(!t) return; if(t.id==='gsQ'){ GSQ=t.value; const pos=t.selectionStart; render(); const i=$('#gsQ'); if(i){ i.focus(); try{i.setSelectionRange(pos,pos)}catch(_){} } return } if(t.id==='gsFq'){ const l=$('#gsFl'); if(l) l.innerHTML=gsFindList(t.value) } if(t.id==='gsPT'){ const v=$('#gsPV'); if(v) v.textContent='مقروء: '+gsParse(t.value).length+' شخص' } });
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.id==='gsFAll') document.querySelectorAll('.gsFp').forEach(x=>x.checked=t.checked) });
+
 const VIEW_OK=new Set(['go','wedgeLink','wedgeCancel','wedgeDone','wedgeOffAsk','wedgeOff','remHost','tourStart','tourNext','tourPrev','tourDone','tourLater','pushOn','pushLater','pushOffGo','findSale','remScan','remStop','debtPdf','devHelp','introShow','introClose','celebOk','openSub','sub','sale','proofView','proofShare','viewPhoto','staffView','faceRej','party','debtList','itemLog','period','pdfAll','pdfGo','pdfMake','pdfPer','invPdf','stmtPdf','stmtOpen','printSale','btPrint','priceWa','copy','csv','license','activate','install','mode','unlock','pinGo','testBeep','camCancel','liveToggle','bkFile','bkOut','scan','scanTyped','cart','cloudSheet','cloudTake','cloudTakeGo','cloudNow2','cloudOut','cloudOutGo','switchAcct','switchGo','cloudUnsynced','cloudLogin','cloudLoginGo','refRetry','sellerSet','multiLoad','loginReplace']);
 const EXP_OK=new Set([...VIEW_OK].filter(a=>!['cart','scan','scanTyped','liveToggle','cloudTakeGo'].includes(a)).concat(['celebOk','close','joinGo','subRetry','cloudLogin','cloudLoginGo','cloudTake','cloudTakeGo','cloudSheet']));
 const SELLER_NO=new Set(['urgMark','supPre','permStaff','trashBack','edInv','saleDebtGo','edInvQ','edInvRm','edInvAdd','edInvSave','imgDel','supItemAdd','supItemDel','editSaleAsk','editSale','delSaleAsk','delSale','whSave','whAsk','xfer','xferAsk','addOldDebt','debtNew','debtNewGo','delParty','refund','delItem','addParty','saveParty','addBuy','savePin','confirmPay','savePhone','saveName','closeDay','saveSet','bkIn','bkFile','staffTap','fpEnroll','fpRemove','attMode','staffNew','staffRef','staffPhoto','faceAdd','faceRejClear','punchDel','punchUndo','addStaff','setLoc','delStaff','photoClear','addChq','chqSet','saveLoy','redeem','makePlan','dropPlan','topUp','retAsk','retAll','doReturn','adjAsk','doAdj','wipeAsk','wipe','acctSave','avDel','importItems','doImport','delExp','cloudNow','setupGo']);
@@ -5379,7 +5546,7 @@ async function tplSync(){ if(tplSync.b||!S||!navigator.onLine||!linked()||isSell
 /* أول مرة: «شو مجال شغلك؟» بيطلع لصاحب المحل الجديد (ما عنده أصناف ولا فعّل مجال) عشان ينزّل أصنافه بضغطة */
 function bizStage1(){ const c=(ic,t,sm,k)=>`<button class="bzm" data-act="bizPick" data-k="${k}"><span class="bzmi">${ic.length>3?`<img src="icons/biz2/${ic}.webp" alt="">`:`<span style="font-size:34px;line-height:1">${ic}</span>`}</span><b>${t}</b><small>${sm}</small></button>`;
   openSheet(`<div class="row"><h2>👋 أهلًا فيك! شو نوع برنامجك؟</h2></div><p style="margin:0">اختار نوع شغلك عشان يتجهّز التطبيق إلك. بتقدر تغيّره بعدين من «نوع البرنامج».</p>
-    <div class="bzmain">${c('market','سوبر ماركت','بقالة · أصناف · مشتريات · ديون','market')}${c('dress','تأجير فساتين','حجوزات · عربون · تسليم وإرجاع','rent')}${c('⚡','مولد كهرباء','مشتركين · قراءات · فواتير بالكيلووات','power')}${c('mobile','نقطة شحن جوالات','غرف · استلام وتسليم · بطاقات','charge')}${c('clothes','محل ملابس','موديلات · مقاسات · ألوان','cloth')}</div>`);
+    <div class="bzmain">${c('market','سوبر ماركت','بقالة · أصناف · مشتريات · ديون','market')}${c('dress','تأجير فساتين','حجوزات · عربون · تسليم وإرجاع','rent')}${c('⚡','مولد كهرباء','مشتركين · قراءات · فواتير بالكيلووات','power')}${c('mobile','نقطة شحن جوالات','غرف · استلام وتسليم · بطاقات','charge')}${c('🔥','غاز','كشوفات · استلام جرة · تعبئة · تسليم','gas')}${c('clothes','محل ملابس','موديلات · مقاسات · ألوان','cloth')}</div>`);
   const bx=$('#sheetBox'); if(bx) bx.dataset.lock='1' }
 function bizOnboard(){ try{ if(!S||!linked()||!isOwner()||isSeller2()||$('#sheet.open')||$('#intro')||$('#land')||(typeof TOUR!=='undefined'&&TOUR.i>=0)) return; const force=localStorage.getItem('ksr-biz-force');
   if(!force&&localStorage.getItem('ksr-biz-ob2')) return clearInterval(bizOnboard.t);
@@ -5442,7 +5609,7 @@ function pBizView(){ const on=!!S.pharm;
 /* ===== تأجير الفساتين: فساتين، حجوزات بالهوية والعربون والتأمين، تسليم وإرجاع، ومنع الحجز المزدوج =====
    البيانات بمصفوفتين جداد (S.dresses و S.rentals) بالإضافة بس، وما بتلمس أي بيانات تانية */
 /* البرنامج: سوبر ماركت هو الأساسي. تفعيل الفساتين أو نقطة الشحن بيحوّل البرنامج كله إلها، والإلغاء بيرجع للسوبر ماركت. ما في خلط ولا قسم جانبي. كل البيانات بتضل محفوظة */
-const progOf=()=>!S?'market':S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':(S.pw&&S.pw.on)?'power':S.cloth?'cloth':'market'; /* لو محل قديم مفعّل الثنتين: الفساتين بتضل (ما بيتقلب على أحد) */
+const progOf=()=>!S?'market':S.rentOn?'rent':(S.chg&&S.chg.on)?'charge':(S.pw&&S.pw.on)?'power':(S.gas&&S.gas.on)?'gas':S.cloth?'cloth':'market'; /* لو محل قديم مفعّل الثنتين: الفساتين بتضل (ما بيتقلب على أحد) */
 const rentMode=()=>progOf()==='rent';
 /* «نقطة شحن بس»: الرئيسية والأزرار تحت والمزيد كلها لنقطة الشحن، وبيختفي إشي المحل (أصناف، بيع، مشتريات، موردين…). ما بينمسح ولا إشي، وبيرجع من الإعدادات */
 const chMode=()=>progOf()==='charge';
@@ -6429,8 +6596,9 @@ progOpen(){ const P=progOf(), card=(k,ic,t,d,act)=>`<button class="progc${P===k?
    ${card('rent','👗','تأجير فساتين أو بدل','الحجوزات، التسليم والإرجاع، العربون والتأمين، وبيع الفساتين','progRent')}
    ${card('charge','🔌','نقطة شحن جوالات','الغرف، الاستلام والتسليم، الزبائن، البطاقات، السجل اليومي','progCharge')}
    ${card('power','⚡','مولد كهرباء','المشتركين، قراءة العداد، الفاتورة بالكيلووات، السندات، المتأخرين','progPower')}
+   ${card('gas','🔥','غاز (تعبئة جرار)','الكشوفات، استلام الجرة والدفع، التعبئة، التسليم، رسائل بكل مرحلة','progGas')}
    ${card('cloth','👕','محل ملابس','الموديلات بمقاساتها وألوانها، جدول الكميات، الاستبدال، والبيع بالباركود','progCloth')}`) },
-progMarket(){ const P=progOf(); closeSheet(); if(P==='rent') A.rentOffAsk(); else if(P==='charge') A.chOff(); else if(P==='cloth') A.clothOff(); else if(P==='power') A.pwOffAsk() },
+progMarket(){ const P=progOf(); closeSheet(); if(P==='rent') A.rentOffAsk(); else if(P==='charge') A.chOff(); else if(P==='cloth') A.clothOff(); else if(P==='power') A.pwOffAsk(); else if(P==='gas') A.gsOffAsk() },
 progCloth(){ closeSheet(); const P=progOf(); if(P==='cloth') return; if(P!=='market'){ toast('ارجع لسوبر ماركت أول من «نوع البرنامج»، وبعدها فعّل الملابس'); return } A.clothOn() },
 progRent(){ closeSheet(); if(S.rentOn&&S.dresses&&S.dresses.length&&!chMode()){ return } if(S.rentKind&&(S.dresses||[]).length){ RKIND=S.rentKind; A.rentOnGo({m:'full'}); toast('✓ صار البرنامج تأجير فساتين'); return } A.rentPitch({}) },
 progCharge(){ closeSheet(); A.chPitch() },
@@ -6775,7 +6943,7 @@ Object.assign(A,{
   bizPharm(){ closeSheet(); A.openSub({s:'biz'}) },
   bizPick(d){ const bx=$('#sheetBox'); if(bx) delete bx.dataset.lock; const k=d.k;
     if(k==='market'){ try{ localStorage.setItem('ksr-biz-mk','1'); localStorage.removeItem('ksr-biz-req') }catch(_){} closeSheet(); setTimeout(bizOnboard,150); return }
-    closeSheet(); if(k==='rent') A.rentPitch({k:''}); else if(k==='charge') A.chPitch(); else if(k==='power') A.pwOnGo(); else if(k==='cloth') A.bizCloth() },
+    closeSheet(); if(k==='rent') A.rentPitch({k:''}); else if(k==='charge') A.chPitch(); else if(k==='power') A.pwOnGo(); else if(k==='gas') A.gsOnGo(); else if(k==='cloth') A.bizCloth() },
   bizTog(d,el){ const b=el||document.querySelector(`[data-act=bizTog][data-k="${d.k}"]`); if(!b) return; b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
     const n=document.querySelectorAll('[data-act=bizTog][aria-pressed=true]').length, g=$('#bizGoBtn'); if(g){ g.disabled=!n; g.textContent=n?`تفعيل (${n} ${n===1?'مجال':'مجالات'})`:'اختار مجالك أول' } },
   async bizGo(){ const ks=[...new Set([...document.querySelectorAll('[data-act=bizTog][aria-pressed=true]')].flatMap(b=>String(b.dataset.k).split(',')))]; if(!ks.length) return; if(!navigator.onLine){toast('تنزيل الأصناف بدّه نت مرة وحدة');return}
@@ -7411,7 +7579,7 @@ Object.assign(A,{
   invLogoDel(){ INVLOGO=''; invPrev(); toast('اضغط حفظ عشان ينشال الشعار') },
   invTest(){ invPrint(invSample(),Object.assign(invCfg(),invForm())) }
 });
-['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge','progPower','pwOnAsk','pwOnGo','pwOffAsk','pwUndoAsk','pwSettings','pwStGo','pwStReset'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket','progPower','pwOnGo'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); /* «تم» على التحويلات صار إلها عملية بين الأجهزة: ما بتحتاج تسحب الدور من الجهاز الثاني */ SELLER_NO.delete('confirmPay'); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
+['invSave','staffPhone','wkAdd'].forEach(a=>{SELLER_NO.add(a); OWNER_ONLY.add(a)}); ['chOnly','progOpen','progMarket','progRent','progCharge','progPower','progGas','gsOnAsk','gsOnGo','gsOffAsk','gsSettings','gsStGo','gsStReset','gsBackAsk','gsDelAsk','pwOnAsk','pwOnGo','pwOffAsk','pwUndoAsk','pwSettings','pwStGo','pwStReset'].forEach(a=>OWNER_ONLY.add(a)); ['progRent','progCharge','progMarket','progPower','progGas','gsOnGo'].forEach(a=>SELLER_NO.add(a)); /* تعديلات الزبون اللي ما إلها عملية بين الأجهزة: بتمرق على الدور (صامت)، عشان ما تروح على جهاز مش ماسك */ ['saveDue','saveLimit','savePt','redeem','btSave','qbTog','scaleSave'].forEach(a=>SELLER_NO.add(a)); ['wkMsgGo'].forEach(a=>OWNER_ONLY.add(a)); /* «تم» على التحويلات صار إلها عملية بين الأجهزة: ما بتحتاج تسحب الدور من الجهاز الثاني */ SELLER_NO.delete('confirmPay'); ['smsStaff','smsSend','smsOneGo'].forEach(a=>OWNER_ONLY.add(a));
 
 /* ===================== صفحة التثبيت =====================
    بتطلع لأول مرة بس على الجوال من المتصفح (مش لما التطبيق مثبّت، ومش لمحل عنده بيانات على هذا الجهاز). ما بتلمس أي بيانات. */
