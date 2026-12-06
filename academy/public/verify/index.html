@@ -46,6 +46,8 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   repeating-linear-gradient(45deg,rgba(11,26,51,.025) 0 2px,transparent 2px 9px)}
 .c-frame{position:absolute;inset:22px;border:3px solid var(--gold2);border-radius:4px}
 .c-frame:after{content:"";position:absolute;inset:8px;border:1px solid rgba(200,144,42,.7)}
+.c-wm{position:absolute;inset:0;right:110px;pointer-events:none;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120'%3E%3Ctext x='110' y='70' text-anchor='middle' transform='rotate(-24 110 60)' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='44' fill='%230A1428' letter-spacing='4'%3EMME%3C/text%3E%3C/svg%3E");background-size:220px 120px}
+.c-wm2{position:absolute;left:50%;top:52%;width:560px;transform:translate(calc(-50% - 55px),-50%);opacity:.08;filter:grayscale(1) contrast(1.4);pointer-events:none}
 .c-band{position:absolute;top:0;bottom:0;right:0;width:110px;background:linear-gradient(180deg,var(--navy2),#071026);}
 .c-band:after{content:"";position:absolute;top:0;bottom:0;left:0;width:6px;background:linear-gradient(180deg,#FFD27A,var(--gold),var(--gold2))}
 .c-band .vt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;color:var(--gold);font:700 15px 'Cormorant Garamond',serif;letter-spacing:6px}
@@ -97,6 +99,7 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .c-title{background:none!important;color:#B57B14!important;-webkit-text-fill-color:#B57B14}
 }
+.snap .c-title{background:none!important;color:#B57B14!important;-webkit-text-fill-color:#B57B14}
 </style>
 </head>
 <body>
@@ -110,12 +113,14 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   <form class="q" id="q"><input id="cid" placeholder="MME-26-XXXXXX" autocomplete="off" spellcheck="false" maxlength="40"><button type="submit">تحقّق</button></form>
   <div class="res" id="res"></div>
   <div class="acts" id="acts" hidden>
-    <button class="btn" id="pdf">⬇️ تحميل / طباعة PDF</button>
+    <button class="btn" id="dl">⬇️ تحميل الشهادة PDF</button>
+    <button class="btn g" id="pdf">🖨️ طباعة</button>
     <button class="btn g" id="copy">🔗 نسخ رابط الشهادة</button>
     <a class="btn g" id="li" target="_blank" rel="noopener">in · أضفها على لينكدإن</a>
   </div>
   <div class="stage" id="stage"><div class="scaler" id="scaler">
     <div class="cert" id="cert">
+      <div class="c-wm"></div><img class="c-wm2" src="mme-logo.png" alt="">
       <div class="c-band"><div class="vt">MARKETING MIDDLE EAST ACADEMY</div></div>
       <div class="c-frame"></div>
       <div class="c-corner a"></div><div class="c-corner b"></div><div class="c-corner c"></div><div class="c-corner d"></div>
@@ -146,6 +151,8 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   <p class="foot">أكاديمية MME · Marketing Middle East · كل شهادة إلها رقم فريد ومسجّلة على موقع الأكاديمية.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (function(){
   var $=function(s){return document.querySelector(s)};
@@ -184,6 +191,19 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   }
   $('#q').addEventListener('submit',function(e){e.preventDefault();lookup($('#cid').value)});
   $('#pdf').addEventListener('click',function(){window.print()});
+  $('#dl').addEventListener('click',function(){
+    var b=$('#dl');if(!window.html2canvas||!window.jspdf){window.print();return}
+    b.disabled=true;var t=b.textContent;b.textContent='⏳ جاري تجهيز الملف…';
+    var host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:1123px;height:794px';
+    var cl=$('#cert').cloneNode(true);cl.classList.add('snap');cl.style.boxShadow='none';cl.style.borderRadius='0';host.appendChild(cl);document.body.appendChild(host);
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){
+      return html2canvas(cl,{scale:2,backgroundColor:'#FBF7EE',useCORS:true,logging:false});
+    }).then(function(cv){
+      var pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      pdf.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',0,0,297,210);
+      pdf.save('MME-Certificate-'+($('#cidT').textContent||'')+'.pdf');
+    }).catch(function(){window.print()}).then(function(){host.remove();b.disabled=false;b.textContent=t});
+  });
   $('#copy').addEventListener('click',function(){var u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('#copy').textContent='✔ تم النسخ'},function(){prompt('انسخ الرابط:',u)})});
   var p=new URLSearchParams(location.search).get('id');if(p)lookup(p);
 })();
