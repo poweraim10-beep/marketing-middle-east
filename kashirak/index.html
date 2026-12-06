@@ -2709,8 +2709,8 @@ const RTW=[['فساتين نسائية','بدل رجالية'],['👗','🤵'],[
 const rSuit=()=>!!(typeof S!=='undefined'&&S&&S.rentOn&&S.rentKind==='suit');
 function RT(x){ if(typeof x!=='string'||!rSuit()) return x; for(const [a,b] of RTW) x=x.split(a).join(b); return x }
 function toast(m){m=RT(m);const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
-function openSheet(html){html=RT(html);const bx=$('#sheetBox'); delete bx.dataset.sub; bx.innerHTML=html;$('#sheet').classList.add('open'); if(typeof fbTabUp==='function') fbTabUp()}
-function closeSheet(){$('#sheet').classList.remove('open'); if(typeof fbTabUp==='function') setTimeout(fbTabUp,0); if(typeof CAM!=='undefined'&&CAM.stream){camStop(); setTimeout(syncLive,50)} if(typeof SELF!=='undefined'&&SELF.stream){stopSelf(); setTimeout(syncLive,50)} if(typeof LIVE!=='undefined'){LIVE.lastSeen=Date.now()+1500}}
+function openSheet(html){html=RT(html);const bx=$('#sheetBox'); delete bx.dataset.sub; delete bx.dataset.lock; bx.innerHTML=html;$('#sheet').classList.add('open'); if(typeof fbTabUp==='function') fbTabUp()}
+function closeSheet(){ { const bx=$('#sheetBox'); if(bx&&bx.dataset.lock) return } $('#sheet').classList.remove('open'); if(typeof fbTabUp==='function') setTimeout(fbTabUp,0); if(typeof CAM!=='undefined'&&CAM.stream){camStop(); setTimeout(syncLive,50)} if(typeof SELF!=='undefined'&&SELF.stream){stopSelf(); setTimeout(syncLive,50)} if(typeof LIVE!=='undefined'){LIVE.lastSeen=Date.now()+1500}}
 const sheetHead=(t,act='close')=>`<div class="row"><h2>${esc(t)}</h2><button class="btn sm" data-act="${act}">إغلاق</button></div>`;
 const stat=(l,v)=>`<div class="li"><span>${l}</span>${v}</div>`;
 const hint=t=>`<div class="card" style="background:#ECFDF5;gap:6px;color:#065F46"><p style="margin:0;font-size:14px;line-height:1.8;color:#065F46">💡 ${t}</p></div>`;
@@ -4992,7 +4992,7 @@ async setupGo(d){const shop=$('#suShop').value.trim(), pin=$('#suPin').value.tri
     catch(e){ CL=null; clSave(); toast('ما قدرنا نسترجع بيانات محلك. جرّب مرة ثانية وإنت متصل بالنت'); return } }
   S=d.demo?Object.assign(seed(),{shop,pin,phone,owner}):Object.assign(emptyState(shop,pin,phone),{owner}); persist(); await licApply(r.license); save();
   tab=d.demo?'home':'items'; render(); toast((d.demo?'جاهز! هاي بيانات أمثلة للتجربة':'أهلًا! ابدأ بإضافة أصناف محلك')+' · رقم حسابك '+r.shop.acct);
-  try{ localStorage.setItem('ksr-biz-force','1') }catch(_){} clearInterval(bizOnboard.t); bizOnboard.t=setInterval(bizOnboard,800); setTimeout(bizOnboard,600) },
+  try{ localStorage.setItem('ksr-biz-force','1'); if(!d.demo) localStorage.setItem('ksr-biz-req','1') }catch(_){} clearInterval(bizOnboard.t); bizOnboard.t=setInterval(bizOnboard,800); setTimeout(bizOnboard,600) },
 license(){subSheet()},
 pickCust(d){ const cu=S.customers.find(x=>x.id===+d.id||String(x.id)===String(d.id)); if(!cu) return; const c=cart(); c.custName=cu.name; if(cu.phone) c.custPhone=cu.phone; if(cu.ptype) setTimeout(()=>{ cpApply(c,cu); render() },0);
   const inp=$('#'+d.in); if(inp) inp.value=cu.name; const ph=$('#dPhone'); if(ph&&cu.phone) ph.value=cu.phone; const box=$('#sug_'+d.in); if(box) box.innerHTML='';
@@ -5378,8 +5378,14 @@ async function tplSync(){ if(tplSync.b||!S||!navigator.onLine||!linked()||isSell
       S.tplDone=Object.assign({},S.tplDone,{[k]:r.t||v[k]}); if(add){ audit(`تحديث أصناف ${TPLN[k]}: انضاف ${add} صنف جديد من القالب`); toast(`🆕 انضاف ${add} صنف جديد لأصناف ${TPLN[k]}`) } save() }
     render(); setTimeout(vegFix,800) }catch(_){} tplSync.b=0 }
 /* أول مرة: «شو مجال شغلك؟» بيطلع لصاحب المحل الجديد (ما عنده أصناف ولا فعّل مجال) عشان ينزّل أصنافه بضغطة */
+function bizStage1(){ const c=(ic,t,sm,k)=>`<button class="bzm" data-act="bizPick" data-k="${k}"><span class="bzmi">${ic.length>3?`<img src="icons/biz2/${ic}.webp" alt="">`:`<span style="font-size:34px;line-height:1">${ic}</span>`}</span><b>${t}</b><small>${sm}</small></button>`;
+  openSheet(`<div class="row"><h2>👋 أهلًا فيك! شو نوع برنامجك؟</h2></div><p style="margin:0">اختار نوع شغلك عشان يتجهّز التطبيق إلك. بتقدر تغيّره بعدين من «نوع البرنامج».</p>
+    <div class="bzmain">${c('market','سوبر ماركت','بقالة · أصناف · مشتريات · ديون','market')}${c('dress','تأجير فساتين','حجوزات · عربون · تسليم وإرجاع','rent')}${c('⚡','مولد كهرباء','مشتركين · قراءات · فواتير بالكيلووات','power')}${c('mobile','نقطة شحن جوالات','غرف · استلام وتسليم · بطاقات','charge')}${c('clothes','محل ملابس','موديلات · مقاسات · ألوان','cloth')}</div>`);
+  const bx=$('#sheetBox'); if(bx) bx.dataset.lock='1' }
 function bizOnboard(){ try{ if(!S||!linked()||!isOwner()||isSeller2()||$('#sheet.open')||$('#intro')||$('#land')||(typeof TOUR!=='undefined'&&TOUR.i>=0)) return; const force=localStorage.getItem('ksr-biz-force');
   if(!force&&localStorage.getItem('ksr-biz-ob2')) return clearInterval(bizOnboard.t);
+  if(localStorage.getItem('ksr-biz-req')){ if(progOf()!=='market'||localStorage.getItem('ksr-biz-mk')) localStorage.removeItem('ksr-biz-req'); else { bizStage1(); return } }
+  const only1=localStorage.getItem('ksr-biz-mk'); localStorage.removeItem('ksr-biz-mk');
   localStorage.setItem('ksr-biz-ob','1'); localStorage.setItem('ksr-biz-ob2','1'); localStorage.removeItem('ksr-biz-force'); clearInterval(bizOnboard.t); const on=S.tplDone||{};
   const ks=Object.keys(TPLN).filter(k=>k!=='pharm');
   openSheet(`${sheetHead('👋 أهلًا فيك! شو مجال شغلك؟')}<p style="margin:0">اختار مجال محلك، والتطبيق بيتجهّز إلك. بتقدر تختار أكثر من مجال، وتغيّر بعدين من «المزيد ← مجال العمل».</p>
@@ -5387,6 +5393,7 @@ function bizOnboard(){ try{ if(!S||!linked()||!isOwner()||isSeller2()||$('#sheet
       ${(()=>{ const card=(ic,t,sm,act,extra='')=>`<button class="bzm" ${act}><span class="bzmi"><img src="icons/biz2/${ic}.webp" alt=""></span><b>${t}</b><small>${sm}</small>${extra}</button>`;
         const mk=on.market?`<div class="bzm bzon"><span class="bzmi"><img src="icons/biz2/market.webp" alt=""></span><b>${BZMN.market}</b><small>✓ مفعّل عندك</small></div>`:card('market',BZMN.market,BZMS.market,'data-act="bizTog" data-k="market" aria-pressed="false"','<i class="bzk">✓</i>');
         const cl=S.cloth?`<div class="bzm bzon"><span class="bzmi"><img src="icons/biz2/clothes.webp" alt=""></span><b>محل ملابس</b><small>✓ مفعّل عندك</small></div>`:card('clothes','محل ملابس','موديلات · مقاسات · ألوان','data-act="bizCloth"');
+        if(only1) return mk;
         return mk+cl+card('dress','تأجير فساتين','أعراس · سهرة · خطوبة','data-act="rentPitch" data-k="dress"')+card('suit','تأجير بدلات شبابية','أعراس · تخرّج · مناسبات','data-act="rentPitch" data-k="suit"')+card('mobile',BZMN.mobile,BZMS.mobile,'data-act="chPitch"') })()}
     </div>
     <p class="muted" style="margin:12px 4px 4px">📦 أو نزّل أصناف جاهزة لمجالك:</p>
@@ -6767,6 +6774,9 @@ Object.assign(A,{
   accV(d){ ACCV=d.k; render() }, accP(d){ ACCP=d.k; render() }, accGL(d){ ACCV='gl'; ACCA=d.k; render() },
   async vegFixGo(){ if(!navigator.onLine){toast('بدها نت');return} if(!linked()){toast('سجّل محلك أول');return} toast('⏳ جاري تنزيل الصور…'); try{ localStorage.removeItem('ksr-pimg') }catch(_){} const bad=()=>S.items.filter(i=>(PICS.includes(i.tpl)||i.tpl==='market')&&badImg(i)).length, before=bad(); await vegFix(); await mkFix(); const after=bad(); render(); toast(after<before?`✓ انضافت ${before-after} صورة`:'ما قدرنا ننزّل الصور. تأكد من النت وجرّب كمان مرة') },
   bizPharm(){ closeSheet(); A.openSub({s:'biz'}) },
+  bizPick(d){ const bx=$('#sheetBox'); if(bx) delete bx.dataset.lock; const k=d.k;
+    if(k==='market'){ try{ localStorage.setItem('ksr-biz-mk','1'); localStorage.removeItem('ksr-biz-req') }catch(_){} closeSheet(); setTimeout(bizOnboard,150); return }
+    closeSheet(); if(k==='rent') A.rentPitch({k:''}); else if(k==='charge') A.chPitch(); else if(k==='power') A.pwOnGo(); else if(k==='cloth') A.bizCloth() },
   bizTog(d,el){ const b=el||document.querySelector(`[data-act=bizTog][data-k="${d.k}"]`); if(!b) return; b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
     const n=document.querySelectorAll('[data-act=bizTog][aria-pressed=true]').length, g=$('#bizGoBtn'); if(g){ g.disabled=!n; g.textContent=n?`تفعيل (${n} ${n===1?'مجال':'مجالات'})`:'اختار مجالك أول' } },
   async bizGo(){ const ks=[...new Set([...document.querySelectorAll('[data-act=bizTog][aria-pressed=true]')].flatMap(b=>String(b.dataset.k).split(',')))]; if(!ks.length) return; if(!navigator.onLine){toast('تنزيل الأصناف بدّه نت مرة وحدة');return}
