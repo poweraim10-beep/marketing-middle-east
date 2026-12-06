@@ -80,6 +80,7 @@ async function ensure(env) {
     'CREATE INDEX IF NOT EXISTS ksr_scan_shop ON ksr_scan (shop, id)',
     'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (shop, id))',
     'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGER NOT NULL, PRIMARY KEY (shop, k))',
+    'CREATE TABLE IF NOT EXISTS ksr_log (shop TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (shop, seq), UNIQUE (shop, id))',
     'CREATE TABLE IF NOT EXISTS ksr_rej (shop TEXT NOT NULL, dev TEXT NOT NULL, why TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, first INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (shop, dev, why))',
     'CREATE TABLE IF NOT EXISTS ksr_scans (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, code TEXT NOT NULL, t INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS ksr_push (endpoint TEXT PRIMARY KEY, shop TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, bc TEXT)',
@@ -787,6 +788,31 @@ export async function onRequest({ request, env, params }) {
       return json({ ok: true, n: stmts.length, skipped });
     }
 
+    // سجل العمليات المرتّب (مرحلة تجريبية، مقفول إلا لمحل مفعّل له المفتاح logmode): السيرفر بيعطي كل عملية رقم تسلسلي وبيخزّنها، من غير ما يطبّقها (ما في حساب هون، عشان حد المعالج بالخطة المجانية)
+    if (a === 'log' && (m === 'POST' || m === 'GET')) {
+      if (!isBoss(shop, device)) return err('هذا الجوال مش مفعّل على الحساب', 403, { code: 'not_seller', shop: pubShop(shop) });
+      if (!((await flagsOf(env, shop.id)).logmode === 1)) return err('سجل العمليات مش مفعّل لهالمحل', 403, { code: 'log_off' });
+      if (m === 'POST') {
+        const q = await body(request), list = Array.isArray(q.ops) ? q.ops.slice(0, 100) : [], ids = [], stmts = [], skipped = [];
+        for (const o of list) {
+          const id = clean(o && o.id, 40), txt = JSON.stringify(o);
+          if (!id || txt.length > 300000 || !o.k) { if (id) skipped.push(id); continue; }
+          ids.push(id);
+          stmts.push(env.DB.prepare('INSERT INTO ksr_log (shop, seq, id, dev, t, data) SELECT ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM ksr_log WHERE shop = ?), ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM ksr_log WHERE shop = ? AND id = ?)').bind(shop.id, shop.id, id, device, nowMs(), txt, shop.id, id));
+        }
+        if (stmts.length) await env.DB.batch(stmts);
+        const seqs = {};
+        for (let i = 0; i < ids.length; i += 90) { const part = ids.slice(i, i + 90); for (const r of ((await env.DB.prepare(`SELECT id, seq FROM ksr_log WHERE shop = ? AND id IN (${part.map(() => '?').join(',')})`).bind(shop.id, ...part).all()).results || [])) seqs[r.id] = r.seq; }
+        const head = (await env.DB.prepare('SELECT COALESCE(MAX(seq), 0) AS h FROM ksr_log WHERE shop = ?').bind(shop.id).first()).h;
+        await seen(env, shop, device);
+        return json({ ok: true, seqs, skipped, head });
+      }
+      const sp = new URL(request.url).searchParams, since = Math.max(0, parseInt(sp.get('since') || '0', 10) || 0), lim = Math.min(500, Math.max(1, parseInt(sp.get('limit') || '300', 10) || 300));
+      const rows = (await env.DB.prepare('SELECT seq, id, dev, t, data FROM ksr_log WHERE shop = ? AND seq > ? ORDER BY seq LIMIT ?').bind(shop.id, since, lim).all()).results || [];
+      const head = (await env.DB.prepare('SELECT COALESCE(MAX(seq), 0) AS h FROM ksr_log WHERE shop = ?').bind(shop.id).first()).h;
+      return json({ ok: true, ops: rows, head });
+    }
+
     if (a === 'password' && m === 'POST') {
       const q = await body(request);
       if (!same(shop.hash, await hashSecret(String(q.old || ''), shop.salt))) { await noteFail(env, ip); return err('كلمة السر الحالية غلط', 401); }
@@ -851,7 +877,7 @@ export async function onRequest({ request, env, params }) {
 // ---------- the owner's control panel API (academy owner session only) ----------
 // ===== مفاتيح المحل (feature flags): للميزات والواجهة بس، ممنوع تتحكم بمنطق البيانات (مخزون، دين، فواتير، مزامنة). الافتراضي دايماً مطفي =====
 // الأسماء المسموحة بس (قائمة مغلقة): أي اسم ثاني بيتجاهل. بنخزّنها بجدول ksr_sig الموجود أصلاً (shop='*' = الإعداد العام، وإعداد المحل بيغلب العام)
-const FLAG_REG = { test_badge: 'شارة تجريبية بشاشة السحابة (للتأكد إن المفاتيح بتوصل للأجهزة)' };
+const FLAG_REG = { logmode: 'السيرفر بيرتّب عمليات المحل (سجل مرتّب)، والأجهزة بتطبّقها (تجريبي، مفتاح لمحل واحد)', test_badge: 'شارة تجريبية بشاشة السحابة (للتأكد إن المفاتيح بتوصل للأجهزة)' };
 async function flagsOf(env, shopId) {
   const out = {};
   try {
@@ -885,6 +911,19 @@ async function admin(env, request, b) {
     const subs = (await env.DB.prepare('SELECT endpoint FROM ksr_push').all()).results || [];
     let sent = 0; for (const x of subs) { if (await pSend(env, x.endpoint)) sent++; }
     return json({ ok: true, subs: subs.length, sent });
+  }
+  if (b === 'shadow' && m === 'GET') { // تجربة جافة (قراءة فقط، بدون أي كتابة): بتطبّق العمليات المعلّقة على لقطة المحل بنفس كود التطبيق، وبترجّع أعداد بس (ما في أسماء ولا أرقام هواتف)
+    const sid = clean(new URL(request.url).searchParams.get('shop') || '', 40);
+    const ex = sid ? await env.DB.prepare('SELECT id FROM ksr_shops WHERE id = ?').bind(sid).first() : null; if (!ex) return err('المحل غير موجود');
+    const raw = await readState(env, sid); if (!raw) return err('ما في لقطة للمحل');
+    const t0 = Date.now(); let txt;
+    if (raw.startsWith('g:')) { const bin = atob(raw.slice(2)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); txt = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    else if (raw.startsWith('p:')) txt = raw.slice(2); else return err('صيغة اللقطة غير معروفة');
+    const rows = (await env.DB.prepare('SELECT data FROM ksr_ops WHERE shop = ? ORDER BY t LIMIT 800').bind(sid).all()).results || [];
+    const ops = rows.map((x) => { try { return JSON.parse(x.data); } catch { return null; } }).filter(Boolean);
+    const cnt = (o) => ({ items: (o.items || []).length, sales: (o.sales || []).length, returns: (o.returns || []).length, customers: (o.customers || []).length, suppliers: (o.suppliers || []).length, ledger: [...(o.customers || []), ...(o.suppliers || [])].reduce((a, c) => a + (c.ledger || []).length, 0), qty: Math.round((o.items || []).reduce((a, i) => a + (+i.qty || 0), 0) * 1000) / 1000 });
+    const before = cnt(JSON.parse(txt)), { makeApp } = await import('./_applyop.mjs'), S = makeApp().run(txt, ops);
+    return json({ ok: true, shop: sid, ops: ops.length, before, after: cnt(S), ms: Date.now() - t0 });
   }
   if (b === 'rejects' && m === 'GET') { // قراءة بس: الطلبات المرفوضة لمحل (عدّاد لكل جهاز وسبب)
     const sid = clean(new URL(request.url).searchParams.get('shop') || '', 40);

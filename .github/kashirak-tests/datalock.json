@@ -639,6 +639,10 @@
    "await env.DB.prepare('INSERT INTO ksr_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET",
    1
   ],
+  "187d0617e935": [
+   "'CREATE TABLE IF NOT EXISTS ksr_log (shop TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT",
+   1
+  ],
   "1d71e654e38a": [
    "'ALTER TABLE ksr_shops ADD COLUMN fp TEXT', 'ALTER TABLE ksr_shops ADD COLUMN ip TEXT', 'A",
    1
@@ -673,6 +677,10 @@
   ],
   "29475f22ac5f": [
    "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_lic (id TEXT PRIMARY KEY, exp INTEGER NOT N",
+   1
+  ],
+  "2b8da2914deb": [
+   "stmts.push(env.DB.prepare('INSERT INTO ksr_log (shop, seq, id, dev, t, data) SELECT ?, (SE",
    1
   ],
   "2d399c7c5c9e": [
@@ -717,10 +725,6 @@
   ],
   "464851e5daaf": [
    "for (let i = 0, k = 0; i < data.length; i += CHUNK, k++) stmts.push(env.DB.prepare('INSERT",
-   1
-  ],
-  "4be80110e34a": [
-   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
    1
   ],
   "560b563f2e85": [
@@ -787,6 +791,10 @@
    "env.DB.prepare('INSERT INTO ksr_chunks (shop, i, data) SELECT shop, i, data FROM ksr_hist_",
    1
   ],
+  "7349621fe25f": [
+   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
+   1
+  ],
   "73a2feee2086": [
    "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('flags_log', ?) ON CONFLICT(k) DO ",
    1
@@ -805,6 +813,10 @@
   ],
   "808957354fdb": [
    "await env.DB.prepare('UPDATE ksr_shops SET trial_end = ? WHERE id = ?').bind(base + days *",
+   1
+  ],
+  "8184a582da54": [
+   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
    1
   ],
   "84ad22622776": [
@@ -873,10 +885,6 @@
   ],
   "aef23233b724": [
    "env.DB.prepare('UPDATE ksr_shops SET version = ?, updated = ?, size = ?, meta = ?, restore",
-   1
-  ],
-  "af0946ba7f49": [
-   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
    1
   ],
   "b52876c40d86": [
