@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "36f944bc3b6a"
+   "40460c322e8c"
   ],
   "applyRemote": [
    "applyRemote",
@@ -109,6 +109,10 @@
    "(S.customers||[]).forEach(c=>{ if(c.ledger&&c.ledger.some(e=>e.sid===d.id)) c.ledger=c.led",
    1
   ],
+  "240128980ad3": [
+   "trashPut('led',{cid:c.id,e:JSON.parse(JSON.stringify(l))},`قيد دين سابق ${fx(l.amt)} ₪ · $",
+   1
+  ],
   "2a91431c50f8": [
    "if(!p){ p={id:S.nextId++,name:nm(op.pname),phone:op.pphone||'',ledger:[]}; S[kd].push(p) }",
    1
@@ -173,12 +177,20 @@
    "(S.customers||[]).forEach(c=>{ if(c.ledger) c.ledger=c.ledger.filter(e=>!(e.sid===d.id||(e",
    1
   ],
+  "871d2d3949a9": [
+   "if(l){ trashPut('led',{cid:c.id,e:JSON.parse(JSON.stringify(l))},`قيد دين سابق ${fx(l.amt)",
+   1
+  ],
   "8844f10d85ea": [
    "if(paid==='credit'&&sup) sup.ledger.push({ts,amt:total,note:`فاتورة شراء: ${it.name}`});",
    1
   ],
   "97afa544d84e": [
    "c.ledger.push({ts:Date.now(),amt:a,sid:s.id,note:`فاتورة رقم ${s.id} (تسجيل دين لاحق)`,noC",
+   1
+  ],
+  "a1b2a7f45de9": [
+   "if(x.k==='led'){ const c=S.customers.find(y=>y.id===d.cid); if(!c) return 'الحساب مش موجود",
    1
   ],
   "a8269b9f9b94": [
