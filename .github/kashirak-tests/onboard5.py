@@ -20,10 +20,10 @@ with sync_playwright() as p:
         pg.goto('http://localhost:8765/kashirak/index.html'); pg.evaluate(SEED); pg.reload(); pg.wait_for_timeout(1200); pg.evaluate(X); pg.evaluate(NEW,req); pg.wait_for_timeout(500); return pg
     pg=page(True)
     ks=pg.evaluate("()=>[...document.querySelectorAll('#sheetBox [data-act=bizPick]')].map(b=>b.dataset.k)")
-    ok('حساب جديد: 5 خيارات بالضبط',ks==['market','rent','power','charge','cloth'],ks)
+    ok('حساب جديد: 6 خيارات بالضبط',ks==['market','rent','power','charge','gas','cloth'],ks)
     ok('ما في زر إغلاق ولا «بعدين»',pg.evaluate("()=>!document.querySelector('#sheetBox [data-act=close]')"))
     pg.evaluate("()=>{ closeSheet() }"); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
-    ok('ما بينسكّر (إغلاق برمجي وEscape)',pg.evaluate("()=>document.querySelector('#sheet').classList.contains('open')&&document.querySelectorAll('#sheetBox [data-act=bizPick]').length===5"))
+    ok('ما بينسكّر (إغلاق برمجي وEscape)',pg.evaluate("()=>document.querySelector('#sheet').classList.contains('open')&&document.querySelectorAll('#sheetBox [data-act=bizPick]').length===6"))
     pg.screenshot(path='/tmp/claude-0/pw/onb_stage1.png')
     pg.evaluate("()=>{ document.querySelector('[data-act=bizPick][data-k=market]').click() }"); pg.wait_for_timeout(700)
     r=pg.evaluate("()=>({open:document.querySelector('#sheet').classList.contains('open'),prog:[...document.querySelectorAll('#sheetBox .bzm,#sheetBox .bizc')].map(e=>e.textContent.trim().slice(0,12)),close:!!document.querySelector('#sheetBox [data-act=close]'),req:localStorage.getItem('ksr-biz-req')})")
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         pg=page(True); pg.evaluate("(k)=>{ document.querySelector('[data-act=bizPick][data-k='+k+']').click() }",k); pg.wait_for_timeout(500)
         ok(f'اختيار {k}: بتنفتح شاشة تجهيزه',pg.evaluate("()=>document.querySelector('#sheet').classList.contains('open')&&!document.querySelector('[data-act=bizPick]')"))
         pg.evaluate("()=>closeSheet()"); pg.evaluate("()=>bizOnboard()"); pg.wait_for_timeout(500)
-        ok(f'لو سكّر شاشة {k} من غير تفعيل: بترجع شاشة الاختيار الإلزامية',pg.evaluate("()=>document.querySelectorAll('#sheetBox [data-act=bizPick]').length===5"))
+        ok(f'لو سكّر شاشة {k} من غير تفعيل: بترجع شاشة الاختيار الإلزامية',pg.evaluate("()=>document.querySelectorAll('#sheetBox [data-act=bizPick]').length===6"))
         pg.close()
     # حساب قديم (بدون علم الإلزام): ما بتطلع الشاشة
     pg=page(False); ok('حساب قديم/استرجاع (بدون إلزام): شاشة الاختيار الإلزامية ما بتطلع',pg.evaluate("()=>document.querySelectorAll('#sheetBox [data-act=bizPick]').length")==0)
