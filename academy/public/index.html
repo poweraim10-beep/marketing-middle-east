@@ -1636,6 +1636,7 @@ function viewMy(){
     html+=refCard(state.referral);
     if(isActive())html+=giftRow();
     if(state.notifs&&state.notifs.length)html+='<h2 style="color:#fff;font-size:19px;margin:0 0 12px">🔔 الإشعارات</h2><div class="nf-list" style="margin-bottom:26px">'+state.notifs.slice(0,5).map(nfItem).join('')+'</div>';
+    html+='<div id="certSlot"></div>';
     html+='<h2 style="color:#fff;font-size:19px;margin:0 0 12px">دوراتي</h2>';
     var pend=ens.filter(function(e){return e.status==='pending'})[0];
     if(pend)html+=activateBox(pend);
@@ -1656,6 +1657,7 @@ function viewMy(){
     app.innerHTML=html;
     mountPushCard('#pushSlot');
     $('#logoutBtn').addEventListener('click',logout);
+    api('/my/certs').then(function(d){var c=d.certs||[],el=$('#certSlot');if(!el||!c.length)return;el.innerHTML='<h2 style="color:#fff;font-size:19px;margin:0 0 12px">🎓 شهاداتي</h2><div class="list" style="margin-bottom:26px">'+c.map(function(x){return '<div class="row"><div><h3>شهادة إتمام «'+esc(x.course_title)+'»</h3><div class="muted">'+fmtDate(x.issued_at)+' · رقم الشهادة <bdi dir="ltr">'+esc(x.id)+'</bdi></div></div><div class="acts"><a class="btn btn-p" target="_blank" rel="noopener" href="/verify/?id='+encodeURIComponent(x.id)+'">عرض وتحميل الشهادة</a></div></div>'}).join('')+'</div>'},function(){});
   },function(err){app.innerHTML='<div class="empty">'+esc(err.message)+'</div>'});
 }
 // the WhatsApp message carries the full order so the team knows exactly who is paying for what
@@ -2246,7 +2248,7 @@ function viewAdmin(params){
   if(params.t)adminTab=params.t;
   app.innerHTML='<div class="adm-head"><div><span class="mono" style="color:var(--cyan)">ADMIN · MME ACADEMY</span><h1>لوحة التحكم</h1></div>'+
     '<div class="acts"><a class="btn btn-g btn-s" href="#/my">حسابي</a><button class="btn btn-g btn-s" id="logoutBtn">خروج</button></div></div>'+
-    '<div class="tabs">'+[['overview','نظرة عامة'],['orders','الطلبات'],['students','الطلاب'],['comments','التعليقات'],['lessons','🎓 إدارة الدورات'],['notifs','الإشعارات'],['affs','أكواد الخصم'],['pay','طرق الدفع']].map(function(x){
+    '<div class="tabs">'+[['overview','نظرة عامة'],['orders','الطلبات'],['students','الطلاب'],['comments','التعليقات'],['lessons','🎓 إدارة الدورات'],['notifs','الإشعارات'],['affs','أكواد الخصم'],['pay','طرق الدفع'],['certs','🎓 الشهادات']].map(function(x){
       return '<button data-t="'+x[0]+'" class="'+(adminTab===x[0]&&!params.u?'on':'')+'">'+x[1]+(x[0]==='orders'?'<span class="cnt" id="pendCnt" hidden></span>':'')+(x[0]==='comments'?'<span class="cnt" id="cmtCnt" hidden></span>':'')+'</button>'}).join('')+'</div><div id="adm"></div>';
   $('#logoutBtn').addEventListener('click',logout);
   if(!$('#admPush')){var tb=$('.tabs');if(tb){tb.insertAdjacentHTML('beforebegin','<div id="admPush"></div>');mountPushCard('#admPush')}}
@@ -2254,9 +2256,41 @@ function viewAdmin(params){
   api('/admin/enrollments?status=pending').then(function(d){var n=d.enrollments.length,el=$('#pendCnt');if(el&&n){el.hidden=false;el.textContent=n}});
   api('/admin/comments?status=pending').then(function(d){var n=d.comments.length,el=$('#cmtCnt');if(el&&n){el.hidden=false;el.textContent=n}});
   if(params.u)return admStudent(Number(params.u));
-  ({overview:admOverview,orders:admOrders,students:admStudents,comments:admComments,lessons:admLessons,notifs:admNotifs,affs:admAffs,pay:admPay})[adminTab]();
+  certPre=params.e||null;
+  ({overview:admOverview,orders:admOrders,students:admStudents,comments:admComments,lessons:admLessons,notifs:admNotifs,affs:admAffs,pay:admPay,certs:admCerts})[adminTab]();
 }
 
+var certPre=null;
+function certUrl(id){return location.origin+'/verify/?id='+encodeURIComponent(id)}
+function certMsg(c){return 'مبروك '+c.name_ar+' 🎓\nشهادة إتمام دورة «'+c.course_title+'» من أكاديمية MME جاهزة ✅\n\nرقم الشهادة: '+c.id+'\nبتقدر تشوفها وتحمّلها PDF وتتحقق منها من هون:\n'+certUrl(c.id)+'\n\nبالتوفيق دايمًا 🌟\nد. محمود أيمن نصرالله'}
+function admCerts(){
+  var box=$('#adm');box.innerHTML='<div class="loading">جاري التحميل…</div>';
+  Promise.all([api('/admin/certs'),api('/admin/enrollments?status=approved')]).then(function(r){
+    var certs=r[0].certs||[],ens=r[1].enrollments||[],has={};
+    certs.forEach(function(c){if(c.enrollment_id&&!c.revoked)has[c.enrollment_id]=c});
+    var pre=certPre?ens.filter(function(e){return String(e.id)===String(certPre)})[0]:null;
+    box.innerHTML='<div class="card2"><h3>🎓 إصدار شهادة إتمام</h3>'+
+      '<p class="muted" style="margin:-4px 0 12px">كل شهادة بتاخد رقم فريد (مثل MME-26-AB12CD)، وأي حدا بيقدر يتحقق منها على <a href="/verify/" target="_blank" dir="ltr">'+esc(location.host)+'/verify</a>.</p>'+
+      '<form id="certForm"><div class="field"><label>الطالب والدورة (من الطلاب المفعّلين)</label><select name="eid" required><option value="">— اختار الطالب —</option>'+
+      ens.map(function(e){return '<option value="'+e.id+'"'+(pre&&pre.id===e.id?' selected':'')+(has[e.id]?' disabled':'')+'>'+esc(e.name)+' · '+esc(e.title)+(has[e.id]?' · ✔ إله شهادة':'')+'</option>'}).join('')+'</select></div>'+
+      '<div class="grid2"><div class="field"><label>الاسم بالعربي (زي ما بدو يطلع على الشهادة)</label><input name="name_ar" required maxlength="120"></div>'+
+      '<div class="field"><label>الاسم بالإنجليزي (اختياري)</label><input name="name_en" dir="ltr" maxlength="120" placeholder="Full name in English"></div></div>'+
+      '<button class="btn btn-p" type="submit">🎓 إصدار الشهادة</button></form></div>'+
+      '<h3 style="color:#fff;margin:6px 0 12px">الشهادات الصادرة ('+certs.length+')</h3>'+
+      (certs.length?'<div class="list">'+certs.map(function(c){return '<div class="row"><div><h3>'+esc(c.name_ar)+(c.name_en?' <small class="muted" dir="ltr">'+esc(c.name_en)+'</small>':'')+'</h3><div class="muted">'+esc(c.course_title)+' · '+fmtDate(c.issued_at)+' · <bdi dir="ltr" class="mono">'+esc(c.id)+'</bdi></div></div><div class="acts">'+(c.revoked?'<span class="badge rejected">ملغاة</span>':'<span class="badge approved">فعّالة</span>')+
+        '<a class="btn btn-g btn-s" target="_blank" rel="noopener" href="'+certUrl(c.id)+'">فتح</a>'+
+        (c.revoked?'':'<a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="https://wa.me/'+String(c.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(certMsg(c))+'">واتساب</a><button class="btn btn-g btn-s" data-cp="'+esc(c.id)+'">نسخ الرابط</button>')+
+        '<button class="btn '+(c.revoked?'btn-g':'btn-no')+' btn-s" data-rv="'+esc(c.id)+'" data-on="'+(c.revoked?0:1)+'">'+(c.revoked?'إرجاع':'إلغاء')+'</button></div></div>'}).join('')+'</div>':'<div class="empty">لسا ما طلعت ولا شهادة.</div>');
+    var F=$('#certForm'),E=F.elements;
+    var fill=function(){var e=ens.filter(function(x){return String(x.id)===E.eid.value})[0];if(e&&!E.name_ar.value)E.name_ar.value=e.name||''};
+    E.eid.onchange=function(){E.name_ar.value='';fill()};fill();
+    F.addEventListener('submit',function(ev){ev.preventDefault();var sb=$('button[type=submit]',F);sb.disabled=true;
+      api('/admin/certs',{method:'POST',body:{enrollment_id:E.eid.value,name_ar:E.name_ar.value,name_en:E.name_en.value}}).then(function(d){certPre=null;toast('تم إصدار الشهادة ✔ '+d.id);admCerts();window.open(certUrl(d.id),'_blank')},function(e){sb.disabled=false;toast(e.message)})});
+    $$('[data-cp]',box).forEach(function(b){b.onclick=function(){var u=certUrl(b.getAttribute('data-cp'));(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('تم نسخ الرابط ✔')},function(){prompt('انسخ الرابط:',u)})}});
+    $$('[data-rv]',box).forEach(function(b){b.onclick=function(){var on=b.getAttribute('data-on')==='1';if(on&&!confirm('متأكد بدك تلغي هاي الشهادة؟ لما حدا يتحقق منها رح يطلعله إنها ملغاة.'))return;
+      api('/admin/certs/'+encodeURIComponent(b.getAttribute('data-rv'))+'/revoke',{method:'POST',body:{revoked:on}}).then(function(){toast(on?'تم الإلغاء':'تم الإرجاع');admCerts()},function(e){toast(e.message)})}});
+  },function(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+}
 function admOverview(){
   var box=$('#adm');box.innerHTML='<div class="loading">جاري التحميل…</div>';
   api('/admin/stats').then(function(d){
@@ -2542,7 +2576,7 @@ function cmStudents(body,c,stu,st){
   var f='all';
   var draw=function(){
     var L=stu.filter(function(x){return f==='all'||x.status===f});
-    $('#cmStuList').innerHTML=L.length?L.map(function(x){return '<div class="row"><div><h3><a href="#/admin?u='+x.id+'" style="color:#fff">'+esc(x.name)+'</a></h3><div class="muted"><bdi dir="ltr">'+esc(x.phone||'')+'</bdi> · طلب #'+x.eid+' · '+fmtDate(x.created_at)+(x.status==='approved'?' · أنجز '+x.done+' محاضرة'+(x.paid!=null?' · دفع <bdi dir="ltr">$'+x.paid+'</bdi>':''):'')+'</div></div><div class="acts">'+badge(x.status)+'<a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="https://wa.me/'+String(x.phone||'').replace(/\D/g,'')+'">واتساب</a><a class="btn btn-g btn-s" href="#/admin?u='+x.id+'">الملف</a></div></div>'}).join(''):'<div class="empty">ما في طلاب هون.</div>';
+    $('#cmStuList').innerHTML=L.length?L.map(function(x){return '<div class="row"><div><h3><a href="#/admin?u='+x.id+'" style="color:#fff">'+esc(x.name)+'</a></h3><div class="muted"><bdi dir="ltr">'+esc(x.phone||'')+'</bdi> · طلب #'+x.eid+' · '+fmtDate(x.created_at)+(x.status==='approved'?' · أنجز '+x.done+' محاضرة'+(x.paid!=null?' · دفع <bdi dir="ltr">$'+x.paid+'</bdi>':''):'')+'</div></div><div class="acts">'+badge(x.status)+'<a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="https://wa.me/'+String(x.phone||'').replace(/\D/g,'')+'">واتساب</a>'+(x.status==='approved'?'<a class="btn btn-g btn-s" href="#/admin?t=certs&e='+x.eid+'">🎓 شهادة</a>':'')+'<a class="btn btn-g btn-s" href="#/admin?u='+x.id+'">الملف</a></div></div>'}).join(''):'<div class="empty">ما في طلاب هون.</div>';
   };
   body.innerHTML='<div class="filters">'+[['all','الكل ('+stu.length+')'],['approved','مفعّل ('+st.approved+')'],['pending','معلّق ('+st.pending+')'],['rejected','مرفوض ('+st.rejected+')']].map(function(t){return '<button type="button" data-f="'+t[0]+'" class="'+(t[0]==='all'?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div><p class="muted" style="margin:-4px 0 12px">التفعيل والرفض من تبويب «الطلبات».</p><div class="list" id="cmStuList"></div>';
   $$('[data-f]',body).forEach(function(b){b.onclick=function(){f=b.getAttribute('data-f');$$('[data-f]',body).forEach(function(x){x.classList.toggle('on',x===b)});draw()}});

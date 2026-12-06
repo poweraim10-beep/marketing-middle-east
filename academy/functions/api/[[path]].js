@@ -485,6 +485,66 @@ async function addComment(env, req, user, courseId) {
     .bind(courseId, user ? user.id : null, guestName, guestEmail, ip, text, now()).run();
   return json({ ok: true });
 }
+
+// ---------- certificates (public verification by ID) ----------
+const CERT_EN = { 'ai-ad-video': 'AI Ad Video Production — From Zero to Pro', 'funded-ads': 'Paid Advertising — From Zero to Pro' };
+const CERT_HOURS = { 'ai-ad-video': 6 };
+async function certTable(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS certs (id TEXT PRIMARY KEY, enrollment_id INTEGER, user_id INTEGER, name_ar TEXT NOT NULL, name_en TEXT,
+    course_id TEXT, course_title TEXT, course_title_en TEXT, issued_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)`).run();
+}
+function certId() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(6);
+  crypto.getRandomValues(b);
+  return 'MME-' + String(new Date().getUTCFullYear()).slice(2) + '-' + Array.from(b, (x) => A[x % A.length]).join('');
+}
+const certOut = (c) => c && ({ id: c.id, name_ar: c.name_ar, name_en: c.name_en, course_id: c.course_id, course_title: c.course_title,
+  course_title_en: c.course_title_en, hours: CERT_HOURS[c.course_id] || null, issued_at: c.issued_at, revoked: !!c.revoked });
+async function getCert(env, id) {
+  await certTable(env);
+  const c = await env.DB.prepare('SELECT * FROM certs WHERE id = ?').bind(clean(id, 40).toUpperCase()).first();
+  if (!c) return err('ما في شهادة بهاد الرقم', 404);
+  return json({ cert: certOut(c) });
+}
+async function myCerts(env, user) {
+  await certTable(env);
+  const { results } = await env.DB.prepare('SELECT * FROM certs WHERE user_id = ? AND revoked = 0 ORDER BY issued_at DESC').bind(user.id).all();
+  return json({ certs: results.map(certOut) });
+}
+async function adminCerts(env) {
+  await certTable(env);
+  const { results } = await env.DB.prepare(`SELECT ce.*, u.phone FROM certs ce LEFT JOIN users u ON u.id = ce.user_id ORDER BY ce.issued_at DESC LIMIT 2000`).all();
+  return json({ certs: results.map((c) => ({ ...certOut(c), enrollment_id: c.enrollment_id, user_id: c.user_id, phone: c.phone })) });
+}
+async function adminIssueCert(env, req) {
+  await certTable(env);
+  const b = await body(req);
+  const name_ar = clean(b.name_ar, 120), name_en = clean(b.name_en, 120);
+  if (!name_ar) return err('اكتب اسم الطالب');
+  let e = null;
+  if (b.enrollment_id) {
+    e = await env.DB.prepare('SELECT e.id, e.user_id, e.course_id, e.status, c.title FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.id = ?').bind(Number(b.enrollment_id)).first();
+    if (!e) return err('الطلب غير موجود', 404);
+    const old = await env.DB.prepare('SELECT id FROM certs WHERE enrollment_id = ? AND revoked = 0').bind(e.id).first();
+    if (old) return err('هاد الطالب إله شهادة لهاي الدورة: ' + old.id);
+  }
+  const course_id = e ? e.course_id : clean(b.course_id, 60);
+  const crs = course_id ? await env.DB.prepare('SELECT title FROM courses WHERE id = ?').bind(course_id).first() : null;
+  const course_title = clean(b.course_title, 200) || (e && e.title) || (crs && crs.title) || '';
+  if (!course_title) return err('اختار الدورة');
+  const course_title_en = clean(b.course_title_en, 200) || CERT_EN[course_id] || '';
+  let id = certId();
+  for (let i = 0; i < 5 && await env.DB.prepare('SELECT 1 FROM certs WHERE id = ?').bind(id).first(); i++) id = certId();
+  await env.DB.prepare('INSERT INTO certs (id, enrollment_id, user_id, name_ar, name_en, course_id, course_title, course_title_en, issued_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(id, e ? e.id : null, e ? e.user_id : null, name_ar, name_en || null, course_id || null, course_title, course_title_en || null, now()).run();
+  return json({ ok: true, id });
+}
+async function adminRevokeCert(env, req, id) {
+  await certTable(env);
+  const b = await body(req);
+  await env.DB.prepare('UPDATE certs SET revoked = ? WHERE id = ?').bind(b.revoked === false ? 0 : 1, id).run();
+  return json({ ok: true });
+}
 async function adminComments(env, url) {
   const status = url.searchParams.get('status');
   let sql = `SELECT c.id, c.body, c.status, c.created_at, c.decided_at, c.course_id, co.title,
@@ -1394,6 +1454,7 @@ export async function onRequest(context) {
     // called once a day by the scheduled GitHub workflow; safe to call publicly (runs at most every 20h)
     if (path === '/cron/daily' && (method === 'GET' || method === 'POST')) return json(await runDaily(env, false));
     if (path === '/intro/video' && (method === 'GET' || method === 'HEAD')) return await streamIntro(env, request);
+    { const mc = path.match(/^\/cert\/([A-Za-z0-9-]{4,40})$/); if (mc && method === 'GET') return await getCert(env, mc[1]); }
     // light-quality (480p) copies: made by the GitHub workflow, authenticated with GitHub's OIDC token
     if (path.startsWith('/tc/')) return await transcodeApi(env, request, path, method, url);
 
@@ -1432,10 +1493,14 @@ export async function onRequest(context) {
     if (path === '/push/subscribe' && method === 'POST') return await pushSubscribe(env, request, user);
     if (path === '/push/unsubscribe' && method === 'POST') return await pushUnsubscribe(env, request);
     if (path === '/progress' && method === 'POST') return await markProgress(env, request, user);
+    if (path === '/my/certs' && method === 'GET') return await myCerts(env, user);
 
     if (path.startsWith('/admin')) {
       if (user.role !== 'admin') return err('هذه الصفحة للإدارة فقط', 403);
       if (path === '/admin/stats' && method === 'GET') return await adminStats(env);
+      if (path === '/admin/certs' && method === 'GET') return await adminCerts(env);
+      if (path === '/admin/certs' && method === 'POST') return await adminIssueCert(env, request);
+      { const mr = path.match(/^\/admin\/certs\/([A-Za-z0-9-]{4,40})\/revoke$/); if (mr && method === 'POST') return await adminRevokeCert(env, request, mr[1]); }
       if (path === '/admin/settings' && method === 'POST') return await saveSettings(env, request);
       if (path === '/admin/enrollments' && method === 'GET') return await adminEnrollments(env, url);
       if ((m = path.match(/^\/admin\/enrollments\/(\d+)$/))) {
