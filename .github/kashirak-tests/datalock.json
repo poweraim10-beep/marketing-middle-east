@@ -655,6 +655,10 @@
    "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_lic (id TEXT PRIMARY KEY, exp INTEGER NOT N",
    1
   ],
+  "2b8da2914deb": [
+   "stmts.push(env.DB.prepare('INSERT INTO ksr_log (shop, seq, id, dev, t, data) SELECT ?, (SE",
+   1
+  ],
   "2d399c7c5c9e": [
    "env.DB.prepare('CREATE TABLE IF NOT EXISTS ksr_blobs (shop TEXT NOT NULL, id TEXT NOT NULL",
    1
@@ -739,10 +743,6 @@
    "await env.DB.prepare('INSERT INTO ksr_join (ip, t) VALUES (?, ?)').bind(ip, nowMs()).run()",
    1
   ],
-  "68b0deeb3ca8": [
-   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
-   1
-  ],
   "6ac94c6c3a7c": [
    "await env.DB.prepare('UPDATE ksr_shops SET devices = ? WHERE id = ?').bind(JSON.stringify(",
    1
@@ -767,8 +767,16 @@
    "env.DB.prepare('INSERT INTO ksr_chunks (shop, i, data) SELECT shop, i, data FROM ksr_hist_",
    1
   ],
+  "7349621fe25f": [
+   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
+   1
+  ],
   "73a2feee2086": [
    "await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('flags_log', ?) ON CONFLICT(k) DO ",
+   1
+  ],
+  "76108c012e95": [
+   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
    1
   ],
   "77441495ab2d": [
@@ -797,6 +805,10 @@
   ],
   "8917b0211e08": [
    "const id = 'bc' + nowMs(); await env.DB.prepare(\"INSERT INTO ksr_kv (k, v) VALUES ('push_b",
+   1
+  ],
+  "8dd4457c62eb": [
+   "'CREATE TABLE IF NOT EXISTS ksr_log (shop TEXT NOT NULL, seq INTEGER NOT NULL, id TEXT NOT",
    1
   ],
   "92949de9d285": [
@@ -941,10 +953,6 @@
   ],
   "e6050671e72e": [
    "try { await env.DB.prepare(\"INSERT INTO ksr_codes (code, plan, days, price, status, acct, ",
-   1
-  ],
-  "e6ba60eda4d2": [
-   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
    1
   ],
   "e913ff6cc8a4": [
