@@ -9,7 +9,7 @@
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Great+Vibes&family=Cormorant+Garamond:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Great+Vibes&family=Cormorant+Garamond:wght@500;600;700&display=swap" crossorigin="anonymous">
 <style>
 :root{--navy:#03050B;--navy2:#0A1428;--gold:#F2B33D;--gold2:#C8902A;--ivory:#F4EFE6;--ink:#0B1A33;--mute:#9AA4B8;--ok:#2FBF71;--bad:#E5484D}
 *{box-sizing:border-box}
@@ -151,7 +151,7 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   <p class="foot">أكاديمية MME · Marketing Middle East · كل شهادة إلها رقم فريد ومسجّلة على موقع الأكاديمية.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (function(){
@@ -192,19 +192,17 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   $('#q').addEventListener('submit',function(e){e.preventDefault();lookup($('#cid').value)});
   $('#pdf').addEventListener('click',function(){window.print()});
   $('#dl').addEventListener('click',function(){
-    var b=$('#dl');if(!window.html2canvas||!window.jspdf){window.print();return}
+    var b=$('#dl');if(!window.htmlToImage||!window.jspdf){window.print();return}
     b.disabled=true;var t=b.textContent;b.textContent='⏳ جاري تجهيز الملف…';
-    var host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:1123px;height:794px';
-    var cl=$('#cert').cloneNode(true);cl.classList.add('snap');cl.style.boxShadow='none';cl.style.borderRadius='0';host.appendChild(cl);document.body.appendChild(host);
+    var el=$('#cert');el.classList.add('snap');
     (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){
-      return html2canvas(cl,{scale:2,backgroundColor:'#FBF7EE',useCORS:true,logging:false});
-    }).then(function(cv){
+      return window.htmlToImage.toJpeg(el,{quality:0.95,pixelRatio:2.2,width:1123,height:794,backgroundColor:'#FBF7EE',style:{transform:'none',boxShadow:'none',borderRadius:'0'}});
+    }).then(function(url){
       var pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-      pdf.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',0,0,297,210);
+      pdf.addImage(url,'JPEG',0,0,297,210);
       pdf.save('MME-Certificate-'+($('#cidT').textContent||'')+'.pdf');
-    }).catch(function(){window.print()}).then(function(){host.remove();b.disabled=false;b.textContent=t});
+    }).catch(function(){window.print()}).then(function(){el.classList.remove('snap');b.disabled=false;b.textContent=t});
   });
-  $('#copy').addEventListener('click',function(){var u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('#copy').textContent='✔ تم النسخ'},function(){prompt('انسخ الرابط:',u)})});
   var p=new URLSearchParams(location.search).get('id');if(p)lookup(p);
 })();
 </script>
