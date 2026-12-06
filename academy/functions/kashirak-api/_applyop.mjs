@@ -581,6 +581,23 @@ function knOf(st,op){ if(!st) return null; const D=new Set(), R=new Set(), C=new
 const knHas=(op,pf,id)=>!!(op&&op.kn&&Array.isArray(op.kn[pf])&&op.kn[pf].includes(id));
 function idMapOf(op){ S._idm=S._idm||{}; const k=String(op.dev||'_'); return S._idm[k]=S._idm[k]||{} }
 /* قاعدة ثابتة: قيد دفتر مطابق تماماً (كل الحقول بما فيها الوقت للميلي ثانية) ما بينضاف مرتين، مهما كان السبب (إعادة تشغيل عملية، استرجاع بعد تبديل الجهاز الأساسي...) */
+/* حماية من تكرار الدين (بعد حادثة دكان المصري): قبل ما يتسجّل «دين سابق» بنفحص إذا ممكن يكون مكرر، وبنسأل. ما بيمنع (في حالات حقيقية)، بس بينبّه */
+const DS_PRE='دين سابق', dsPos=c=>(c&&c.ledger||[]).filter(e=>e&&+e.amt>0&&String(e.note||'').startsWith(DS_PRE));
+const dsDateNote=e=>/^دين سابق:\s*\d{1,2}[/_]\d{1,2}\s*$/.test(String(e.note||''));
+function dsSubsetOf(pool,target,maxN){ const P=pool.slice(-40); for(let r=1;r<=maxN;r++){ const f=(st,k,sum,pick)=>{ if(k===0) return Math.abs(sum-target)<0.01?pick:null; for(let i=st;i<=P.length-k;i++){ const q=f(i+1,k-1,sum+(+P[i].amt),[...pick,P[i]]); if(q) return q } return null }; const q=f(0,r,0,[]); if(q) return q } return null }
+function debtGuard(c,a,note){ try{ if(!c||!(a>0)) return ''; const L=dsPos(c), now=Date.now(), nn=DS_PRE+(note?': '+note:'');
+  const rec=L.find(e=>r2(+e.amt)===a&&String(e.note||'')===nn&&now-e.ts<120000); if(rec) return `هالدين (${fx(a)} ₪) انضاف قبل لحظات على نفس الحساب. ممكن تكون ضغطت مرتين.`;
+  const same=L.find(e=>r2(+e.amt)===a); if(same) return `هالزبون عنده أصلاً «دين سابق» بنفس المبلغ ${fx(a)} ₪ (${ymd(same.ts)}). ممكن يكون مكرر.`;
+  for(const e of L){ if(+e.amt>a){ const q=dsSubsetOf(L.filter(x=>x!==e),r2(+e.amt-a),2); if(q) return `هالمبلغ مع قيود ثانية بيساوي «دين سابق» موجود (${fx(e.amt)} ₪). يعني ممكن تكون عم تكتب نفس الدين مرتين: مرة إجمالي ومرة مقسوم بالأيام.` } }
+  const q=dsSubsetOf(L,a,3); if(q&&q.length>=2) return `قيود «دين سابق» الموجودة مجموعها ${fx(a)} ₪ بالضبط، وهاد نفس المبلغ اللي بتضيفه. ممكن يكون إجمالي لتفاصيل مكتوبة قبل.`;
+ }catch(e){} return '' }
+const debtOk=(c,a,note)=>{ const w=debtGuard(c,a,note); return !w||confirm('⚠️ '+w+'\n\n«موافق» = أضفه مع ذلك\n«إلغاء» = ما بضيفه') };
+/* ديون مشبوهة بحساب زبون: (أ) قيد «دين سابق» مجموعه = مجموع قيود «دين سابق: تاريخ» أحدث منه، (ب) قيدين بنفس المبلغ والملاحظة خلال دقيقتين */
+function susOf(c){ const out=[]; try{ const L=dsPos(c);
+  L.forEach(e=>{ const later=L.filter(x=>x!==e&&x.ts>e.ts&&+x.amt<+e.amt&&dsDateNote(x)); if(+e.amt>=3&&later.length>=2){ const q=(()=>{ for(let r=2;r<=3;r++){ const P=later.slice(-30), f=(st,k,sum,pick)=>{ if(k===0) return Math.abs(sum-e.amt)<0.01?pick:null; for(let i=st;i<=P.length-k;i++){ const z=f(i+1,k-1,sum+(+P[i].amt),[...pick,P[i]]); if(z) return z } return null }; const z=f(0,r,0,[]); if(z) return z } return null })(); if(q) out.push({k:'tp',e,parts:q}) } });
+  const S2=[...(c.ledger||[])].filter(e=>e&&+e.amt>0).sort((a,b)=>a.ts-b.ts); for(let i=1;i<S2.length;i++){ const a=S2[i-1], b=S2[i]; if(r2(+a.amt)===r2(+b.amt)&&a.note===b.note&&b.ts-a.ts>0&&b.ts-a.ts<=120000) out.push({k:'near',e:b,parts:[a]}) } }catch(e){} return out }
+const susAll=()=>S.customers.map(c=>({c,s:susOf(c)})).filter(x=>x.s.length);
+function susCard(){ if(!isOwner()) return ''; let n=0; try{ n=susAll().length }catch(e){} return n?`<button class="card" data-act="susOpen" style="border-color:#F59E0B;text-align:start"><b>⚠️ ديون ممكن تكون مكررة (${n} زبون)</b><span class="muted">راجعهم وامسح القيد المكرر لو لقيت. بتقدر ترجّعه من سلة المحذوفات.</span></button>`:'' }
 function ledSame(a,b){ const k=o=>JSON.stringify(Object.keys(o||{}).sort().map(x=>[x,o[x]])); return k(a)===k(b) }
 function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null; let r=null;
   try{
@@ -1932,7 +1949,7 @@ staff(){const t0=sod(), wk=sod(Date.now()-6*DAY);
     <p class="muted" style="margin:0">${S.shopLoc?'موقع المحل محفوظ. البصمة من أبعد من 150 متر بتنعلّم.':'احفظ موقع المحل وانت فيه، عشان نعرف إذا حدا بصم من برّا.'}</p>
     <button class="btn" data-act="setLoc">${S.shopLoc?'تحديث موقع المحل':'حفظ موقع المحل الحالي'}</button></div>`:''}`;
 },
-debts(){ return trfBtn()+this.debts0() },
+debts(){ return trfBtn()+susCard()+this.debts0() },
 debts0(){
   const total=r2(S.customers.reduce((a,c)=>a+balance(c),0));
   if(S.rentOn){ const nO=(S.rentals||[]).filter(r=>r.st==='out').length, LB=(S.rentals||[]).filter(r=>r.st==='booked'&&rLeft(r)>0), nC=S.customers.filter(c=>balance(c)>0).length;
@@ -3852,6 +3869,7 @@ debtNewGo(){ const n=(($('#dnName')||{}).value||'').trim().replace(/\s+/g,' ').s
   if(!n){toast('اكتب اسم الزبون');return} if(!(a>0)){toast('اكتب المبلغ');return} const ts=bdTs(($('#dnDay')||{}).value); if(ts==null) return;
   let c=S.customers.find(x=>x.name.trim()===n), isNew=false;
   if(!c){ const sim=custSim(n); if(sim.length){ const x=sim[0]; if(confirm(`في زبون اسمه «${x.name}»${balance(x)>0?` وعليه ${fx(balance(x))} ₪`:''}.\nهو نفسه؟\n\n«موافق» = بينضاف الدين على حسابه\n«إلغاء» = بيفتح حساب جديد باسم «${n}»`)) c=x } }
+  if(c&&!DNQ&&!cur&&!debtOk(c,a,note)) return;
   /* جهاز مش أساسي: بيبعت الدين كعملية للأساسي (بيدوّر على الزبون بالاسم، فما بينعمل مكرر)، بدل ما يستنى استلام الدور */
   if(isSeller2()){ const nm=c?c.name:n, e={ts,amt:a,note:(DNQ?'دين مستعجل':'دين سابق')+(note?': '+note:''),...(DNQ?{urg:1}:{}),...(cur?{cur}:{})}, at=Date.now();
     opQueue({id:opId(),k:'rec',t:'led',ts:at,who:opWho(),kind:'customers',pid:c?c.id:0,pname:nm,pphone:c?c.phone||'':'',bname:nm,e});
@@ -3862,6 +3880,7 @@ debtNewGo(){ const n=(($('#dnName')||{}).value||'').trim().replace(/\s+/g,' ').s
   save(); closeSheet(); render(); if(!cur&&c.limit>0&&balance(c)>c.limit){ beep(false); toast(`⚠️ ${c.name} تجاوز حد الدين (${fx(c.limit)} ₪) · عليه هلأ ${fx(balance(c))} ₪`) } else toast(`✓ انضاف الدين على ${c.name}`) },
 async addOldDebt(d){ const kind=d.kind==='suppliers'?'suppliers':'customers', c=S[kind].find(x=>x.id===+d.id), cur=curVal('oldCur'); const a=r2(parseFloat($('#oldAmt').value)||0); const dv=String(($('#oldDate')||{}).value||'').trim(); let dts=Date.now(); if(dv){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dv), n=new Date(), t=m?new Date(+m[1],+m[2]-1,+m[3],n.getHours(),n.getMinutes(),n.getSeconds(),n.getMilliseconds()).getTime():NaN; if(!(t>0)||t>Date.now()||t<Date.now()-3650*864e5){ toast('التاريخ لازم يكون اليوم أو قبله'); return } dts=t } const dtxt=dv&&ymd(dts)!==ymd(Date.now())?` (بتاريخ ${ymd(dts)})`:''; const pf=($('#oldPh')||{}).files&&$('#oldPh').files[0]; let pid='';
   /* جهاز مش أساسي: بيبعت الدين كعملية للجهاز الأساسي (زي الدفعات)، بدل ما يستنى استلام الدور. الصورة بتنضاف من الجهاز الأساسي */
+  if(kind==='customers'&&c&&a>0&&!cur&&!debtOk(c,a,($('#oldNote').value||'').trim())) return;
   if(isSeller2()&&c&&a>0){ const note=($('#oldNote').value||'').trim(), ts=Date.now(), e={ts:dts,amt:a,note:'دين سابق'+(note?': '+note:''),...(cur?{cur}:{})};
     opQueue({id:opId(),k:'rec',t:'led',ts,who:opWho(),kind,pid:c.id,pname:c.name,pphone:c.phone||'',bname:c.name,e});
     opQueue({id:opId(),k:'rec',t:'add',coll:'audit',ts,x:{ts,who:opWho(),what:`إضافة دين سابق ${fx(a)} ${CURS[cur||'ILS']} ${kind==='suppliers'?'للمورد':'على'} ${c.name}${dtxt}`}});
@@ -6156,6 +6175,7 @@ function ledLine(c,l,kind){ const cust=kind==='customers', open=cust&&urgOf(c).s
   if(open) return `<div class="li urgl"><div class="urgh"><span class="pill bad">⚡ دين مستعجل</span>${part?`<span class="muted">دفع ${fx(urgPaid(c,l.ts))} من ${fx(l.amt)}</span>`:''}<b class="num">${fx(left)} ₪</b></div>${base}<div class="urgb"><button class="btn sm primary" data-act="urgPay" data-id="${c.id}" data-ts="${l.ts}" data-m="app">✅ تم الدفع · تحويل</button><button class="btn sm" data-act="urgPay" data-id="${c.id}" data-ts="${l.ts}" data-m="cash">💵 تم الدفع · كاش</button><button class="btn sm" data-act="urgPart" data-id="${c.id}" data-ts="${l.ts}">➖ دفع جزء</button></div></div>`;
   return `<div class="li${was?' urgdone':''}">${base}<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="color:var(--${l.amt<0?'good':'ink'})">${moneyC(l.amt,curOf(l))}</span>${was?'<span class="pill ok">⚡ مستعجل · ✓ انسدّ</span>':''}${cust&&l.sid&&+l.amt>0&&!l.cur&&!isUrg(l)&&balance(c)>0?`<button class="lnk urgmk" data-act="urgMark" data-id="${c.id}" data-ts="${l.ts}">⚡ خليه مستعجل</button>`:''}${cust&&isOwner()&&!l.sid&&+l.amt>0&&/^دين سابق/.test(String(l.note||''))?`<button class="lnk" data-act="ledDel" data-id="${c.id}" data-ts="${l.ts}" data-amt="${l.amt}">🗑️ حذف (مكرر)</button>`:''}</span></div>` }
 Object.assign(A,{
+ susOpen(){ const L=susAll(); openSheet(`${sheetHead('⚠️ ديون ممكن تكون مكررة')}<p class="muted" style="margin:0">لكل زبون: اضغط «افتح الحساب»، وشوف القيود، وبتقدر تحذف المكرر بزر 🗑️ (بيرجع من سلة المحذوفات). ما بنحذف شي لحالنا.</p><div class="list">${L.length?L.map(({c,s})=>`<button class="li" data-act="party" data-kind="customers" data-id="${c.id}"><span><span class="t">${esc(c.name)}</span><br><span class="muted">${s.map(x=>x.k==='tp'?`إجمالي ${fx(x.e.amt)} ₪ = تفاصيل ${x.parts.map(p=>fx(p.amt)).join(' + ')}`:`قيدين متشابهين ${fx(x.e.amt)} ₪`).join(' · ')}</span></span><b class="num">${fx(balance(c))} ₪</b></button>`).join(''):'<div class="empty">ما في شي مشبوه ✓</div>'}</div>`) },
  ledDel(d){ const c=S.customers.find(x=>x.id===+d.id), l=c&&c.ledger.find(x=>+x.ts===+d.ts&&r2(+x.amt)===r2(+d.amt)&&!x.sid&&/^دين سابق/.test(String(x.note||''))); if(!l){ toast('ما لقيت القيد'); return }
    if(!confirm(`حذف قيد «${l.note}» بمبلغ ${fx(l.amt)} ₪ من حساب ${c.name}؟\nبيقلّ دينه ${fx(l.amt)} ₪. بيضل بسلة المحذوفات وبتقدر ترجّعه.`)) return;
    if(isSeller2()){ opQueue({id:opId(),k:'rec',t:'delled',ts:Date.now(),who:opWho(),cid:c.id,cname:c.name,lts:l.ts,amt:l.amt,note:l.note}); A.party({kind:'customers',id:c.id}); toast('انحذف القيد'); return }
