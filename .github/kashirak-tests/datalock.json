@@ -719,6 +719,10 @@
    "for (let i = 0, k = 0; i < data.length; i += CHUNK, k++) stmts.push(env.DB.prepare('INSERT",
    1
   ],
+  "4be80110e34a": [
+   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
+   1
+  ],
   "560b563f2e85": [
    "await env.DB.prepare('INSERT INTO ksr_dev (id, shop, phone, first, last, trial_end, sales,",
    1
@@ -757,10 +761,6 @@
   ],
   "6593772290f1": [
    "await env.DB.prepare('INSERT INTO ksr_join (ip, t) VALUES (?, ?)').bind(ip, nowMs()).run()",
-   1
-  ],
-  "68b0deeb3ca8": [
-   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
    1
   ],
   "6ac94c6c3a7c": [
@@ -875,6 +875,10 @@
    "env.DB.prepare('UPDATE ksr_shops SET version = ?, updated = ?, size = ?, meta = ?, restore",
    1
   ],
+  "af0946ba7f49": [
+   "'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGE",
+   1
+  ],
   "b52876c40d86": [
    "env.DB.prepare('DELETE FROM ksr_chunks WHERE shop = ?').bind(sh.id), env.DB.prepare('INSER",
    1
@@ -905,6 +909,10 @@
   ],
   "c0dcf376c1df": [
    "env.DB.prepare('DELETE FROM ksr_hist_chunks WHERE shop = ? AND ver NOT IN (SELECT ver FROM",
+   1
+  ],
+  "c18ed435554d": [
+   "'CREATE TABLE IF NOT EXISTS ksr_rej (shop TEXT NOT NULL, dev TEXT NOT NULL, why TEXT NOT N",
    1
   ],
   "c2337293c628": [
@@ -939,6 +947,10 @@
    "await env.DB.prepare('INSERT INTO ksr_lic (id, exp, plan, updated, note) VALUES (?, 0, NUL",
    1
   ],
+  "dd31953cd7ea": [
+   "const rej = async (env, shopId, dev, why) => { try { await env.DB.prepare('INSERT INTO ksr",
+   1
+  ],
   "ddaaec429dd1": [
    "await env.DB.prepare(\"INSERT INTO ksr_sig (shop, k, v, t) VALUES (?, 'flags', ?, ?) ON CON",
    1
@@ -961,10 +973,6 @@
   ],
   "e6050671e72e": [
    "try { await env.DB.prepare(\"INSERT INTO ksr_codes (code, plan, days, price, status, acct, ",
-   1
-  ],
-  "e6ba60eda4d2": [
-   "'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INT",
    1
   ],
   "e913ff6cc8a4": [

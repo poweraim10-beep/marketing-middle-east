@@ -80,6 +80,7 @@ async function ensure(env) {
     'CREATE INDEX IF NOT EXISTS ksr_scan_shop ON ksr_scan (shop, id)',
     'CREATE TABLE IF NOT EXISTS ksr_ops (shop TEXT NOT NULL, id TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (shop, id))',
     'CREATE TABLE IF NOT EXISTS ksr_sig (shop TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGER NOT NULL, PRIMARY KEY (shop, k))',
+    'CREATE TABLE IF NOT EXISTS ksr_rej (shop TEXT NOT NULL, dev TEXT NOT NULL, why TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, first INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (shop, dev, why))',
     'CREATE TABLE IF NOT EXISTS ksr_scans (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT NOT NULL, code TEXT NOT NULL, t INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS ksr_push (endpoint TEXT PRIMARY KEY, shop TEXT NOT NULL, dev TEXT, t INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, bc TEXT)',
   ]) { try { await env.DB.prepare(q).run(); } catch {} }
@@ -155,6 +156,8 @@ const sellersOf = (s) => activeDevs(s).map((x) => x.id).filter((x) => x && x !==
 const devsOf = (s) => { try { return JSON.parse(s.devices || '{}') || {}; } catch { return {}; } };
 const activeDevs = (s) => Object.entries(devsOf(s)).filter(([k, v]) => k === s.main || (v && !v.out && v.last > nowMs() - DEV_ACTIVE && !/طلب دخول/.test(v.label || ''))).map(([k, v]) => ({ id: k, label: (v.label || 'جهاز').replace(/ \(طلب دخول\)$/, ''), last: v.last, main: k === s.main, seller: k !== s.main }));
 // كل الأجهزة المفعّلة للحساب (الأساسي + الباقي) صلاحيتها واحدة: تبيع وتعدّل وتزامن
+// سجل خفيف للطلبات المرفوضة (بدون بيانات): سطر واحد لكل (محل، جهاز، سبب) وبيزيد عداده، عشان نعرف ليش جوال ما بيوصل شغله
+const rej = async (env, shopId, dev, why) => { try { await env.DB.prepare('INSERT INTO ksr_rej (shop, dev, why, n, first, last) VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT(shop, dev, why) DO UPDATE SET n = n + 1, last = excluded.last').bind(shopId, clean(dev, 40) || '?', why, nowMs(), nowMs()).run(); } catch { /* التسجيل ما بيأثر على الطلب */ } };
 const isBoss = (s, dev) => !!dev && (dev === s.main || activeDevs(s).some((x) => x.id === dev));
 // mainSeen/now: الأجهزة بتعرف إذا الجهاز اللي ماسك الدور غايب، فبتستلمه لحالها (كل الأجهزة أساسية)
 const mainSeenOf = (s) => { try { const d = JSON.parse(s.devices || '{}'); return (d[s.main] || {}).last || 0; } catch { return 0; } };
@@ -770,7 +773,7 @@ export async function onRequest({ request, env, params }) {
     }
     if (a === 'ops' && m === 'POST') { // عمليات الجوال البائع الثاني (بيع، دفعة، مصروف): بتستنى هون لحد ما الجهاز الأساسي يضيفها للمحل
       const q = await body(request);
-      if (!isBoss(shop, device)) return err('هذا الجوال مش مفعّل على الحساب', 403, { code: 'not_seller', shop: pubShop(shop) });
+      if (!isBoss(shop, device)) { await rej(env, shop.id, device, 'ops_not_seller'); return err('هذا الجوال مش مفعّل على الحساب', 403, { code: 'not_seller', shop: pubShop(shop) }); }
       const list = Array.isArray(q.ops) ? q.ops.slice(0, 200) : [];
       const stmts = [], skipped = [];
       for (const o of list) {
@@ -779,6 +782,7 @@ export async function onRequest({ request, env, params }) {
         stmts.push(env.DB.prepare('INSERT OR IGNORE INTO ksr_ops (shop, id, dev, t, data) VALUES (?, ?, ?, ?, ?)').bind(shop.id, id, device, nowMs(), txt));
       }
       if (stmts.length) await env.DB.batch(stmts);
+      if (skipped.length) await rej(env, shop.id, device, 'ops_skipped');
       await seen(env, shop, device);
       return json({ ok: true, n: stmts.length, skipped });
     }
@@ -881,6 +885,11 @@ async function admin(env, request, b) {
     const subs = (await env.DB.prepare('SELECT endpoint FROM ksr_push').all()).results || [];
     let sent = 0; for (const x of subs) { if (await pSend(env, x.endpoint)) sent++; }
     return json({ ok: true, subs: subs.length, sent });
+  }
+  if (b === 'rejects' && m === 'GET') { // قراءة بس: الطلبات المرفوضة لمحل (عدّاد لكل جهاز وسبب)
+    const sid = clean(new URL(request.url).searchParams.get('shop') || '', 40);
+    const rows = (await env.DB.prepare(sid ? 'SELECT shop, dev, why, n, first, last FROM ksr_rej WHERE shop = ? ORDER BY last DESC LIMIT 100' : 'SELECT shop, dev, why, n, first, last FROM ksr_rej ORDER BY last DESC LIMIT 100').bind(...(sid ? [sid] : [])).all()).results || [];
+    return json({ ok: true, rows });
   }
   if (b === 'flags' && m === 'GET') { // قراءة بس: القائمة المسموحة + قيمة العام + قيمة المحل (إذا انحدد)
     const sid = clean(new URL(request.url).searchParams.get('shop') || '*', 40);
