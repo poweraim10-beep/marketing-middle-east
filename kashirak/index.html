@@ -454,6 +454,7 @@ video{width:100%;border-radius:12px;background:#000;max-height:260px;object-fit:
 .cloudbtn[data-st=sync] i,.cloudbtn[data-st=wait] i{background:#34D399;animation:fsp 1s linear infinite}.cloudbtn[data-st=off] i{background:#94A3B8}.cloudbtn[data-st=err] i{background:#EF4444}.cloudbtn[data-st=view] i{background:#3B82F6}
 #cloudBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#EFF6FF;color:#0B1B2B;font-size:13px;border-bottom:1px solid #DBEAFE}
 #cloudBar[hidden]{display:none!important}
+#cloudBar.warn{background:#FEF2F2;color:#7F1D1D;border-bottom:1px solid #FCA5A5;font-weight:600;flex-wrap:wrap}
 .tcard{display:flex;flex-direction:column;gap:10px;border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:18px;padding:12px;background:color-mix(in srgb,var(--gold) 6%,var(--surface))}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;min-height:40px}
 .chip[aria-pressed=true]{color:var(--ink)!important;border-color:var(--gold)!important;background:color-mix(in srgb,var(--gold) 18%,var(--surface))!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}.chip .dot{width:12px;height:12px;border-radius:50%;flex:none}
@@ -1839,12 +1840,21 @@ async function cloudSignedOut(){ const prev=CL;
 const clLiveBody=()=>cloudCard().replace('<div class="card cloudcard"><h2>حساب المحل على السحابة</h2>','<div style="display:flex;flex-direction:column;gap:12px">')+multiCard();
 /* نافذة «حساب المحل» بتتحدّث لحالها (حالة الرفع وقائمة الأجهزة) بدل ما تضل على أول حالة انفتحت فيها */
 function clLiveUp(){ const lv=$('#clLive'); if(!lv||lv.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; const h=clLiveBody(); if(lv.innerHTML!==h) lv.innerHTML=h }
+/* تحذير واضح: عمليات (بيع، دين...) على هذا الجوال ما وصلت للسيرفر، أو الجوال مفصول عن الحساب. قبل: كان الكاشير يكمّل شغل وما حدا بينتبه */
+function unsentWarn(){ try{ if(!S||!linked()) return '';
+  if(CL.lost) return `<span><b>⚠️ هذا الجوال مفصول عن حساب المحل.</b> بيعاتك محفوظة عليه ولسا ما وصلت.</span><span style="display:flex;gap:6px"><button class="btn sm accent" data-act="cloudUnsynced">تنزيل نسخة هذا الجهاز</button></span>`;
+  if(!isSeller2()) return ''; const L=OPQ.filter(o=>!o.sent); if(!L.length) return '';
+  const old=Math.min(...L.map(o=>+o.ts||Date.now())); if(Date.now()-old<90e3) return '';
+  const mins=Math.max(1,Math.round((Date.now()-old)/60e3));
+  return `<span><b>⚠️ ${L.length} ${L.length===1?'عملية':'عمليات'} (بيع، دين...) على هذا الجوال ما وصلت للسيرفر</b> من ${mins<60?mins+' دقيقة':Math.round(mins/60)+' ساعة'}. لا تمسح بيانات البرنامج ولا تسجّل خروج.</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm accent" data-act="opRetry">إرسال الآن</button><button class="btn sm" data-act="opDump">تنزيل نسخة</button></span>` }catch(e){ return '' } }
+setInterval(()=>{ try{ if(S&&linked()) setCloudUI() }catch(e){} },30e3);
 function setCloudUI(){
   const b=$('#cloudBtn'), bar=$('#cloudBar'); if(!b) return;
   if(!S||!linked()){b.hidden=true; if(bar) bar.hidden=true; return}
   b.hidden=false; const st=isSeller2()?(OPQ.some(o=>!o.sent)?(navigator.onLine?'wait':'off'):CLS.state):isViewer()?'view':(cloudPending()&&CLS.state!=='sync'?(navigator.onLine?'wait':'off'):CLS.state);
   b.dataset.st=st; b.title={ok:'محفوظ على السحابة',sync:'جاري الرفع…',wait:'بانتظار الرفع',off:'بدون نت: رح يرفع لما يرجع النت',err:'ما انرفع: '+CLS.err,view:'جهاز متابعة',idle:'السحابة'}[st]||'';
-  clLiveUp(); if(bar){bar.hidden=!isViewer(); if(isViewer()) bar.innerHTML=`<span>وضع المتابعة · آخر تحديث <span class="num">${CL.last?hm(CL.last):'—'}</span></span><span style="display:flex;gap:6px"><button class="btn sm accent" data-act="remScan">📷 ماسح للابتوب</button><button class="btn sm" data-act="cloudTake">خلّيه أساسي</button></span>`}
+  clLiveUp(); const uw=unsentWarn(); if(bar&&uw){ bar.hidden=false; bar.classList.add('warn'); bar.innerHTML=uw }
+  else if(bar){ bar.classList.remove('warn'); bar.hidden=!isViewer(); if(isViewer()) bar.innerHTML=`<span>وضع المتابعة · آخر تحديث <span class="num">${CL.last?hm(CL.last):'—'}</span></span><span style="display:flex;gap:6px"><button class="btn sm accent" data-act="remScan">📷 ماسح للابتوب</button><button class="btn sm" data-act="cloudTake">خلّيه أساسي</button></span>`}
 }
 function cloudCard(){
   if(!linked()) return `<div class="card cloudcard"><h2>حساب المحل على السحابة</h2>
@@ -7037,6 +7047,8 @@ function ledLine(c,l,kind){ const cust=kind==='customers', open=cust&&urgOf(c).s
   if(open) return `<div class="li urgl"><div class="urgh"><span class="pill bad">⚡ دين مستعجل</span>${part?`<span class="muted">دفع ${fx(urgPaid(c,l.ts))} من ${fx(l.amt)}</span>`:''}<b class="num">${fx(left)} ₪</b></div>${base}<div class="urgb"><button class="btn sm primary" data-act="urgPay" data-id="${c.id}" data-ts="${l.ts}" data-m="app">✅ تم الدفع · تحويل</button><button class="btn sm" data-act="urgPay" data-id="${c.id}" data-ts="${l.ts}" data-m="cash">💵 تم الدفع · كاش</button><button class="btn sm" data-act="urgPart" data-id="${c.id}" data-ts="${l.ts}">➖ دفع جزء</button></div></div>`;
   return `<div class="li${was?' urgdone':''}">${base}<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="color:var(--${l.amt<0?'good':'ink'})">${moneyC(l.amt,curOf(l))}</span>${was?'<span class="pill ok">⚡ مستعجل · ✓ انسدّ</span>':''}${cust&&l.sid&&+l.amt>0&&!l.cur&&!isUrg(l)&&balance(c)>0?`<button class="lnk urgmk" data-act="urgMark" data-id="${c.id}" data-ts="${l.ts}">⚡ خليه مستعجل</button>`:''}${cust&&isOwner()&&!l.sid&&+l.amt>0&&/^دين سابق/.test(String(l.note||''))?`<button class="lnk" data-act="ledDel" data-id="${c.id}" data-ts="${l.ts}" data-amt="${l.amt}">🗑️ حذف (مكرر)</button>`:''}</span></div>` }
 Object.assign(A,{
+ opDump(){ try{ const j=JSON.stringify({kind:'ksr-unsent',at:Date.now(),shop:S.shop,ops:OPQ,state:S}); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([j],{type:'application/json'})); a.download=`كاشيرك-عمليات-ما-وصلت-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove() },1000); toast('تم تنزيل النسخة. ابعتها لنا') }catch(e){ toast('تعذّر التنزيل') } },
+ opRetry(){ if(!navigator.onLine){ toast('ما في نت هلأ. شغّل الإنترنت'); return } OPQ.forEach(o=>{ if(!o.sent) delete o.sent }); opSend.busy=0; opSend(); toast('جاري الإرسال…'); setTimeout(()=>setCloudUI(),2500) },
  bizCloth(){ if(!isOwner()||isSeller2()){ toast('فعّلها من جهاز المالك الأساسي'); return } S.cloth=true; S.bizType=S.bizType||'ملابس'; audit('تفعيل واجهة محل الملابس من شاشة الاختيار'); pApplyWords(); tab='home'; save(); closeSheet(); render(); toast('✓ تفعّلت واجهة محل الملابس. ابدأ بـ«موديل جديد»') },
  susOpen(){ const L=susAll(); openSheet(`${sheetHead('⚠️ ديون ممكن تكون مكررة')}<p class="muted" style="margin:0">لكل زبون: اضغط «افتح الحساب»، وشوف القيود، وبتقدر تحذف المكرر بزر 🗑️ (بيرجع من سلة المحذوفات). ما بنحذف شي لحالنا.</p><div class="list">${L.length?L.map(({c,s})=>`<button class="li" data-act="party" data-kind="customers" data-id="${c.id}"><span><span class="t">${esc(c.name)}</span><br><span class="muted">${s.map(x=>x.k==='tp'?`إجمالي ${fx(x.e.amt)} ₪ = تفاصيل ${x.parts.map(p=>fx(p.amt)).join(' + ')}`:`قيدين متشابهين ${fx(x.e.amt)} ₪`).join(' · ')}</span></span><b class="num">${fx(balance(c))} ₪</b></button>`).join(''):'<div class="empty">ما في شي مشبوه ✓</div>'}</div>`) },
  ledDel(d){ const c=S.customers.find(x=>x.id===+d.id), l=c&&c.ledger.find(x=>+x.ts===+d.ts&&r2(+x.amt)===r2(+d.amt)&&!x.sid&&/^دين سابق/.test(String(x.note||''))); if(!l){ toast('ما لقيت القيد'); return }
