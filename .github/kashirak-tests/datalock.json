@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "b10ca3b29934"
+   "287a53666ff1"
   ],
   "applyRemote": [
    "applyRemote",
@@ -23,7 +23,7 @@
   "cloudPush": [
    "cloudPush",
    1,
-   "74129cce5c10"
+   "8c2ddd57dfba"
   ],
   "dupFix": [
    "dupFix",
@@ -83,7 +83,7 @@
   "recoverOps": [
    "recoverOps",
    1,
-   "2cf22672faf2"
+   "b9b963bd4ebc"
   ],
   "restoreFromIdb": [
    "restoreFromIdb",
@@ -301,6 +301,10 @@
   ],
   "40cd91c9652f": [
    "if(!debtor){debtor={id:S.nextId++,name:dName,phone:op.dPhone||'',ledger:[]};S.customers.pu",
+   1
+  ],
+  "4701029abbc4": [
+   "S.items=keep; S._zeroFix=1; S._zeroFixBk=bk;",
    1
   ],
   "4d60a391fa4d": [
