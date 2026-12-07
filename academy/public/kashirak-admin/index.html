@@ -141,7 +141,7 @@ function stateOf(s){
   const ended=(s.lic&&s.lic.exp>0)?dayTs(s.lic.exp+1):(s.legacyExp||s.trialEnds||null);
   const wasPaid=!!(s.lic&&s.lic.exp>0)||!!s.legacyExp; return {k:wasPaid?'over':'tover',left:0,exp:ended,wasPaid}}
 function pillOf(st){return {life:'<span class="pill gold">⭐ مفتوح</span>',paid:`<span class="pill ok">مشترك · ${st.left} يوم</span>`,soon:`<span class="pill warn">بينتهي بعد ${st.left} يوم</span>`,trial:`<span class="pill trial">تجربة · ${st.left} يوم</span>`,over:'<span class="pill bad">منتهي</span>',tover:'<span class="pill warn">خلصت التجربة</span>',visit:'<span class="pill mute">ما سجّل</span>'}[st.k]}
-function inFilter(st,f=shopFilter){ if(f==='all') return true; if(f==='paid') return ['paid','life','soon'].includes(st.k); if(f==='tryall') return ['trial','tover','visit'].includes(st.k); return st.k===f }
+function inFilter(st,f=shopFilter){ if(f==='all') return st.k!=='visit'; if(f==='paid') return ['paid','life','soon'].includes(st.k); if(f==='tryall') return ['trial','tover','visit'].includes(st.k); return st.k===f }
 const shopById=id=>D.shops.find(x=>x.id===id&&x.kind==='shop');
 const initials=n=>esc(String(n||'؟').trim().slice(0,1));
 

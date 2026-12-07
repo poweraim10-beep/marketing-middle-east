@@ -28,5 +28,6 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ progF='power'; render() }"); n=pg.evaluate("()=>document.querySelectorAll('#shopList .li').length"); ok('فلتر «مولد»: محل واحد',n==1,n)
     pg.evaluate("()=>{ progF='none'; render() }"); n=pg.evaluate("()=>document.querySelectorAll('#shopList .li').length"); ok('فلتر «ما اختار»: المحل القديم بس',n==1,n)
     pg.evaluate("()=>{ progF='market'; render() }"); n=pg.evaluate("()=>document.querySelectorAll('#shopList .li').length"); ok('فلتر سوبر ماركت: واحد',n==1,n)
+    ok('«الكل» ما فيه «فتحوا وما سجّلوا»',pg.evaluate("()=>inFilter({k:'visit'},'all')===false&&inFilter({k:'visit'},'visit')===true&&inFilter({k:'trial'},'all')===true"))
     pg.evaluate("()=>{ progF='all'; tab='home'; render() }"); t=pg.evaluate("()=>document.querySelector('#app').innerText"); ok('الرئيسية: ملخص «المحلات حسب البرنامج»',('المحلات حسب البرنامج' in t) and ('مولد كهرباء' in t))
     print('errors',errs); print('PASS' if all(c for _,c,_ in R) and not errs else 'FAIL'); b.close()
