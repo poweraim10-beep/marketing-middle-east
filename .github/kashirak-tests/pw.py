@@ -36,13 +36,23 @@ with sync_playwright() as p:
     pg.evaluate("(u)=>{ A.pwRead2({u}); $('#pwRdC').value='110'; A.pwReadGo() }",uid); pg.wait_for_timeout(200)
     ok('قراءة أقل من السابقة: ما بتنسجل',pg.evaluate("()=>S.pwSubs[0].rd.length")==1)
     # سعر لهالفاتورة بس
-    pg.evaluate("(u)=>{ A.pwRead2({u}); $('#pwRdC').value='132.5'; $('#pwRdR').value='5'; pwReadPrev(); $('#pwRdSet').checked=false; A.pwReadGo() }",uid); pg.wait_for_timeout(200)
+    pg.evaluate("(u)=>{ A.pwRead2({u}); $('#pwRdC').value='132.5'; $('#pwRdR').value='5'; pwReadPrev(); $('#pwRdSc').value='once'; A.pwReadGo() }",uid); pg.wait_for_timeout(200)
     q=pg.evaluate("()=>({rate:S.pw.rate,amt:S.pwSubs[0].rd[1].amt,bal:pwBal(S.pwSubs[0])})")
     ok('سعر مختلف لفاتورة وحدة: 10×5=50 والسعر العام ما تغيّر',q['amt']==50 and q['rate']==4.1 and q['bal']==192.25,q)
     # سعر جديد للكل
-    pg.evaluate("(u)=>{ A.pwRead2({u}); $('#pwRdC').value='142.5'; $('#pwRdR').value='4.5'; pwReadPrev(); A.pwReadGo() }",uid); pg.wait_for_timeout(200)
+    pg.evaluate("(u)=>{ A.pwRead2({u}); $('#pwRdC').value='142.5'; $('#pwRdR').value='4.5'; pwReadPrev(); $('#pwRdSc').value='all'; A.pwReadGo() }",uid); pg.wait_for_timeout(200)
     q=pg.evaluate("()=>({rate:S.pw.rate,amt:S.pwSubs[0].rd[2].amt})")
-    ok('«اعتمد كسعر جديد» بيتفعّل تلقائي لما السعر يختلف ويتحفظ',q['rate']==4.5 and q['amt']==45,q)
+    ok('«لكل المشتركين» بيحفظ السعر العام الجديد',q['rate']==4.5 and q['amt']==45,q)
+    # سعر خاص بالمشترك
+    pg.evaluate("()=>{ A.pwSubForm({}); $('#pwSN').value='أم خالد'; $('#pwSR').value='0'; $('#pwSRt').value='0.5'; A.pwSubGo() }"); pg.wait_for_timeout(300)
+    u2=pg.evaluate("()=>S.pwSubs.find(x=>x.name==='أم خالد').uid"); ok('مشترك بسعر كيلو خاص (0.5): بيتحفظ',pg.evaluate("(u)=>S.pwSubs.find(x=>x.uid===u).rate",u2)==0.5)
+    pg.evaluate("(u)=>{ A.pwRead2({u}) }",u2); ok('شاشة القراءة بتفتح بسعره الخاص مش العام',pg.evaluate("()=>$('#pwRdR').value")=='0.5')
+    pg.evaluate("()=>{ $('#pwRdC').value='40'; pwReadPrev(); A.pwReadGo() }"); pg.wait_for_timeout(250)
+    q=pg.evaluate("(u)=>{ const s=S.pwSubs.find(x=>x.uid===u); return {amt:s.rd[0].amt,rate:s.rd[0].rate,glob:S.pw.rate} }",u2); ok('فاتورته 40 × 0.5 = 20، والسعر العام ما تغيّر',q['amt']==20 and q['rate']==0.5 and q['glob']==4.5,q)
+    pg.evaluate("(u)=>{ A.pwRead2({u}); $('#pwRdC').value='50'; $('#pwRdR').value='0.6'; $('#pwRdSc').value='sub'; A.pwReadGo() }",u2); pg.wait_for_timeout(250)
+    q=pg.evaluate("(u)=>({sub:S.pwSubs.find(x=>x.uid===u).rate,glob:S.pw.rate})",u2); ok('«لهالمشترك» بيحفظ سعره الخاص الجديد (0.6) وما بيمس السعر العام',q['sub']==0.6 and q['glob']==4.5,q)
+    pg.evaluate("(u)=>{ A.pwSubForm({u}); $('#pwSRt').value=''; A.pwSubGo() }",u2); pg.wait_for_timeout(250)
+    ok('مسح السعر الخاص: بيرجع للسعر العام',pg.evaluate("(u)=>pwRate(S.pwSubs.find(x=>x.uid===u))",u2)==4.5)
     # دفعة
     pg.evaluate("(u)=>{ A.pwPay2({u}); $('#pwPyA').value='100'; A.pwPayGo() }",uid); pg.wait_for_timeout(200)
     q=pg.evaluate("()=>{ const s=S.pwSubs[0]; return {bal:pwBal(s),today:pwIncome(sod()),cash:pwCash(0),msg:pwPayMsg(s,s.led.slice(-1)[0])} }")

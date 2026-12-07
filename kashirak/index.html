@@ -1183,7 +1183,7 @@ function expGate(){ if(!S||!LICREADY) return; const open=document.querySelector(
 const WAIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2s-1 .3-3.4-.7c-2.9-1.2-4.7-4.1-4.8-4.3s-1.2-1.5-1.2-2.9 .7-2.1 1-2.4.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6s.8 1.3 1.6 2.1c1.1 1 2 1.3 2.3 1.4s.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3s.1.6-.1 1.2z"/></svg>';
 /* باقات الاشتراك: للعرض واختيار الباقة برسالة الواتساب. التفعيل نفسه بيضل بكود من لوحة التحكم */
 const PLANS=[
-  {k:'life',t:'الباقة المفتوحة الدائمة',p:800,per:'تدفع مرة وحدة بس',tags:['⭐ الأكثر طلبًا','🔥 عرض حصري لفترة محدودة'],f:['مفتوحة المدة: ما بتنتهي أبدًا','أجهزة غير محدودة','تخزين مفتوح وكل مجالات العمل','كل التحديثات الجاية مجانًا','أولوية بالدعم']},
+  {k:'life',t:'الباقة المفتوحة الدائمة',p:800,per:'تدفع مرة وحدة بس لتفعيل الباقة',tags:['⭐ الأكثر طلبًا','🔥 عرض حصري لفترة محدودة'],f:['مفتوحة المدة: ما بتنتهي أبدًا','أجهزة غير محدودة','تخزين مفتوح وكل مجالات العمل','التحديثات والدعم الفني: اشتراك سنوي 200 ₪']},
   {k:'y1',t:'سنة',p:500,per:'42 ₪ بالشهر',save:100,f:['3 أجهزة','أولوية بالدعم']},
   {k:'m6',t:'6 شهور',p:260,per:'43 ₪ بالشهر',save:40,f:['جهازين','دعم على واتساب']},
   {k:'m3',t:'3 شهور',p:140,per:'47 ₪ بالشهر',save:10,f:['جهازين','دعم على واتساب']},
@@ -1447,6 +1447,7 @@ const PW_TPL={bill:'عزيزي المشترك، تم إصدار فاتورتك �
   late:'عزيزي المشترك، لقد تأخرت في السداد ({تأخير}). المبلغ المطلوب: {إجمالي} ₪. يرجى السداد في أقرب وقت حتى لا يتم فصل الخدمة.\n{مولد}'};
 const pwMode=()=>progOf()==='power';
 const pwCfg=()=>{ const c=(S&&S.pw)||{}; return {on:!!c.on,rate:+c.rate||0,lateDays:Math.max(1,Math.round(+c.lateDays||3)),dueDays:Math.max(1,Math.round(+c.dueDays||2)),name:String(c.name||(S&&S.shop)||'المولد'),tplBill:c.tplBill||PW_TPL.bill,tplPay:c.tplPay||PW_TPL.pay,tplLate:c.tplLate||PW_TPL.late} };
+const pwRate=s=>(s&&+s.rate>0)?+s.rate:pwCfg().rate;
 const pwSubs=()=>(S&&S.pwSubs)||[];
 const pwSubBy=u=>pwSubs().find(x=>x.uid===u);
 const pwBal=s=>r2((s.led||[]).reduce((a,e)=>a+(+e.amt||0),0));
@@ -1470,13 +1471,15 @@ function pwOpApply(op){ S.pwSubs=S.pwSubs||[]; S.pw=S.pw||{};
     for(const k of ['name','phone','phone2','idNo','addr','meter']) if(x[k]!==undefined) s[k]=String(x[k]||'').trim().slice(0,120);
     if(isNew){ s.startRead=r2(+x.startRead||0); s.fee=r2(+x.fee||0); if(s.fee>0) s.led.push({ts:op.ts,type:'fee',amt:s.fee,note:'رسوم الاشتراك',rid:op.id}) }
     else if(!(s.rd||[]).length&&x.startRead!==undefined) s.startRead=r2(+x.startRead||0);
-    s.off=x.off?1:0; opAudit(op,`${isNew?'اشتراك جديد':'تعديل مشترك'}: ${s.name}${isNew&&s.fee>0?' · رسوم '+fx(s.fee)+' ₪':''}`); return }
+    if(x.rate!==undefined){ const rr=Math.round((+x.rate||0)*10000)/10000; if(rr>0) s.rate=rr; else delete s.rate }
+    s.off=x.off?1:0; opAudit(op,`${isNew?'اشتراك جديد':'تعديل مشترك'}: ${s.name}${+s.rate>0?' · سعر الكيلو '+s.rate:''}${isNew&&s.fee>0?' · رسوم '+fx(s.fee)+' ₪':''}`); return }
   const s=S.pwSubs.find(y=>y.uid===op.uid); if(!s) return;
   if(op.t==='pwread'){ if((s.rd||[]).some(r=>r.rid===op.id)) return; const prev=pwLastRead(s), cur=r2(+op.cur), rate=+op.rate;
     if(!(cur>=prev)||!(rate>0)){ opAudit(op,`قراءة ${s.name} ما انسجلت (أقل من السابقة أو بدون سعر)`); return }
     const use=r2(cur-prev), amt=r2(use*rate), bal0=pwBal(s); s.rd=s.rd||[]; s.led=s.led||[];
     s.rd.push({rid:op.id,ts:op.ts,prev,cur,use,rate,amt,bal0,total:r2(bal0+amt)}); s.led.push({ts:op.ts,type:'bill',amt,note:`فاتورة ${pwN2(use)} ك.و × ${rate}`,rid:op.id});
-    if(op.setRate) S.pw.rate=rate; opAudit(op,`قراءة ${s.name}: ${pwN2(prev)} ← ${pwN2(cur)} (${pwN2(use)} ك.و) فاتورة ${fx(amt)} ₪`); return }
+    { const sc=op.sc||(op.setRate?'all':''); if(sc==='all') S.pw.rate=rate; else if(sc==='sub') s.rate=rate }
+    opAudit(op,`قراءة ${s.name}: ${pwN2(prev)} ← ${pwN2(cur)} (${pwN2(use)} ك.و) فاتورة ${fx(amt)} ₪`); return }
   if(op.t==='pwpay'){ if((s.led||[]).some(e=>e.rid===op.id)) return; const amt=r2(+op.amt); if(!(amt>0)) return; s.led.push({ts:op.ts,type:'pay',amt:-amt,m:op.m==='app'?'app':'cash',note:String(op.note||'').slice(0,80),rid:op.id}); opAudit(op,`دفعة ${s.name}: ${fx(amt)} ₪ (${op.m==='app'?'تحويل':'كاش'})`); return }
   if(op.t==='pwundo'){ const i=(s.rd||[]).findIndex(r=>r.rid===op.rid); if(i<0||i!==s.rd.length-1) return; const r=s.rd[i]; if((s.led||[]).some(e=>e.type==='pay'&&e.ts>r.ts)){ opAudit(op,`إلغاء قراءة ${s.name} ما انطبق (في دفعة بعدها)`); return }
     s.rd.splice(i,1); s.led=(s.led||[]).filter(e=>!(e.type==='bill'&&e.rid===op.rid)); opAudit(op,`إلغاء آخر قراءة ${s.name} (${pwN2(r.cur)})`) } }
@@ -1486,7 +1489,7 @@ function pwOpen(via,phone,text){ const ph=waNum(phone); if(!ph){ toast('ما ف�
 let PWV='home', PWQ='';
 const pwBtn=(a,t,x='',cls='btn')=>`<button class="${cls}" data-act="${a}" ${x}>${t}</button>`;
 function pwView(){ const c=pwCfg(); return `<div class="chmh"><b>⚡ ${esc(c.name)}</b></div>`+(PWV==='subs'?pwSubsView():PWV==='pays'?pwPaysView():PWV==='late'?pwLateView():pwHomeView()) }
-function pwRowSub(s){ const b=pwBal(s), ld=pwLateDays(s); return `<button class="li" data-act="pwSub" data-u="${esc(s.uid)}"><span style="flex:1;min-width:0"><span class="t">👤 ${esc(s.name)}</span><br><span class="muted">${s.meter?'ساعة '+esc(s.meter)+' · ':''}آخر قراءة <span class="num">${pwN2(pwLastRead(s))}</span></span>${ld?`<br><span class="pill bad">⏰ متأخر ${pwDaysTxt(ld)}</span>`:''}</span><b class="num" style="color:var(--${b>0.005?'bad':'good'},${b>0.005?'#B91C1C':'#047857'})">${b>0.005?fx(b)+' ₪':b<-0.005?'له '+fx(-b)+' ₪':'✓ مسدّد'}</b></button>` }
+function pwRowSub(s){ const b=pwBal(s), ld=pwLateDays(s); return `<button class="li" data-act="pwSub" data-u="${esc(s.uid)}"><span style="flex:1;min-width:0"><span class="t">👤 ${esc(s.name)}</span><br><span class="muted">${s.meter?'ساعة '+esc(s.meter)+' · ':''}آخر قراءة <span class="num">${pwN2(pwLastRead(s))}</span>${+s.rate>0?' · ⭐ كيلو '+fx(s.rate):''}</span>${ld?`<br><span class="pill bad">⏰ متأخر ${pwDaysTxt(ld)}</span>`:''}</span><b class="num" style="color:var(--${b>0.005?'bad':'good'},${b>0.005?'#B91C1C':'#047857'})">${b>0.005?fx(b)+' ₪':b<-0.005?'له '+fx(-b)+' ₪':'✓ مسدّد'}</b></button>` }
 function pwHomeView(){ const c=pwCfg(), S2=pwSubs().filter(s=>!s.off), owed=r2(S2.reduce((a,s)=>a+Math.max(0,pwBal(s)),0)), t0=sod(), m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(), late=S2.filter(s=>pwLateDays(s)>0);
   const recent=S2.flatMap(s=>(s.rd||[]).map(r=>({s,r}))).sort((a,b)=>b.r.ts-a.r.ts).slice(0,6);
   return `<div class="chst"><div class="hl"><small>محصّل اليوم</small><b>${money(pwIncome(t0))}</b></div><div><small>محصّل الشهر</small><b>${money(pwIncome(m0))}</b></div><div class="${owed>0?'bad':''}"><small>المطلوب</small><b>${money(owed)}</b></div><div><small>المشتركين</small><b class="num">${S2.length}</b></div></div>
@@ -1557,6 +1560,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
     if(op.k==='sale') r=opSale(op);
     else if(op.k==='pay'){const c=S.customers.find(x=>x.id===op.cid&&x.name===op.cname)||S.customers.find(x=>x.name.trim()===String(op.cname||'').trim());
       if(c){ const e={ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)':''):op.urgp?'دفعة على دين مستعجل'+(op.nc?' (تحويل)':''):'دفعة نقدية',...(op.urg?{urg:+op.urg}:{}),...(op.urgp?{urgp:+op.urgp}:{}),...(op.nc?{noCash:true,m:'app'}:{}),...(op.det?{det:String(op.det).slice(0,120)}:{}),...(op.cur&&CURS[op.cur]&&op.cur!=='ILS'?{cur:op.cur}:{})}; if(!c.ledger.some(x=>ledSame(x,e))) c.ledger.push(e) } /* قيد مطابق تماماً (للميلي ثانية) موجود؟ بنتخطى: العملية انطبقت قبل */ }
+    else if(op.k==='item'&&op.iid&&S.items.filter(x=>x.id===op.iid).length>1){ opAudit(op,`تعديل الصنف ${op.oname} ما انطبق (في أكثر من صنف بنفس الرقم)`) }
     else if(op.k==='item'){ const d=Object.assign({},op.data);
       let it=op.iid?(S.items.find(x=>x.id===op.iid&&x.name===op.oname)||(op.obar&&S.items.find(x=>x.barcode===op.obar))||S.items.find(x=>x.name===op.oname)):null;
       if(!it&&d.barcode) it=S.items.find(x=>x.barcode===d.barcode);
@@ -1729,6 +1733,17 @@ function ledDupGroups(){ const out=[]; [S.customers,S.suppliers].forEach(L=>(L||
 function ledDupCount(){ try{ return ledDupGroups().reduce((a,x)=>a+x.g.length-1,0) }catch(e){ return -1 } }
 /* تصليح مرة وحدة لدكان المصري (بإذن المالك): دين سابق انكتب مرتين (كإجمالي يوم 25/26 نوفمبر، وكتفاصيل بالأيام). بنشيل الإجمالي بس إذا تفاصيله لسا كلها موجودة بنفس الدفتر، وبيروح لسلة المحذوفات (بترجّع). قائمة محددة (زبون، وقت، مبلغ، وأجزاؤه)، مش قاعدة عامة. استثنينا 4 زبائن لأن الحذف كان رح يخلّي رصيدهم بالسالب (يعني دفعوا على الدين المضاعف)، وصاحب المحل بيقرر فيهم. وقبلها بننسخ بيانات المحل على الجهاز */
 const MANFIX_SHOP='b04f534587d8c70f5029', MANFIX=[[770,1795699937320,5,[[1796118702442,2],[1796119920845,3]]],[774,1795539318730,8,[[1795965404991,7],[1795971644138,1]]],[776,1795700082941,30,[[1796118567892,10],[1796151035586,9],[1796153645818,11]]],[789,1795700893234,98,[[1796149846400,43],[1796151565284,55]]],[790,1795632906830,16,[[1796119634134,7],[1796153936694,9]]],[800,1795702226923,8,[[1796118746957,7],[1796151796263,1]]],[812,1795702789457,23,[[1796119175752,18],[1796152521982,5]]],[830,1795716529278,51,[[1796118724732,5],[1796149870221,23],[1796151197513,23]]],[842,1795714381568,31,[[1796117257304,13],[1796150759168,8],[1796152428646,10]]]];
+/* تصليح أصناف المصري: أصناف بنفس الرقم (نسخ مكررة) وكمياتها انفجرت بحلقة تضاعف (كل مزامنة بتضاعف الفرق). بننشل النسخ المنفجرة والمكررة وبنخلّي نسخة وحدة لكل رقم. للمحل هذا بس، وبمرة وحدة، وبنسخة احتياطية، والمنشال بالسلة */
+const ITFIX_SHOP='b04f534587d8c70f5029', ITFIX=[[1090,825,-2488248],[1091,828,48],[1092,830,10],[1096,832,54],[1100,836,-30098718719957],[1100,837,23]];
+function itemFix(){ if(!S||!CL||CL.shopId!==ITFIX_SHOP||!isMain()||S._itemFix) return 0;
+  const bk='itemfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
+  const isRm=x=>ITFIX.some(([i,n,q])=>i===x.id&&n===+x.no&&q===r3(+x.qty)); let n=0, skip=0; const gone=[];
+  ITFIX.forEach(([id,no,q])=>{ const cp=S.items.filter(x=>x.id===id), t=cp.find(x=>+x.no===no&&r3(+x.qty)===q), keep=cp.find(x=>x!==t&&!isRm(x));
+    if(!t||!keep||String(t.name).trim()!==String(keep.name).trim()){ skip++; return }
+    trashPut('item',JSON.parse(JSON.stringify(t)),'صنف: '+t.name+' (نسخة مكررة برقم صنف مكرر، تصليح)'); S.items=S.items.filter(x=>x!==t); gone.push(`${keep.name} (الباقي ${keep.qty})`); n++ });
+  S._itemFix=1; S._itemFixBk=bk;
+  S.audit.push({ts:Date.now(),who:'النظام',what:`تصليح أصناف مكررة بنفس الرقم (كانت كمياتها بتتضاعف مع كل مزامنة): انشال ${n} نسخة وما انلمس ${skip}. النسخ بسلة المحذوفات. الباقي: ${[...new Set(gone)].join('، ')}. يلزم جرد هالأصناف`});
+  return n }
 function manFix(){ if(!S||!CL||CL.shopId!==MANFIX_SHOP||!isMain()||S._manFix) return 0;
   const bk='manfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
   let n=0, skip=0, sum=0;
@@ -1778,7 +1793,7 @@ function dupRetFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0
   return n }
 async function cloudPush(rebase){
   if(!isMain()||!S) return; if(CLS.busy){CLS.dirty=true;return}
-  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(), m=manFix(); if(a||b||c||m){ save(); return } } }catch(e){}
+  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(), m=manFix(), im=itemFix(); if(a||b||c||m||im){ save(); return } } }catch(e){}
   if(!navigator.onLine){CLS.state='off';CLS.dirty=true;setCloudUI();return}
   CLS.busy=true; CLS.dirty=false; CLS.state='sync'; setCloudUI();
   try{
@@ -1873,7 +1888,8 @@ async function recoverOps(){ try{
   (base.sales||[]).forEach(x=>{ const c=(cur.sales||[]).find(y=>y.id===x.id); if(c&&c.confirmed&&!x.confirmed&&J(Object.assign({},c,{confirmed:x.confirmed}))===J(x)){ ops.push(mk({k:'rec',t:'conf',ts:Date.now(),sid:c.id,sts:c.ts,tot:c.total})); return } if(!c||J(c)!==J(x)) other.push('فواتير') });
   /* أصناف: الجديدة والمعدّلة (الكمية بس اللي تغيّرت بإيدك، مش اللي انباعت) */
   const bI=by(base.items), t0=newS.length?newS[0].ts-1:Date.now(), strip=o=>{ const c=Object.assign({},o); delete c.qty; return J(c) };
-  (cur.items||[]).forEach(it=>{ const b=bI.get(it.id);
+  const dupIds=l=>{ const c={}, d=new Set(); (l||[]).forEach(x=>{ c[x.id]=(c[x.id]||0)+1; if(c[x.id]>1) d.add(x.id) }); return d }, dI=dupIds(cur.items), dB=dupIds(base.items);
+  (cur.items||[]).forEach(it=>{ if(dI.has(it.id)||dB.has(it.id)) return; const b=bI.get(it.id);
     if(!b){ ops.push(mk({k:'item',ts:t0,iid:0,oname:'',obar:'',oqty:0,data:Object.assign(JSON.parse(J(it)),{qty:r3((+it.qty||0)+(sold[it.id]||0))})})); return }
     const exp=r3((+b.qty||0)-(sold[b.id]||0)); if(strip(b)!==strip(it)||r3(+it.qty||0)!==exp) ops.push(mk({k:'item',ts:Date.now(),iid:b.id,oname:b.name,obar:b.barcode||'',oqty:exp,data:JSON.parse(J(it))})) });
   if((base.items||[]).some(b=>!(cur.items||[]).some(i=>i.id===b.id))) other.push('أصناف');
@@ -5217,7 +5233,6 @@ const pwPick=(act,title,q='')=>{ const qq=arNorm(q.trim()), qd=q.replace(/\D/g,'
   return L.length?L.map(s=>`<button class="li" data-act="${act}" data-u="${esc(s.uid)}"><span class="t">👤 ${esc(s.name)}</span><span class="muted">${s.meter?'ساعة '+esc(s.meter)+' · ':''}${pwBal(s)>0.005?'عليه '+fx(pwBal(s))+' ₪':'مسدّد'}</span></button>`).join(''):'<div class="empty">ما لقيت مشترك</div>' };
 let PWACT='pwRead2';
 function pwReadPrev(){ const u=($('#pwRdU')||{}).value, s=pwSubBy(u), box=$('#pwRdPv'); if(!s||!box) return; const prev=pwLastRead(s), cur=parseFloat(($('#pwRdC')||{}).value), rate=parseFloat(($('#pwRdR')||{}).value)||0, bal=pwBal(s), ck=$('#pwRdSet');
-  if(ck&&!ck.dataset.touched) ck.checked=rate>0&&r2(rate)!==r2(pwCfg().rate);
   if(!(cur>=0)){ box.innerHTML='<span class="muted">اكتب القراءة الحالية</span>'; return }
   if(cur<prev){ box.innerHTML=`<b style="color:#B91C1C">⚠️ القراءة أقل من السابقة (${pwN2(prev)})</b>`; return }
   const use=r2(cur-prev), amt=r2(use*rate);
@@ -5231,7 +5246,7 @@ pwOnGo(){ const c=Object.assign({},S.pw||{}); c.on=1; if(!c.name) c.name=S.shop;
 pwOffAsk(){ if(!confirm('الرجوع لسوبر ماركت؟\nكل بيانات المشتركين والقراءات بتضل محفوظة وبترجع لما تفعّل المولد.')) return; S.pw=Object.assign({},S.pw||{},{on:0}); audit('إلغاء تفعيل برنامج المولد والرجوع لسوبر ماركت'); save(); tab='home'; sub=''; render(); toast('✓ رجع البرنامج سوبر ماركت') },
 pwSub(d){ const s=pwSubBy(d.u); if(!s) return; closeSheet(); const b=pwBal(s), ld=pwLateDays(s), rd=(s.rd||[]).slice().reverse(), led=(s.led||[]).slice().reverse().slice(0,40), lastRd=(s.rd||[]).slice(-1)[0];
   openSheet(`${sheetHead('👤 '+s.name)}
-   <div class="chst"><div class="${b>0.005?'bad':''}"><small>${b<-0.005?'له عندنا':'الرصيد عليه'}</small><b>${money(Math.abs(b))}</b></div><div><small>آخر قراءة</small><b class="num">${pwN2(pwLastRead(s))}</b></div></div>
+   <div class="chst"><div class="${b>0.005?'bad':''}"><small>${b<-0.005?'له عندنا':'الرصيد عليه'}</small><b>${money(Math.abs(b))}</b></div><div><small>آخر قراءة</small><b class="num">${pwN2(pwLastRead(s))}</b></div><div><small>سعر الكيلو${+s.rate>0?' ⭐':''}</small><b class="num">${fx(pwRate(s))}</b></div></div>
    ${ld?`<div class="pill bad">⏰ متأخر ${pwDaysTxt(ld)}</div>`:''}
    <div class="muted">${s.phone?'📞 '+esc(s.phone):''}${s.phone2?' · '+esc(s.phone2):''}${s.idNo?'<br>🪪 '+esc(s.idNo):''}${s.addr?'<br>📍 '+esc(s.addr):''}${s.meter?'<br>🔢 كود الساعة: '+esc(s.meter):''}</div>
    <div class="grid2">${pwBtn('pwRead2','⚡ قراءة','data-u="'+esc(s.uid)+'"','btn primary')}${pwBtn('pwPay2','💵 دفعة','data-u="'+esc(s.uid)+'"','btn primary')}</div>
@@ -5246,27 +5261,28 @@ pwSubForm(d){ const s=d&&d.u?pwSubBy(d.u):null; closeSheet(); const f=(id,l,v,ph
    <div class="grid2">${f('pwSP','جوال 1',s&&s.phone,'059xxxxxxx','tel')}${f('pwSP2','جوال 2',s&&s.phone2,'اختياري','tel')}</div>
    <div class="grid2">${f('pwSI','رقم الهوية',s&&s.idNo,'','numeric')}${f('pwSM','كود العداد/الساعة',s&&s.meter,'')}</div>
    ${f('pwSA','العنوان',s&&s.addr,'')}
+   <label for="pwSRt">سعر الكيلو لهالمشترك (₪)<input id="pwSRt" type="number" inputmode="decimal" step="any" min="0" autocomplete="off" placeholder="فاضي = السعر العام (${pwCfg().rate||'؟'})" value="${s&&+s.rate>0?s.rate:''}"><small class="muted">كل مشترك ممكن يكون له سعره الخاص. بيظهر تلقائي عند القراءة.</small></label>
    ${s?(s.rd||[]).length?'':f('pwSR','قراءة البداية',s.startRead||'','0','decimal'):`<div class="grid2">${f('pwSR','قراءة البداية','', '0','decimal')}${f('pwSF','رسوم الاشتراك (مرة وحدة) ₪','','0','decimal')}</div>`}
    ${s?`<label class="chsw" for="pwSO"><span>موقوف (ما بيطلع بالقوائم)</span><input id="pwSO" type="checkbox" role="switch" ${s.off?'checked':''}></label>`:''}
    <button class="btn primary block big" data-act="pwSubGo">✓ حفظ</button>`); setTimeout(()=>{ const i=$('#pwSN'); if(i&&!s) i.focus() },80) },
 pwSubGo(){ const g=id=>String(($(id)||{}).value||'').trim(), nm=g('#pwSN'); if(!nm){ toast('اكتب اسم المشترك'); return }
   const u=g('#pwSU'), isNew=!u, uid=u||pwUid(); if(isNew&&pwSubs().some(x=>arNorm(x.name)===arNorm(nm)&&(x.phone||'')===g('#pwSP'))){ if(!confirm('في مشترك بنفس الاسم والجوال. تضيفه كمان مرة؟')) return }
-  const sub={uid,name:nm,phone:g('#pwSP'),phone2:g('#pwSP2'),idNo:g('#pwSI'),meter:g('#pwSM'),addr:g('#pwSA')}; if($('#pwSR')) sub.startRead=Math.max(0,parseFloat(g('#pwSR'))||0); if($('#pwSF')) sub.fee=Math.max(0,parseFloat(g('#pwSF'))||0); if($('#pwSO')) sub.off=$('#pwSO').checked?1:0;
+  const sub={uid,name:nm,phone:g('#pwSP'),phone2:g('#pwSP2'),idNo:g('#pwSI'),meter:g('#pwSM'),addr:g('#pwSA')}; if($('#pwSR')) sub.startRead=Math.max(0,parseFloat(g('#pwSR'))||0); if($('#pwSF')) sub.fee=Math.max(0,parseFloat(g('#pwSF'))||0); if($('#pwSO')) sub.off=$('#pwSO').checked?1:0; sub.rate=Math.max(0,parseFloat(g('#pwSRt'))||0);
   pwDo({t:'pwsub',sub}); closeSheet(); render(); toast(isNew?'✓ انضاف المشترك':'✓ انحفظ التعديل'); if(isNew) setTimeout(()=>A.pwSub({u:uid}),200) },
-pwRead(d){ closeSheet(); if(!pwCfg().rate){ toast('حدد سعر الكيلو أول'); A.pwSettings({}); return } if(!pwSubs().length){ toast('أضف مشترك أول'); A.pwSubForm({}); return } PWACT='pwRead2';
+pwRead(d){ closeSheet(); if(!pwSubs().length){ toast('أضف مشترك أول'); A.pwSubForm({}); return } PWACT='pwRead2';
   openSheet(`${sheetHead('⚡ قراءة جديدة')}<input id="pwPk" type="search" autocomplete="off" placeholder="🔎 اسم المشترك، جواله، أو كود الساعة"><div class="list" id="pwPkL" style="max-height:55vh;overflow:auto">${pwPick('pwRead2')}</div>`); setTimeout(()=>{ const i=$('#pwPk'); if(i) i.focus() },80) },
-pwRead2(d){ const s=pwSubBy(d.u); if(!s) return; if(!pwCfg().rate){ A.pwSettings({}); return } closeSheet(); const c=pwCfg();
+pwRead2(d){ const s=pwSubBy(d.u); if(!s) return; if(!pwRate(s)){ toast('حدد سعر الكيلو أول (عام من الإعدادات، أو خاص بهالمشترك)'); A.pwSettings({}); return } closeSheet(); const c=pwCfg(), own=+s.rate>0;
   openSheet(`${sheetHead('⚡ قراءة: '+s.name)}<input type="hidden" id="pwRdU" value="${esc(s.uid)}">
    <div class="muted">القراءة السابقة: <b class="num">${pwN2(pwLastRead(s))}</b>${(s.rd||[]).length?'':' (قراءة البداية)'}</div>
    <label for="pwRdC">القراءة الحالية<input id="pwRdC" type="number" inputmode="decimal" step="any" min="0" autocomplete="off"></label>
-   <label for="pwRdR">سعر الكيلو لهالفاتورة (₪)<input id="pwRdR" type="number" inputmode="decimal" step="any" min="0" value="${c.rate}"></label>
-   <label class="chsw" for="pwRdSet"><span>اعتمد هالسعر كسعر جديد لكل المشتركين</span><input id="pwRdSet" type="checkbox" role="switch"></label>
+   <label for="pwRdR">سعر الكيلو لهالفاتورة (₪)<input id="pwRdR" type="number" inputmode="decimal" step="any" min="0" value="${pwRate(s)}"><small class="muted">${own?'⭐ هذا السعر الخاص بهالمشترك':'السعر العام للمولد'}</small></label>
+   <label for="pwRdSc">لو غيّرت السعر، اعتمده:<select id="pwRdSc"><option value="once">لهالفاتورة بس</option><option value="sub">لهالمشترك من هلأ ورايح</option><option value="all">لكل المشتركين (السعر العام)</option></select></label>
    <div id="pwRdPv"></div>
    <button class="btn primary block big" data-act="pwReadGo">✓ احفظ وجهّز الفاتورة</button>`); pwReadPrev(); setTimeout(()=>{ const i=$('#pwRdC'); if(i) i.focus() },80) },
 pwReadGo(){ const s=pwSubBy(($('#pwRdU')||{}).value); if(!s) return; const cur=parseFloat(($('#pwRdC')||{}).value), rate=parseFloat(($('#pwRdR')||{}).value), prev=pwLastRead(s);
   if(!(cur>=0)){ toast('اكتب القراءة الحالية'); return } if(cur<prev){ toast('القراءة أقل من السابقة'); return } if(!(rate>0)){ toast('اكتب سعر الكيلو'); return }
   const use=r2(cur-prev); if(use===0&&!confirm('الاستهلاك صفر. تسجّل الفاتورة بصفر؟')) return; if(prev>0&&use>prev*3+500&&!confirm(`الاستهلاك ${pwN2(use)} ك.و كبير مقارنة بالسابق. متأكد من القراءة؟`)) return;
-  const op={t:'pwread',uid:s.uid,cur,rate,setRate:!!($('#pwRdSet')||{}).checked}; pwDo(op); const s2=pwSubBy(s.uid), r=(s2.rd||[]).slice(-1)[0]; if(!r||r.rid!==op.id){ toast('ما انسجلت القراءة'); return }
+  const sc=String(($('#pwRdSc')||{}).value||'once'), op={t:'pwread',uid:s.uid,cur,rate,sc:sc==='once'?'':sc}; pwDo(op); const s2=pwSubBy(s.uid), r=(s2.rd||[]).slice(-1)[0]; if(!r||r.rid!==op.id){ toast('ما انسجلت القراءة'); return }
   PWLAST={u:s.uid,r}; closeSheet(); render(); A.pwBillSheet({u:s.uid}) },
 pwBillSheet(d){ const s=pwSubBy(d.u), r=PWLAST&&PWLAST.u===d.u?PWLAST.r:(s&&(s.rd||[]).slice(-1)[0]); if(!s||!r) return; const msg=pwBillMsg(s,r);
   openSheet(`${sheetHead('🧾 فاتورة '+s.name)}<div class="chst"><div><small>الاستهلاك</small><b class="num">${pwN2(r.use)} ك.و</b></div><div class="hl"><small>الفاتورة</small><b>${money(r.amt)}</b></div><div><small>الرصيد السابق</small><b>${money(r.bal0)}</b></div><div class="bad"><small>الإجمالي</small><b>${money(r.total)}</b></div></div>
@@ -5304,7 +5320,6 @@ pwStGo(){ const rate=parseFloat(($('#pwStR')||{}).value)||0, p={name:String($('#
 });
 let PWLAST=null, PWLASTP=null, PWM='cash';
 document.addEventListener('input',e=>{ const t=e.target; if(!t) return; if(t.id==='pwQ'){ PWQ=t.value; const pos=t.selectionStart; render(); const i=$('#pwQ'); if(i){ i.focus(); try{i.setSelectionRange(pos,pos)}catch(_){} } return } if(t.id==='pwPk'){ const l=$('#pwPkL'); if(l) l.innerHTML=pwPick(PWACT,'',t.value) } if(t.id==='pwRdC'||t.id==='pwRdR') pwReadPrev(); });
-document.addEventListener('change',e=>{ if(e.target&&e.target.id==='pwRdSet') e.target.dataset.touched=1 });
 
 /* ---- شاشات وأفعال الغاز ---- */
 let GSV='home', GSL='', GSF='all', GSQ='', GSM='cash', GSR=null;
