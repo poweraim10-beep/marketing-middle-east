@@ -140,7 +140,7 @@ function stateOf(s){
   if(s.trialEnds&&s.trialEnds>now) return {k:'trial',left:Math.ceil((s.trialEnds-now)/DAY),exp:s.trialEnds};
   const ended=(s.lic&&s.lic.exp>0)?dayTs(s.lic.exp+1):(s.legacyExp||s.trialEnds||null);
   const wasPaid=!!(s.lic&&s.lic.exp>0)||!!s.legacyExp; return {k:wasPaid?'over':'tover',left:0,exp:ended,wasPaid}}
-function pillOf(st){return {life:'<span class="pill gold">⭐ مفتوح</span>',paid:`<span class="pill ok">مشترك · ${st.left} يوم</span>`,soon:`<span class="pill warn">بينتهي بعد ${st.left} يوم</span>`,trial:`<span class="pill trial">تجربة · ${st.left} يوم</span>`,over:'<span class="pill bad">منتهي</span>',tover:'<span class="pill warn">خلصت التجربة</span>',visit:'<span class="pill mute">زائر</span>'}[st.k]}
+function pillOf(st){return {life:'<span class="pill gold">⭐ مفتوح</span>',paid:`<span class="pill ok">مشترك · ${st.left} يوم</span>`,soon:`<span class="pill warn">بينتهي بعد ${st.left} يوم</span>`,trial:`<span class="pill trial">تجربة · ${st.left} يوم</span>`,over:'<span class="pill bad">منتهي</span>',tover:'<span class="pill warn">خلصت التجربة</span>',visit:'<span class="pill mute">ما سجّل</span>'}[st.k]}
 function inFilter(st,f=shopFilter){ if(f==='all') return true; if(f==='paid') return ['paid','life','soon'].includes(st.k); if(f==='tryall') return ['trial','tover','visit'].includes(st.k); return st.k===f }
 const shopById=id=>D.shops.find(x=>x.id===id&&x.kind==='shop');
 const initials=n=>esc(String(n||'؟').trim().slice(0,1));
@@ -166,7 +166,7 @@ home(){
     <button class="kpi ok" data-a="filter" data-f="paid"><span class="l">مشتركين فعّالين</span><span class="v num">${paid}</span></button>
     <button class="kpi" data-a="filter" data-f="trial"><span class="l">بفترة التجربة هلأ</span><span class="v num">${c('trial')}</span></button>
     <button class="kpi warn" data-a="filter" data-f="tover"><span class="l">خلصت تجربتهم وما اشتركوا</span><span class="v num">${c('tover')}</span></button>
-    <button class="kpi" data-a="filter" data-f="visit"><span class="l">زوار ما جهّزوا المحل</span><span class="v num">${c('visit')}</span></button>
+    <button class="kpi" data-a="filter" data-f="visit"><span class="l">فتحوا التطبيق وما سجّلوا</span><span class="v num">${c('visit')}</span></button>
     <button class="kpi warn" data-a="filter" data-f="soon"><span class="l">بينتهوا خلال 7 أيام</span><span class="v num">${c('soon')}</span></button>
     <button class="kpi bad" data-a="filter" data-f="over"><span class="l">منتهيين</span><span class="v num">${c('over')}</span></button>
     <button class="kpi" data-a="filter" data-f="tryall"><span class="l">كل اللي جرّبوا التطبيق</span><span class="v num">${c('trial')+c('tover')+c('visit')}</span></button>
@@ -189,7 +189,7 @@ shops(){
   const q=shopQ.trim(); if(q) sh=sh.filter(x=>(x.s.name+' '+x.s.phone+' '+x.s.id+' '+(x.s.acct||'')+' '+(x.s.owner||'')).includes(q));
   sh.sort(['tryall','trial','tover','visit'].includes(shopFilter)?(a,b)=>(b.s.created||0)-(a.s.created||0):(a,b)=>(b.s.lastSeen||b.s.created||0)-(a.s.lastSeen||a.s.created||0));
   const cnt=k=>D.shops.filter(s=>inFilter(stateOf(s),k)).length;
-  const F=[['all','الكل'],['paid','مشتركين'],['tryall','كل المجرّبين'],['trial','بالتجربة هلأ'],['tover','خلصت تجربتهم'],['visit','زوار'],['soon','قرب ينتهي'],['over','منتهي']];
+  const F=[['all','الكل'],['paid','مشتركين'],['tryall','كل المجرّبين'],['trial','بالتجربة هلأ'],['tover','خلصت تجربتهم'],['visit','ما سجّلوا'],['soon','قرب ينتهي'],['over','منتهي']];
   return `<div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="shopQ" placeholder="ابحث باسم المحل أو رقم الجوال" value="${esc(shopQ)}" inputmode="search"></div>
   <div class="chips">${F.map(([k,l])=>`<button class="chip" data-a="filter" data-f="${k}" aria-pressed="${shopFilter===k}">${l} <span class="num">${cnt(k)}</span></button>`).join('')}</div>
   <div class="chips">${[['all','كل البرامج'],...Object.entries(PGN),['none','❔ ما اختار']].map(([k,l])=>`<button class="chip" data-a="progF" data-f="${k}" aria-pressed="${progF===k}">${l} <span class="num">${progCnt(k)}</span></button>`).join('')}</div>
@@ -349,7 +349,7 @@ function shopSheet(id,kind){
     ${s.phone?`<div class="kv"><span>رقم الجوال</span><span class="num">${esc(s.phone)}</span></div>`:''}
     ${s.wa?`<a class="kv" href="https://wa.me/${esc(s.wa)}?text=${encodeURIComponent(msgInfo)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>واتساب</span><span class="num">+${esc(s.wa)} ↗</span></a>`:''}
     ${s.kind==='shop'?`<div class="kv"><span>كلمة سر للحساب</span><span>${s.haspass?'محدّدة':'لسا'}</span></div>`:''}
-    <div class="kv"><span>الاشتراك</span><span>${st.k==='visit'?'فتح التطبيق وما جهّز محله':st.k==='life'?'مفتوح، ما بينتهي':st.k==='trial'?'تجربة لغاية '+fday(st.exp):st.exp?(st.k==='over'?'انتهى ':st.k==='tover'?'خلصت التجربة ':'لغاية ')+fday(st.exp):'—'}</span></div>
+    <div class="kv"><span>الاشتراك</span><span>${st.k==='visit'?'فتح التطبيق وما سجّل حساب (ما في دخول كزائر)':st.k==='life'?'مفتوح، ما بينتهي':st.k==='trial'?'تجربة لغاية '+fday(st.exp):st.exp?(st.k==='over'?'انتهى ':st.k==='tover'?'خلصت التجربة ':'لغاية ')+fday(st.exp):'—'}</span></div>
     ${s.lic&&s.lic.plan?`<div class="kv"><span>آخر باقة</span><span>${planLabel(s.lic.plan)}</span></div>`:''}
     <div class="kv"><span>آخر ظهور</span><span>${ago(s.lastSeen)}</span></div>
     ${s.kind==='shop'?`${shopCounts(s)}<div class="kv"><span>من</span><span>${fday(s.created)}</span></div>`:`<div class="kv"><span>النوع</span><span>${s.lic?'جهاز مفعّل بكود، بدون حساب سحابي':'جهاز بدون حساب سحابي'}</span></div><div class="kv"><span>أول مرة فتح</span><span>${fday(s.created)}</span></div>${s.sales?`<div class="kv"><span>عدد الفواتير</span><span class="num">${s.sales}</span></div>`:''}`}
@@ -397,7 +397,7 @@ function showLogin(){close(); $('#app').innerHTML=`<div class="login"><div class
 function snapSave(){ try{ if(D) localStorage.setItem('kadm-snap',JSON.stringify({t:Date.now(),D})) }catch(e){} }
 function snapLoad(){ try{ const s=JSON.parse(localStorage.getItem('kadm-snap')||'null'); if(s&&s.D){ D=s.D; D._off=s.t; return true } }catch(e){} return false }
 window.addEventListener('online',()=>{ qFlush(); if(D&&D._off) load() });
-async function load(){try{D=await call('summary'); try{D.cfg=await call('cfg')}catch(e){D.cfg={}} qFlush(); try{D.books=await call('books')}catch(e){D.books={adj:{},exp:[]}} if(D.cfg&&D.cfg.prices) cuApplyPrices(D.cfg.prices); snapSave(); render()}catch(e){ if(e.message!=='login'&&snapLoad()){ render(); toast('📴 بدون نت: هاي آخر نسخة محفوظة. التعديلات بتنرفع لحالها لما يرجع النت'); return } if(e.message!=='login') $('#app').innerHTML=`<div class="login"><div class="card"><h2>ما قدرنا نجيب البيانات</h2><p>${esc(e.message)}</p><button class="btn primary" data-a="reload">جرّب مرة ثانية</button></div></div>` }}
+async function load(){try{D=await call('summary'); (D.shops||[]).forEach(s=>{ if(s.kind==='device'&&/^زائر/.test(s.name||'')) s.name='فتح التطبيق · ما سجّل حساب' }); try{D.cfg=await call('cfg')}catch(e){D.cfg={}} qFlush(); try{D.books=await call('books')}catch(e){D.books={adj:{},exp:[]}} if(D.cfg&&D.cfg.prices) cuApplyPrices(D.cfg.prices); snapSave(); render()}catch(e){ if(e.message!=='login'&&snapLoad()){ render(); toast('📴 بدون نت: هاي آخر نسخة محفوظة. التعديلات بتنرفع لحالها لما يرجع النت'); return } if(e.message!=='login') $('#app').innerHTML=`<div class="login"><div class="card"><h2>ما قدرنا نجيب البيانات</h2><p>${esc(e.message)}</p><button class="btn primary" data-a="reload">جرّب مرة ثانية</button></div></div>` }}
 
 /* ---------- تخصيص التطبيق ---------- */
 const APP_URL='https://marketingmiddleeast.com/kashirak/';
