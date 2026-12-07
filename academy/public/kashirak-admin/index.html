@@ -267,15 +267,16 @@ function shopCounts(s){ const b=s.biz||{}, kv=(t,v)=>`<div class="kv"><span>${t}
   if(b.g==='rent'||(b.r&&b.g!=='market'&&b.g!=='charge')) return kv('الحجوزات',b.b||0)+kv('الفساتين',b.d||0)+(s.sales?kv('فواتير بيع',s.sales):'');
   if(b.pg==='power') return kv('المشتركين',b.ps||0)+kv('القراءات',b.pr||0)+(s.sales?kv('فواتير بيع',s.sales):'');
   if(b.pg==='gas') return kv('الكشوفات',b.gl||0)+kv('الأشخاص',b.gp||0)+(s.sales?kv('فواتير بيع',s.sales):'');
+  if(b.pg==='phone') return kv('الأجهزة',b.pd||0)+kv('عدد الفواتير',s.sales)+kv('الأصناف',s.items);
   if(b.pg==='rest') return kv('عدد الفواتير',s.sales)+kv('الأصناف',s.items)+kv('طلبات مفتوحة',b.rt||0);
   if(b.g==='charge') return kv('عمليات الشحن',b.c||0)+kv('بطاقات الشحن',b.cc||0)+(s.sales?kv('فواتير بيع',s.sales):'');
   return kv('عدد الفواتير',s.sales)+kv('الأصناف',s.items)+(b.c==null&&!s.sales&&!s.items?'<div class="kv"><span>ملاحظة</span><span class="muted">إذا المحل نقطة شحن، العداد بيظهر أول ما يفتح التطبيق المحدّث</span></div>':''); }
-const PGN={market:'🛒 سوبر ماركت',rent:'👗 تأجير',charge:'🔌 شحن جوالات',power:'⚡ مولد كهرباء',gas:'🔥 موزع غاز',rest:'🍽️ مطعم / كافيه',cloth:'👕 ملابس'};
+const PGN={market:'🛒 سوبر ماركت',rent:'👗 تأجير',charge:'🔌 شحن جوالات',power:'⚡ مولد كهرباء',gas:'🔥 موزع غاز',rest:'🍽️ مطعم / كافيه',phone:'📱 محل جوالات',cloth:'👕 ملابس'};
 const pgOf=s=>{ const b=s.biz; if(!b) return ''; if(b.pg&&PGN[b.pg]) return b.pg; return b.g==='charge'?'charge':(b.g==='rent'||b.r)?'rent':'market' };
 let progF='all';
 function bizTag(s){ const b=s.biz, nm=s.name||'', guess=NAMEHINT.find(([re])=>re.test(nm));
   if(!b) return `<span class="bz q">❔ المجال لسا مش معروف</span>${guess?`<span class="bz g">💡 الاسم بيدل على: ${guess[2]}</span>`:''}`;
-  const L=[]; if(b.r){ const su=b.k==='s', w=su?'بدل':'فساتين', ic=su?'🤵':'👗'; L.push(b.r===2?`${ic} بيع + تأجير ${w}`:`${ic} تأجير ${w}`+(b.d||b.b?` (${b.d||0} ${su?'بدلة':'فستان'} · ${b.b||0} حجز)`:'')) } if(b.p) L.push('💊 صيدلية'); (b.t||[]).filter(k=>k!=='pharm'||!b.p).forEach(k=>L.push(TPLN[k]||k)); if(b.pg&&['power','gas','rest','cloth','charge'].includes(b.pg)) L.unshift(PGN[b.pg]);
+  const L=[]; if(b.r){ const su=b.k==='s', w=su?'بدل':'فساتين', ic=su?'🤵':'👗'; L.push(b.r===2?`${ic} بيع + تأجير ${w}`:`${ic} تأجير ${w}`+(b.d||b.b?` (${b.d||0} ${su?'بدلة':'فستان'} · ${b.b||0} حجز)`:'')) } if(b.p) L.push('💊 صيدلية'); (b.t||[]).filter(k=>k!=='pharm'||!b.p).forEach(k=>L.push(TPLN[k]||k)); if(b.pg&&['power','gas','rest','cloth','charge','phone'].includes(b.pg)) L.unshift(PGN[b.pg]);
   const has=k=>k==='r'?!!b.r:k==='p'?!!b.p:(b.t||[]).includes(k), wrong=guess&&!has(guess[1]);
   return `${L.length?`<span class="bz ok">${L.map(esc).join(' · ')}</span>`:(b.pg==='market'?'<span class="bz ok">🛒 سوبر ماركت · بيضيف أصنافه بإيده</span>':'<span class="bz q">❔ ما اختار مجال، بيضيف أصنافه بإيده</span>')}${wrong?`<span class="bz w">⚠️ اسمه بيدل على «${guess[2]}» وهو مش مفعّله</span>`:''}` }
 function shopRow(s,st){return `<div class="li" data-a="shop" data-id="${esc(s.id)}" data-k="${s.kind}"><span class="av">${initials(s.name)}</span><span class="grow"><span class="t">${esc(s.name||'بدون اسم')}${s.dup&&s.dup.length?' ⚠️':''}${(s.devices||[]).some(d=>d.main&&/لابتوب|ماك/.test(d.label||''))?' 💻':''}</span><br><span class="s">${s.acct?`حساب <span class="num">${s.acct}</span> · `:''}${s.owner?esc(s.owner)+' · ':''}${s.phone&&!s.owner?`<span class="num">${esc(s.phone)}</span> · `:''}${['trial','tover','visit'].includes(st.k)&&s.created?'بدأ '+new Date(s.created).toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'short'})+' · ':''}${ago(s.lastSeen)}</span><br><span class="bzl">${bizTag(s)}</span></span>${(s.stopped?'<span class="pill bad">⛔ موقوف</span>':pillOf(st))}</div>`}
