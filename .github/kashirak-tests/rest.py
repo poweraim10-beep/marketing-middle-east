@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ A.restNew({k:'dl'}); $('#rsNn').value='سعاد'; $('#rsNp').value='0599123456'; $('#rsNa').value='حي الرمال'; A.restNewGo({k:'dl'}) }"); pg.wait_for_timeout(250)
     nm=pg.evaluate("()=>RSC&&RSC.name"); ok('توصيل: الاسم والجوال والعنوان بالطلب',nm and nm.startswith('🛵 توصيل 1') and '0599123456' in nm and 'حي الرمال' in nm,nm)
     pg.evaluate("()=>{ A.restBarOff() }")
-    ok('سفري وتوصيل: بيظهروا بقائمة المفتوح',pg.evaluate("()=>{ tab='home'; render(); return document.querySelector('#view').innerText.includes('سفري وتوصيل مفتوح') }"))
+    ok('سفري وتوصيل: بيظهروا بقائمة المفتوح',pg.evaluate("()=>{ tab='home'; render(); return document.querySelector('#view').innerText.includes('الطلبات المفتوحة') }"))
     # إعادة فتح الطاولة
     pg.evaluate("()=>{ A.restTable({n:3}) }"); pg.wait_for_timeout(300)
     r=pg.evaluate("()=>({lines:cart().lines.length,count:cart().lines[0]&&cart().lines[0].count,held:S.held.map(h=>h.name),tab:tab,bar:RSC&&RSC.name})")
