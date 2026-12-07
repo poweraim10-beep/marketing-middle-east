@@ -3,7 +3,7 @@
   "applyOp": [
    "applyOp",
    1,
-   "c0d74b4d1cd2"
+   "b10ca3b29934"
   ],
   "applyRemote": [
    "applyRemote",
@@ -23,7 +23,7 @@
   "cloudPush": [
    "cloudPush",
    1,
-   "92dbecd498ba"
+   "74129cce5c10"
   ],
   "dupFix": [
    "dupFix",
@@ -83,7 +83,7 @@
   "recoverOps": [
    "recoverOps",
    1,
-   "10df03796d44"
+   "b2ea3098cdb4"
   ],
   "restoreFromIdb": [
    "restoreFromIdb",
@@ -449,6 +449,10 @@
   ],
   "f6ee0142578a": [
    "if(S.loyal.on&&dName){let cu=debtor||S.customers.find(x=>x.name.trim()===dName); if(!cu){c",
+   1
+  ],
+  "fd1631c283c6": [
+   "trashPut('item',JSON.parse(JSON.stringify(t)),'صنف: '+t.name+' (نسخة مكررة برقم صنف مكرر، ",
    1
   ]
  },

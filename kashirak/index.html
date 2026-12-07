@@ -1557,6 +1557,7 @@ function applyOp(op){ S._ops=S._ops||[]; if(S._ops.includes(op.id)) return null;
     if(op.k==='sale') r=opSale(op);
     else if(op.k==='pay'){const c=S.customers.find(x=>x.id===op.cid&&x.name===op.cname)||S.customers.find(x=>x.name.trim()===String(op.cname||'').trim());
       if(c){ const e={ts:op.ts,amt:-op.amt,note:op.urg?'تسديد دين مستعجل'+(op.nc?' (تحويل)':''):op.urgp?'دفعة على دين مستعجل'+(op.nc?' (تحويل)':''):'دفعة نقدية',...(op.urg?{urg:+op.urg}:{}),...(op.urgp?{urgp:+op.urgp}:{}),...(op.nc?{noCash:true,m:'app'}:{}),...(op.det?{det:String(op.det).slice(0,120)}:{}),...(op.cur&&CURS[op.cur]&&op.cur!=='ILS'?{cur:op.cur}:{})}; if(!c.ledger.some(x=>ledSame(x,e))) c.ledger.push(e) } /* قيد مطابق تماماً (للميلي ثانية) موجود؟ بنتخطى: العملية انطبقت قبل */ }
+    else if(op.k==='item'&&op.iid&&S.items.filter(x=>x.id===op.iid).length>1){ opAudit(op,`تعديل الصنف ${op.oname} ما انطبق (في أكثر من صنف بنفس الرقم)`) }
     else if(op.k==='item'){ const d=Object.assign({},op.data);
       let it=op.iid?(S.items.find(x=>x.id===op.iid&&x.name===op.oname)||(op.obar&&S.items.find(x=>x.barcode===op.obar))||S.items.find(x=>x.name===op.oname)):null;
       if(!it&&d.barcode) it=S.items.find(x=>x.barcode===d.barcode);
@@ -1729,6 +1730,17 @@ function ledDupGroups(){ const out=[]; [S.customers,S.suppliers].forEach(L=>(L||
 function ledDupCount(){ try{ return ledDupGroups().reduce((a,x)=>a+x.g.length-1,0) }catch(e){ return -1 } }
 /* تصليح مرة وحدة لدكان المصري (بإذن المالك): دين سابق انكتب مرتين (كإجمالي يوم 25/26 نوفمبر، وكتفاصيل بالأيام). بنشيل الإجمالي بس إذا تفاصيله لسا كلها موجودة بنفس الدفتر، وبيروح لسلة المحذوفات (بترجّع). قائمة محددة (زبون، وقت، مبلغ، وأجزاؤه)، مش قاعدة عامة. استثنينا 4 زبائن لأن الحذف كان رح يخلّي رصيدهم بالسالب (يعني دفعوا على الدين المضاعف)، وصاحب المحل بيقرر فيهم. وقبلها بننسخ بيانات المحل على الجهاز */
 const MANFIX_SHOP='b04f534587d8c70f5029', MANFIX=[[770,1795699937320,5,[[1796118702442,2],[1796119920845,3]]],[774,1795539318730,8,[[1795965404991,7],[1795971644138,1]]],[776,1795700082941,30,[[1796118567892,10],[1796151035586,9],[1796153645818,11]]],[789,1795700893234,98,[[1796149846400,43],[1796151565284,55]]],[790,1795632906830,16,[[1796119634134,7],[1796153936694,9]]],[800,1795702226923,8,[[1796118746957,7],[1796151796263,1]]],[812,1795702789457,23,[[1796119175752,18],[1796152521982,5]]],[830,1795716529278,51,[[1796118724732,5],[1796149870221,23],[1796151197513,23]]],[842,1795714381568,31,[[1796117257304,13],[1796150759168,8],[1796152428646,10]]]];
+/* تصليح أصناف المصري: أصناف بنفس الرقم (نسخ مكررة) وكمياتها انفجرت بحلقة تضاعف (كل مزامنة بتضاعف الفرق). بننشل النسخ المنفجرة والمكررة وبنخلّي نسخة وحدة لكل رقم. للمحل هذا بس، وبمرة وحدة، وبنسخة احتياطية، والمنشال بالسلة */
+const ITFIX_SHOP='b04f534587d8c70f5029', ITFIX=[[1090,825,-2488248],[1091,828,48],[1092,830,10],[1096,832,54],[1100,836,-30098718719957],[1100,837,23]];
+function itemFix(){ if(!S||!CL||CL.shopId!==ITFIX_SHOP||!isMain()||S._itemFix) return 0;
+  const bk='itemfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
+  const isRm=x=>ITFIX.some(([i,n,q])=>i===x.id&&n===+x.no&&q===r3(+x.qty)); let n=0, skip=0; const gone=[];
+  ITFIX.forEach(([id,no,q])=>{ const cp=S.items.filter(x=>x.id===id), t=cp.find(x=>+x.no===no&&r3(+x.qty)===q), keep=cp.find(x=>x!==t&&!isRm(x));
+    if(!t||!keep||String(t.name).trim()!==String(keep.name).trim()){ skip++; return }
+    trashPut('item',JSON.parse(JSON.stringify(t)),'صنف: '+t.name+' (نسخة مكررة برقم صنف مكرر، تصليح)'); S.items=S.items.filter(x=>x!==t); gone.push(`${keep.name} (الباقي ${keep.qty})`); n++ });
+  S._itemFix=1; S._itemFixBk=bk;
+  S.audit.push({ts:Date.now(),who:'النظام',what:`تصليح أصناف مكررة بنفس الرقم (كانت كمياتها بتتضاعف مع كل مزامنة): انشال ${n} نسخة وما انلمس ${skip}. النسخ بسلة المحذوفات. الباقي: ${[...new Set(gone)].join('، ')}. يلزم جرد هالأصناف`});
+  return n }
 function manFix(){ if(!S||!CL||CL.shopId!==MANFIX_SHOP||!isMain()||S._manFix) return 0;
   const bk='manfix-'+Date.now(); try{ idb('readwrite',st=>st.put(JSON.stringify(S),bk)) }catch(e){}
   let n=0, skip=0, sum=0;
@@ -1778,7 +1790,7 @@ function dupRetFix(){ if(!S||!CL||!DUPFIX_OK.has(CL.shopId)||!isMain()) return 0
   return n }
 async function cloudPush(rebase){
   if(!isMain()||!S) return; if(CLS.busy){CLS.dirty=true;return}
-  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(), m=manFix(); if(a||b||c||m){ save(); return } } }catch(e){}
+  try{ if(!CLS.busy){ const a=dupFix(), b=ledDupFix(), c=dupRetFix(), m=manFix(), im=itemFix(); if(a||b||c||m||im){ save(); return } } }catch(e){}
   if(!navigator.onLine){CLS.state='off';CLS.dirty=true;setCloudUI();return}
   CLS.busy=true; CLS.dirty=false; CLS.state='sync'; setCloudUI();
   try{
@@ -1873,7 +1885,8 @@ async function recoverOps(){ try{
   (base.sales||[]).forEach(x=>{ const c=(cur.sales||[]).find(y=>y.id===x.id); if(c&&c.confirmed&&!x.confirmed&&J(Object.assign({},c,{confirmed:x.confirmed}))===J(x)){ ops.push(mk({k:'rec',t:'conf',ts:Date.now(),sid:c.id,sts:c.ts,tot:c.total})); return } if(!c||J(c)!==J(x)) other.push('فواتير') });
   /* أصناف: الجديدة والمعدّلة (الكمية بس اللي تغيّرت بإيدك، مش اللي انباعت) */
   const bI=by(base.items), t0=newS.length?newS[0].ts-1:Date.now(), strip=o=>{ const c=Object.assign({},o); delete c.qty; return J(c) };
-  (cur.items||[]).forEach(it=>{ const b=bI.get(it.id);
+  const dupIds=l=>{ const c={}, d=new Set(); (l||[]).forEach(x=>{ c[x.id]=(c[x.id]||0)+1; if(c[x.id]>1) d.add(x.id) }); return d }, dI=dupIds(cur.items), dB=dupIds(base.items);
+  (cur.items||[]).forEach(it=>{ if(dI.has(it.id)||dB.has(it.id)) return; const b=bI.get(it.id);
     if(!b){ ops.push(mk({k:'item',ts:t0,iid:0,oname:'',obar:'',oqty:0,data:Object.assign(JSON.parse(J(it)),{qty:r3((+it.qty||0)+(sold[it.id]||0))})})); return }
     const exp=r3((+b.qty||0)-(sold[b.id]||0)); if(strip(b)!==strip(it)||r3(+it.qty||0)!==exp) ops.push(mk({k:'item',ts:Date.now(),iid:b.id,oname:b.name,obar:b.barcode||'',oqty:exp,data:JSON.parse(J(it))})) });
   if((base.items||[]).some(b=>!(cur.items||[]).some(i=>i.id===b.id))) other.push('أصناف');
