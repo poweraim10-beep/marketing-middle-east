@@ -2263,13 +2263,24 @@ function viewAdmin(params){
 var certPre=null;
 function certUrl(id){return location.origin+'/verify/?id='+encodeURIComponent(id)}
 function certMsg(c){return 'مبروك '+c.name_ar+' 🎓\nشهادة إتمام دورة «'+c.course_title+'» من أكاديمية MME جاهزة ✅\n\nرقم الشهادة: '+c.id+'\nبتقدر تشوفها وتحمّلها PDF وتتحقق منها من هون:\n'+certUrl(c.id)+'\n\nبالتوفيق دايمًا 🌟\nد. محمود أيمن نصرالله'}
+function licMsg(c){return 'شهادة ترخيص كاشيرك الذكي الخاصة بمحلك «'+c.shop_name+'» جاهزة ✅\n\nرقم الشهادة: '+c.id+'\nبتقدر تشوفها وتحمّلها PDF، وأي حدا بيقدر يتحقق إنها أصلية من هون:\n'+certUrl(c.id)+'\n\nشكراً لثقتك 🌟\nماركتنج الشرق الأوسط'}
 function admCerts(){
   var box=$('#adm');box.innerHTML='<div class="loading">جاري التحميل…</div>';
-  Promise.all([api('/admin/certs'),api('/admin/enrollments?status=approved')]).then(function(r){
-    var certs=r[0].certs||[],ens=r[1].enrollments||[],has={};
+  Promise.all([api('/admin/certs'),api('/admin/enrollments?status=approved'),api('/admin/lic-certs').catch(function(){return{certs:[],shops:[]}})]).then(function(r){
+    var certs=r[0].certs||[],ens=r[1].enrollments||[],has={},LC=r[2].certs||[],LS=r[2].shops||[],phoneOf={};
+    LS.forEach(function(x){phoneOf[x.id]=x.phone});
+    var licHtml='<div class="card2"><h3>🛡️ شهادات ترخيص كاشيرك الذكي</h3><p class="muted" style="margin:-4px 0 12px">شهادة لكل مشترك (شهري أو دائم) بتثبت إنه ترخيص أصلي من MME. صفحة التحقق بتعرض حالته الحالية لحالها: <b>ساري</b>، أو <b>منتهي (لا يحق له الاستخدام)</b>، أو <b>موقوف</b>. شهادة فعّالة وحدة لكل محل.</p>'+
+      '<form id="licForm"><div class="field"><label>المحل المشترك</label><select name="sid" required><option value="">— اختار المحل —</option>'+LS.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.has_cert?' disabled':'')+'>'+esc(x.name||'بدون اسم')+' · حساب '+esc(x.acct||'')+' · '+esc(x.plan_label)+(x.has_cert?' · ✔ إله شهادة':'')+'</option>'}).join('')+'</select></div>'+
+      '<label class="muted" style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><input type="checkbox" name="so"> إظهار اسم المالك على الشهادة (الافتراضي: اسم المحل بس)</label>'+
+      '<button class="btn btn-p" type="submit">🛡️ إصدار شهادة ترخيص</button></form></div>'+
+      '<h3 style="color:#fff;margin:6px 0 12px">شهادات الترخيص الصادرة ('+LC.length+')</h3>'+
+      (LC.length?'<div class="list">'+LC.map(function(c){var st={active:['approved','سارية'],expired:['pending','منتهية'],revoked:['rejected','موقوفة']}[c.status]||['pending',c.status];return '<div class="row"><div><h3>'+esc(c.shop_name)+'</h3><div class="muted">'+esc(c.plan_label||'')+' · '+fmtDate(c.issued_at)+' · <bdi dir="ltr" class="mono">'+esc(c.id)+'</bdi></div></div><div class="acts"><span class="badge '+st[0]+'">'+st[1]+'</span>'+
+        '<a class="btn btn-g btn-s" target="_blank" rel="noopener" href="'+certUrl(c.id)+'">فتح</a>'+
+        (c.revoked?'':'<a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="https://wa.me/'+String(phoneOf[c.shop_id]||'').replace(/\D/g,'')+'?text='+encodeURIComponent(licMsg(c))+'">واتساب</a><button class="btn btn-g btn-s" data-lcp="'+esc(c.id)+'">نسخ الرابط</button>')+
+        '<button class="btn '+(c.revoked?'btn-g':'btn-no')+' btn-s" data-lrv="'+esc(c.id)+'" data-on="'+(c.revoked?0:1)+'">'+(c.revoked?'إرجاع':'إيقاف')+'</button></div></div>'}).join('')+'</div>':'<div class="empty">لسا ما طلعت ولا شهادة ترخيص.</div>')+'<hr style="border:0;border-top:1px solid rgba(255,255,255,.1);margin:22px 0">';
     certs.forEach(function(c){if(c.enrollment_id&&!c.revoked)has[c.enrollment_id]=c});
     var pre=certPre?ens.filter(function(e){return String(e.id)===String(certPre)})[0]:null;
-    box.innerHTML='<div class="card2"><h3>🎓 إصدار شهادة إتمام</h3>'+
+    box.innerHTML=licHtml+'<div class="card2"><h3>🎓 إصدار شهادة إتمام</h3>'+
       '<p class="muted" style="margin:-4px 0 12px">كل شهادة بتاخد رقم فريد (مثل MME-26-AB12CD)، وأي حدا بيقدر يتحقق منها على <a href="/verify/" target="_blank" dir="ltr">'+esc(location.host)+'/verify</a>.</p>'+
       '<form id="certForm"><div class="field"><label>الطالب والدورة (من الطلاب المفعّلين)</label><select name="eid" required><option value="">— اختار الطالب —</option>'+
       ens.map(function(e){return '<option value="'+e.id+'"'+(pre&&pre.id===e.id?' selected':'')+(has[e.id]?' disabled':'')+'>'+esc(e.name)+' · '+esc(e.title)+(has[e.id]?' · ✔ إله شهادة':'')+'</option>'}).join('')+'</select></div>'+
@@ -2281,6 +2292,12 @@ function admCerts(){
         '<a class="btn btn-g btn-s" target="_blank" rel="noopener" href="'+certUrl(c.id)+'">فتح</a>'+
         (c.revoked?'':'<a class="btn btn-wa btn-s" target="_blank" rel="noopener" href="https://wa.me/'+String(c.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(certMsg(c))+'">واتساب</a><button class="btn btn-g btn-s" data-cp="'+esc(c.id)+'">نسخ الرابط</button>')+
         '<button class="btn '+(c.revoked?'btn-g':'btn-no')+' btn-s" data-rv="'+esc(c.id)+'" data-on="'+(c.revoked?0:1)+'">'+(c.revoked?'إرجاع':'إلغاء')+'</button></div></div>'}).join('')+'</div>':'<div class="empty">لسا ما طلعت ولا شهادة.</div>');
+    var LF=$('#licForm');
+    LF.addEventListener('submit',function(ev){ev.preventDefault();var sb=$('button[type=submit]',LF);sb.disabled=true;
+      api('/admin/lic-certs',{method:'POST',body:{shop_id:LF.elements.sid.value,show_owner:LF.elements.so.checked}}).then(function(d){toast('تم إصدار شهادة الترخيص ✔ '+d.id);admCerts();window.open(certUrl(d.id),'_blank')},function(e){sb.disabled=false;toast(e.message)})});
+    $$('[data-lcp]',box).forEach(function(b){b.onclick=function(){var u=certUrl(b.getAttribute('data-lcp'));(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('تم نسخ الرابط ✔')},function(){prompt('انسخ الرابط:',u)})}});
+    $$('[data-lrv]',box).forEach(function(b){b.onclick=function(){var on=b.getAttribute('data-on')==='1';if(on&&!confirm('متأكد بدك توقف هاي الشهادة؟ لما حدا يتحقق منها رح يطلعله «موقوفة: لا يحق له الاستخدام».'))return;
+      api('/admin/lic-certs/'+encodeURIComponent(b.getAttribute('data-lrv'))+'/revoke',{method:'POST',body:{revoked:on}}).then(function(){toast(on?'تم الإيقاف':'تم الإرجاع');admCerts()},function(e){toast(e.message)})}});
     var F=$('#certForm'),E=F.elements;
     var fill=function(){var e=ens.filter(function(x){return String(x.id)===E.eid.value})[0];if(e&&!E.name_ar.value)E.name_ar.value=e.name||''};
     E.eid.onchange=function(){E.name_ar.value='';fill()};fill();

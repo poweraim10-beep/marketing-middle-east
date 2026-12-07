@@ -486,6 +486,71 @@ async function addComment(env, req, user, courseId) {
   return json({ ok: true });
 }
 
+
+// ---------- license certificates (شهادات ترخيص كاشيرك الذكي: public verification by ID, status read live from the license table) ----------
+const LICC_EPOCH = Date.UTC(2026, 0, 1), LICC_LIFE = 29200, LICC_DAY = 864e5;
+const LICC_PLAN = { m1: ['اشتراك شهري', 'Monthly Subscription'], m2: ['اشتراك شهرين', '2-Month Subscription'], m3: ['اشتراك 3 شهور', '3-Month Subscription'], m6: ['اشتراك 6 شهور', '6-Month Subscription'], y1: ['اشتراك سنوي', 'Annual Subscription'], life: ['ترخيص دائم (مفتوح)', 'Lifetime License'] };
+async function licCertTable(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS lic_certs (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, shop_name TEXT NOT NULL, owner_name TEXT, show_owner INTEGER NOT NULL DEFAULT 0,
+    plan TEXT, issued_at INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)`).run();
+}
+function licCertId() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(6);
+  crypto.getRandomValues(b);
+  return 'MME-LIC-' + String(new Date().getUTCFullYear()).slice(2) + '-' + Array.from(b, (x) => A[x % A.length]).join('');
+}
+async function licLive(env, c) { // الحالة بتنقرا من جدول التراخيص وقت التحقق، مش مخزّنة بالشهادة
+  let L = null;
+  try { L = await env.DB.prepare('SELECT exp, plan FROM ksr_lic WHERE id = ?').bind('shop:' + c.shop_id).first(); } catch (e) { L = null; }
+  const today = Math.floor((Date.now() - LICC_EPOCH) / LICC_DAY), pl = LICC_PLAN[(L && L.plan) || c.plan] || LICC_PLAN[c.plan] || ['ترخيص', 'License'];
+  if (c.revoked) return { status: 'revoked', plan: (L && L.plan) || c.plan, plan_label: pl[0], plan_en: pl[1], expires_at: null, lifetime: false };
+  if (!L || L.exp == null) return { status: 'expired', plan: c.plan, plan_label: pl[0], plan_en: pl[1], expires_at: null, lifetime: false };
+  if (L.exp >= LICC_LIFE) return { status: 'active', plan: L.plan, plan_label: pl[0], plan_en: pl[1], expires_at: null, lifetime: true };
+  return { status: L.exp >= today ? 'active' : 'expired', plan: L.plan, plan_label: pl[0], plan_en: pl[1], expires_at: LICC_EPOCH + (L.exp + 1) * LICC_DAY, lifetime: false };
+}
+const licOut = (c, live) => ({ id: c.id, kind: 'license', shop_name: c.shop_name, owner_name: c.show_owner ? c.owner_name || '' : '', issued_at: c.issued_at, ...live });
+async function getLicCert(env, id) {
+  await licCertTable(env);
+  const c = await env.DB.prepare('SELECT * FROM lic_certs WHERE id = ?').bind(clean(id, 40).toUpperCase()).first();
+  if (!c) return err('ما في شهادة ترخيص بهاد الرقم', 404);
+  return json({ cert: licOut(c, await licLive(env, c)) });
+}
+async function adminLicCerts(env) {
+  await licCertTable(env);
+  const certs = (await env.DB.prepare('SELECT * FROM lic_certs ORDER BY issued_at DESC LIMIT 2000').all()).results || [];
+  const out = []; for (const c of certs) out.push({ ...licOut(c, await licLive(env, c)), shop_id: c.shop_id, revoked: !!c.revoked, owner_full: c.owner_name || '' });
+  let shops = [];
+  try {
+    shops = ((await env.DB.prepare(`SELECT s.id, s.name, s.owner, s.acct, s.phone, l.exp, l.plan FROM ksr_shops s JOIN ksr_lic l ON l.id = 'shop:' || s.id ORDER BY s.acct DESC LIMIT 1500`).all()).results || [])
+      .filter((x) => LICC_PLAN[x.plan]).map((x) => ({ id: x.id, name: x.name || '', owner: x.owner || '', acct: x.acct, phone: x.phone || '', plan: x.plan, plan_label: LICC_PLAN[x.plan][0], lifetime: x.exp >= LICC_LIFE, has_cert: certs.some((c) => c.shop_id === x.id && !c.revoked) }));
+  } catch (e) { shops = []; }
+  return json({ certs: out, shops });
+}
+async function adminIssueLicCert(env, req) {
+  await licCertTable(env);
+  const b = await body(req), shopId = clean(b.shop_id, 40);
+  if (!shopId) return err('اختار المحل');
+  const sh = await env.DB.prepare('SELECT id, name, owner FROM ksr_shops WHERE id = ?').bind(shopId).first();
+  if (!sh) return err('المحل غير موجود', 404);
+  const L = await env.DB.prepare('SELECT exp, plan FROM ksr_lic WHERE id = ?').bind('shop:' + sh.id).first();
+  if (!L || !LICC_PLAN[L.plan]) return err('هالمحل ما إله اشتراك مدفوع (شهري أو دائم). الشهادة بس للمشتركين', 400);
+  const old = await env.DB.prepare('SELECT id FROM lic_certs WHERE shop_id = ? AND revoked = 0').bind(sh.id).first();
+  if (old) return json({ error: 'هالمحل إله شهادة فعّالة: ' + old.id, id: old.id, exists: true }, 409);
+  const name = clean(b.shop_name, 120) || clean(sh.name, 120);
+  if (!name) return err('اسم المحل فاضي');
+  let id = licCertId();
+  for (let i = 0; i < 5 && await env.DB.prepare('SELECT 1 FROM lic_certs WHERE id = ?').bind(id).first(); i++) id = licCertId();
+  await env.DB.prepare('INSERT INTO lic_certs (id, shop_id, shop_name, owner_name, show_owner, plan, issued_at) VALUES (?,?,?,?,?,?,?)')
+    .bind(id, sh.id, name, clean(b.owner_name, 120) || clean(sh.owner, 120) || null, b.show_owner ? 1 : 0, L.plan, now()).run();
+  return json({ ok: true, id });
+}
+async function adminRevokeLicCert(env, req, id) {
+  await licCertTable(env);
+  const b = await body(req);
+  await env.DB.prepare('UPDATE lic_certs SET revoked = ? WHERE id = ?').bind(b.revoked === false ? 0 : 1, id).run();
+  return json({ ok: true });
+}
+
 // ---------- certificates (public verification by ID) ----------
 const CERT_EN = { 'ai-ad-video': 'AI Ad Video Production — From Zero to Pro', 'funded-ads': 'Paid Advertising — From Zero to Pro' };
 const CERT_HOURS = { 'ai-ad-video': 6 };
@@ -1455,6 +1520,7 @@ export async function onRequest(context) {
     if (path === '/cron/daily' && (method === 'GET' || method === 'POST')) return json(await runDaily(env, false));
     if (path === '/intro/video' && (method === 'GET' || method === 'HEAD')) return await streamIntro(env, request);
     { const mc = path.match(/^\/cert\/([A-Za-z0-9-]{4,40})$/); if (mc && method === 'GET') return await getCert(env, mc[1]); }
+    { const ml = path.match(/^\/lic-cert\/([A-Za-z0-9-]{4,40})$/); if (ml && method === 'GET') return await getLicCert(env, ml[1]); }
     // light-quality (480p) copies: made by the GitHub workflow, authenticated with GitHub's OIDC token
     if (path.startsWith('/tc/')) return await transcodeApi(env, request, path, method, url);
 
@@ -1498,6 +1564,9 @@ export async function onRequest(context) {
     if (path.startsWith('/admin')) {
       if (user.role !== 'admin') return err('هذه الصفحة للإدارة فقط', 403);
       if (path === '/admin/stats' && method === 'GET') return await adminStats(env);
+      if (path === '/admin/lic-certs' && method === 'GET') return await adminLicCerts(env);
+      if (path === '/admin/lic-certs' && method === 'POST') return await adminIssueLicCert(env, request);
+      { const mq = path.match(/^\/admin\/lic-certs\/([A-Za-z0-9-]{4,40})\/revoke$/); if (mq && method === 'POST') return await adminRevokeLicCert(env, request, mq[1]); }
       if (path === '/admin/certs' && method === 'GET') return await adminCerts(env);
       if (path === '/admin/certs' && method === 'POST') return await adminIssueCert(env, request);
       { const mr = path.match(/^\/admin\/certs\/([A-Za-z0-9-]{4,40})\/revoke$/); if (mr && method === 'POST') return await adminRevokeCert(env, request, mr[1]); }
