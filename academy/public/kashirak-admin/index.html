@@ -178,18 +178,21 @@ home(){
     <div class="list">${sh.filter(x=>['trial','tover','visit'].includes(x.st.k)).sort((a,b)=>(b.s.created||0)-(a.s.created||0)).slice(0,8).map(({s,st})=>shopRow(s,st)).join('')||'<div class="empty">لسا ما حدا جرّب. أول ما حدا يفتح التطبيق بيطلع هون</div>'}</div></div>
   <div class="card"><div class="row"><h2>بحاجة متابعة</h2><span class="pill mute">${follow.length}</span></div>
     <div class="list">${follow.map(({s,st})=>shopRow(s,st)).join('')||'<div class="empty">كل شي تمام. ما في حدا بحاجة تجديد هلأ ✓</div>'}</div></div>
+  <div class="card"><h2>📊 المحلات حسب البرنامج</h2><div class="list">${Object.entries(PGN).map(([k,l])=>{ const n=D.shops.filter(s=>s.biz&&pgOf(s)===k).length; return `<button class="li" data-a="progF" data-f="${k}"><span class="t">${l}</span><b class="num">${n}</b></button>` }).join('')}<button class="li" data-a="progF" data-f="none"><span class="t">❔ ما اختار / لسا ما حدّث التطبيق</span><b class="num">${D.shops.filter(s=>!s.biz).length}</b></button></div></div>
   <button class="btn block" data-a="pushSheet">🔔 إرسال إشعار لكل المحلات</button>
   <button class="btn block" data-a="adSheet">📣 الإعلان داخل التطبيق</button>
   <button class="btn block" data-a="tplSheet">🗂️ قوالب الأصناف حسب مجال العمل</button>`},
 shops(){
+  const progCnt=k=>D.shops.filter(s=>inFilter(stateOf(s))&&(k==='all'||(k==='none'?!s.biz:pgOf(s)===k))).length;
   let sh=D.shops.map(s=>({s,st:stateOf(s)}));
-  sh=sh.filter(x=>inFilter(x.st));
+  sh=sh.filter(x=>inFilter(x.st)); if(progF!=='all') sh=sh.filter(x=>progF==='none'?!x.s.biz:pgOf(x.s)===progF);
   const q=shopQ.trim(); if(q) sh=sh.filter(x=>(x.s.name+' '+x.s.phone+' '+x.s.id+' '+(x.s.acct||'')+' '+(x.s.owner||'')).includes(q));
   sh.sort(['tryall','trial','tover','visit'].includes(shopFilter)?(a,b)=>(b.s.created||0)-(a.s.created||0):(a,b)=>(b.s.lastSeen||b.s.created||0)-(a.s.lastSeen||a.s.created||0));
   const cnt=k=>D.shops.filter(s=>inFilter(stateOf(s),k)).length;
   const F=[['all','الكل'],['paid','مشتركين'],['tryall','كل المجرّبين'],['trial','بالتجربة هلأ'],['tover','خلصت تجربتهم'],['visit','زوار'],['soon','قرب ينتهي'],['over','منتهي']];
   return `<div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="shopQ" placeholder="ابحث باسم المحل أو رقم الجوال" value="${esc(shopQ)}" inputmode="search"></div>
   <div class="chips">${F.map(([k,l])=>`<button class="chip" data-a="filter" data-f="${k}" aria-pressed="${shopFilter===k}">${l} <span class="num">${cnt(k)}</span></button>`).join('')}</div>
+  <div class="chips">${[['all','كل البرامج'],...Object.entries(PGN),['none','❔ ما اختار']].map(([k,l])=>`<button class="chip" data-a="progF" data-f="${k}" aria-pressed="${progF===k}">${l} <span class="num">${progCnt(k)}</span></button>`).join('')}</div>
   <div class="card"><div class="list" id="shopList">${sh.map(({s,st})=>shopRow(s,st)).join('')||'<div class="empty">ما في محلات بهالتصنيف</div>'}</div></div>`},
 codes(){
   let cs=D.codes.filter(c=>c.kind==='code');
@@ -262,13 +265,19 @@ const NAMEHINT=[[/بدل|بدلة|تأجير|تاجير|فسات|عرائس|عر
 /* العدادات حسب برنامج المحل: ماركت = فواتير وأصناف، فساتين = حجوزات وفساتين، نقطة شحن = عمليات شحن وبطاقات */
 function shopCounts(s){ const b=s.biz||{}, kv=(t,v)=>`<div class="kv"><span>${t}</span><span class="num">${v}</span></div>`;
   if(b.g==='rent'||(b.r&&b.g!=='market'&&b.g!=='charge')) return kv('الحجوزات',b.b||0)+kv('الفساتين',b.d||0)+(s.sales?kv('فواتير بيع',s.sales):'');
+  if(b.pg==='power') return kv('المشتركين',b.ps||0)+kv('القراءات',b.pr||0)+(s.sales?kv('فواتير بيع',s.sales):'');
+  if(b.pg==='gas') return kv('الكشوفات',b.gl||0)+kv('الأشخاص',b.gp||0)+(s.sales?kv('فواتير بيع',s.sales):'');
+  if(b.pg==='rest') return kv('عدد الفواتير',s.sales)+kv('الأصناف',s.items)+kv('طلبات مفتوحة',b.rt||0);
   if(b.g==='charge') return kv('عمليات الشحن',b.c||0)+kv('بطاقات الشحن',b.cc||0)+(s.sales?kv('فواتير بيع',s.sales):'');
   return kv('عدد الفواتير',s.sales)+kv('الأصناف',s.items)+(b.c==null&&!s.sales&&!s.items?'<div class="kv"><span>ملاحظة</span><span class="muted">إذا المحل نقطة شحن، العداد بيظهر أول ما يفتح التطبيق المحدّث</span></div>':''); }
+const PGN={market:'🛒 سوبر ماركت',rent:'👗 تأجير',charge:'🔌 شحن جوالات',power:'⚡ مولد كهرباء',gas:'🔥 موزع غاز',rest:'🍽️ مطعم / كافيه',cloth:'👕 ملابس'};
+const pgOf=s=>{ const b=s.biz; if(!b) return ''; if(b.pg&&PGN[b.pg]) return b.pg; return b.g==='charge'?'charge':(b.g==='rent'||b.r)?'rent':'market' };
+let progF='all';
 function bizTag(s){ const b=s.biz, nm=s.name||'', guess=NAMEHINT.find(([re])=>re.test(nm));
   if(!b) return `<span class="bz q">❔ المجال لسا مش معروف</span>${guess?`<span class="bz g">💡 الاسم بيدل على: ${guess[2]}</span>`:''}`;
-  const L=[]; if(b.r){ const su=b.k==='s', w=su?'بدل':'فساتين', ic=su?'🤵':'👗'; L.push(b.r===2?`${ic} بيع + تأجير ${w}`:`${ic} تأجير ${w}`+(b.d||b.b?` (${b.d||0} ${su?'بدلة':'فستان'} · ${b.b||0} حجز)`:'')) } if(b.p) L.push('💊 صيدلية'); (b.t||[]).filter(k=>k!=='pharm'||!b.p).forEach(k=>L.push(TPLN[k]||k));
+  const L=[]; if(b.r){ const su=b.k==='s', w=su?'بدل':'فساتين', ic=su?'🤵':'👗'; L.push(b.r===2?`${ic} بيع + تأجير ${w}`:`${ic} تأجير ${w}`+(b.d||b.b?` (${b.d||0} ${su?'بدلة':'فستان'} · ${b.b||0} حجز)`:'')) } if(b.p) L.push('💊 صيدلية'); (b.t||[]).filter(k=>k!=='pharm'||!b.p).forEach(k=>L.push(TPLN[k]||k)); if(b.pg&&['power','gas','rest','cloth','charge'].includes(b.pg)) L.unshift(PGN[b.pg]);
   const has=k=>k==='r'?!!b.r:k==='p'?!!b.p:(b.t||[]).includes(k), wrong=guess&&!has(guess[1]);
-  return `${L.length?`<span class="bz ok">${L.map(esc).join(' · ')}</span>`:'<span class="bz q">❔ ما اختار مجال، بيضيف أصنافه بإيده</span>'}${wrong?`<span class="bz w">⚠️ اسمه بيدل على «${guess[2]}» وهو مش مفعّله</span>`:''}` }
+  return `${L.length?`<span class="bz ok">${L.map(esc).join(' · ')}</span>`:(b.pg==='market'?'<span class="bz ok">🛒 سوبر ماركت · بيضيف أصنافه بإيده</span>':'<span class="bz q">❔ ما اختار مجال، بيضيف أصنافه بإيده</span>')}${wrong?`<span class="bz w">⚠️ اسمه بيدل على «${guess[2]}» وهو مش مفعّله</span>`:''}` }
 function shopRow(s,st){return `<div class="li" data-a="shop" data-id="${esc(s.id)}" data-k="${s.kind}"><span class="av">${initials(s.name)}</span><span class="grow"><span class="t">${esc(s.name||'بدون اسم')}${s.dup&&s.dup.length?' ⚠️':''}${(s.devices||[]).some(d=>d.main&&/لابتوب|ماك/.test(d.label||''))?' 💻':''}</span><br><span class="s">${s.acct?`حساب <span class="num">${s.acct}</span> · `:''}${s.owner?esc(s.owner)+' · ':''}${s.phone&&!s.owner?`<span class="num">${esc(s.phone)}</span> · `:''}${['trial','tover','visit'].includes(st.k)&&s.created?'بدأ '+new Date(s.created).toLocaleDateString('ar-u-nu-latn',{day:'numeric',month:'short'})+' · ':''}${ago(s.lastSeen)}</span><br><span class="bzl">${bizTag(s)}</span></span>${(s.stopped?'<span class="pill bad">⛔ موقوف</span>':pillOf(st))}</div>`}
 function codeRow(c){const st={new:'<span class="pill ok">جاهز</span>',used:'<span class="pill mute">مستعمل</span>',void:'<span class="pill bad">ملغي</span>'}[c.status];
   return `<div class="li" data-a="code" data-c="${esc(c.code)}"><span class="grow"><span class="t code">${esc(c.code)}</span><br><span class="s">${planLabel(c.plan)} · <span class="num">${fmt(+c.price||0)}</span> ₪${c.acct?' · حساب <span class="num">'+c.acct+'</span>':''}${c.owner?' · '+esc(c.owner):(c.note?' · '+esc(c.note):'')}${c.status==='used'?' · فعّله '+esc(c.used_label||'محل')+' '+fday(c.used_at):''}</span></span>${st}</div>`}
@@ -426,6 +435,7 @@ function cuApplyPrices(p){ if(!p) return; try{ const cur=JSON.parse(localStorage
 const A={
   tab(d){tab=d.t; render(); scrollTo(0,0)},
   filter(d){shopFilter=d.f; tab='shops'; render()},
+  progF(d){ progF=d.f; shopFilter='all'; tab='shops'; render() },
   actF(d){ actF=d.f; const c=$('#actCard'); if(c) c.outerHTML=actCard(); else render() },
   cfilter(d){codeFilter=d.f; render()},
   reload(){$('#app').innerHTML='<div class="spin"></div>'; load()},
