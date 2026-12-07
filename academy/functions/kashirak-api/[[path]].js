@@ -3,6 +3,8 @@
 // Model: one shop = one account (phone + password). One "main" device sells and uploads the shop
 // snapshot (gzip, base64, chunked); every other signed-in device follows it read-only and can take over.
 
+import { smsRoute } from './_sms.mjs';
+
 const PBKDF2_ITER = 100000;
 const TOKEN_DAYS = 365;
 const CHUNK = 900000; // D1 rows stay well under 2 MB
@@ -404,6 +406,11 @@ export async function onRequest({ request, env, params }) {
 
   try {
     if (a === 'ping') return json({ ok: true, t: nowMs() });
+    if (a === 'sms') { // ربط SMS بحساب المزوّد الخاص بالمحل (الرصيد على المحل)
+      const shop = await readShop(env, request); if (!shop) return err('سجّل دخول أول', 401);
+      if (!isBoss(shop, clean(request.headers.get('x-device'), 40))) return err('هالجهاز مش مفعّل على الحساب', 403);
+      return await smsRoute(env, request, shop, b, m, { json, err, body, nowMs, isMain: clean(request.headers.get('x-device'), 40) === shop.main });
+    }
     if (a === 'ad') { const r = await env.DB.prepare("SELECT v FROM ksr_kv WHERE k = 'app_ad'").first(); let v = {}; try { v = JSON.parse((r && r.v) || '{}'); } catch {} return json(v.on ? v : { on: false }); }
 
     // ----- first start on a device: every shop gets ONE account (by phone), bound to this device -----
