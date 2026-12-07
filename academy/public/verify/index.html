@@ -109,8 +109,8 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
     <a class="home" href="/">← أكاديمية MME</a>
   </div>
   <h1>التحقق من <b>الشهادات</b></h1>
-  <p class="sub">اكتب رقم الشهادة المكتوب أسفلها (مثل MME-26-AB12CD) للتأكد إنها صادرة عن أكاديمية MME.</p>
-  <form class="q" id="q"><input id="cid" placeholder="MME-26-XXXXXX" autocomplete="off" spellcheck="false" maxlength="40"><button type="submit">تحقّق</button></form>
+  <p class="sub">اكتب رقم الشهادة المكتوب أسفلها للتأكد إنها صادرة عن MME: شهادة إتمام دورة (مثل MME-26-AB12CD)، أو شهادة ترخيص كاشيرك الذكي (مثل MME-LIC-26-AB12CD).</p>
+  <form class="q" id="q"><input id="cid" placeholder="MME-26-XXXXXX أو MME-LIC-26-XXXXXX" autocomplete="off" spellcheck="false" maxlength="40"><button type="submit">تحقّق</button></form>
   <div class="res" id="res"></div>
   <div class="acts" id="acts" hidden>
     <button class="btn" id="dl">⬇️ تحميل الشهادة PDF</button>
@@ -160,7 +160,38 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
   function fit(){var st=$('#stage');if(!st.classList.contains('on'))return;var w=st.clientWidth,k=Math.min(1,w/1123);$('#scaler').style.transform='scale('+k+')';$('#scaler').style.height=(794*k)+'px';$('#scaler').style.width='1123px'}
   window.addEventListener('resize',fit);
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var ORIG=null;
+  function q1(s){return document.querySelector(s)}
+  function snapOrig(){if(ORIG)return;ORIG={title:q1('.c-title').textContent,en:q1('.c-title-en').textContent,give:q1('.c-give').textContent,forr:q1('.c-for').textContent,note:q1('.c-note').textContent,seal:q1('.c-seal').innerHTML,void:q1('.c-void span').textContent}}
+  function setMode(lic){snapOrig();
+    q1('.c-title').textContent=lic?'شهادة ترخيص':ORIG.title;q1('.c-title-en').textContent=lic?'Software License Certificate':ORIG.en;
+    q1('.c-give').textContent=lic?'تشهد شركة ماركتنج الشرق الأوسط (MME) بأن':ORIG.give;q1('.c-for').textContent=lic?'قد حصل على ترخيص أصلي لاستخدام برنامج':ORIG.forr;
+    q1('.c-note').textContent=lic?'هذا الترخيص خاص بالمحل المذكور أعلاه ولا يجوز نقله أو إعادة بيعه أو نسخه أو استخدامه لغير المحل المرخّص له. ويحق الاستخدام فقط خلال مدة سريان الترخيص. صحة هذه الشهادة وحالتها الحالية بتتحقق منها من رقمها على موقع الأكاديمية.':ORIG.note;
+    q1('.c-seal').innerHTML=lic?'<div><b>MME</b><i>LICENSED<br>ORIGINAL</i></div>':ORIG.seal;
+    if(!lic)q1('.c-void span').textContent=ORIG.void;
+    $('#li').style.display=lic?'none':''}
+  function showLic(c){
+    var d=new Date(c.issued_at*1000),url=BASE+encodeURIComponent(c.id),ok=c.status==='active',exp=c.expires_at?new Date(c.expires_at):null;
+    setMode(true);
+    $('#nAr').textContent=c.shop_name;$('#nEn').textContent=c.owner_name||'';
+    $('#cAr').textContent='«كاشيرك الذكي»';$('#cEn').textContent='Kashirak Smart POS · '+(c.plan_en||'');
+    var h=$('#hrs');h.hidden=false;h.innerHTML='🛡️ '+esc(c.plan_label||'')+' · '+(c.lifetime?'ترخيص مفتوح بدون مدة محددة':(exp?'سريان الترخيص لغاية '+exp.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'}):''));
+    $('#dAr').textContent=d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+    $('#dEn').textContent=d.toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'});
+    $('#cidT').textContent=c.id;
+    try{var qr=qrcode(0,'M');qr.addData(url);qr.make();$('#qr').innerHTML=qr.createSvgTag({cellSize:3,margin:0,scalable:true})}catch(e){$('#qr').innerHTML=''}
+    $('#cert').classList.toggle('revoked',!ok);q1('.c-void span').textContent=c.status==='revoked'?'موقوف · لا يحق له الاستخدام':'غير ساري · لا يحق له الاستخدام';
+    var r=$('#res');
+    if(c.status==='active')r.className='res ok',r.innerHTML='<h2>✔ ترخيص أصلي وساري</h2><dl><dt>المحل المرخّص</dt><dd>'+esc(c.shop_name)+'</dd><dt>البرنامج</dt><dd>كاشيرك الذكي · '+esc(c.plan_label)+'</dd><dt>الحالة</dt><dd>ساري'+(c.lifetime?' (ترخيص مفتوح)':' لغاية '+(exp?esc(exp.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})):''))+'</dd><dt>تاريخ الإصدار</dt><dd>'+esc($('#dAr').textContent)+'</dd><dt>رقم الشهادة</dt><dd dir="ltr" style="text-align:right">'+esc(c.id)+'</dd></dl>';
+    else if(c.status==='expired')r.className='res bad',r.innerHTML='<h2>⚠️ ترخيص أصلي لكنه منتهي: لا يحق له الاستخدام حالياً</h2><div>هذا المحل حصل على كاشيرك الذكي من MME فعلاً (شهادة رقم <b dir="ltr">'+esc(c.id)+'</b>)، لكن مدة الترخيص انتهت. حق الاستخدام يرجع بتجديد الاشتراك.</div><dl><dt>المحل</dt><dd>'+esc(c.shop_name)+'</dd><dt>الباقة</dt><dd>'+esc(c.plan_label)+'</dd></dl>';
+    else r.className='res bad',r.innerHTML='<h2>⛔ هاي الشهادة موقوفة: لا يحق له الاستخدام</h2><div>الشهادة رقم <b dir="ltr">'+esc(c.id)+'</b> كانت صادرة عن MME وتم إيقافها.</div>';
+    $('#acts').hidden=c.status==='revoked';
+    $('#stage').classList.add('on');fit();
+    document.title=c.shop_name+' · شهادة ترخيص كاشيرك الذكي';
+  }
   function show(c){
+    if(c.kind==='license')return showLic(c);
+    setMode(false);
     var d=new Date(c.issued_at*1000),url=BASE+encodeURIComponent(c.id);
     $('#nAr').textContent=c.name_ar;$('#nEn').textContent=c.name_en||'';
     $('#cAr').textContent='«'+c.course_title+'»';$('#cEn').textContent=c.course_title_en||'';
@@ -184,7 +215,7 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
     $('#cid').value=id;
     history.replaceState(null,'','?id='+encodeURIComponent(id));
     var r=$('#res');r.className='res ok';r.innerHTML='<div>جاري التحقق…</div>';$('#stage').classList.remove('on');$('#acts').hidden=true;
-    fetch('/api/cert/'+encodeURIComponent(id)).then(function(x){return x.json().then(function(d){return{ok:x.ok,d:d}})}).then(function(o){
+    fetch((/^MME-LIC-/.test(id)?'/api/lic-cert/':'/api/cert/')+encodeURIComponent(id)).then(function(x){return x.json().then(function(d){return{ok:x.ok,d:d}})}).then(function(o){
       if(!o.ok||!o.d.cert){r.className='res bad';r.innerHTML='<h2>✖ ما لقينا شهادة بهاد الرقم</h2><div>تأكد إنك كتبت الرقم صح زي ما هو مكتوب أسفل الشهادة. إذا الرقم صح وما ظهرت، الشهادة مش صادرة عن أكاديمية MME.</div>';return}
       show(o.d.cert);
     },function(){r.className='res bad';r.innerHTML='<h2>تعذّر الاتصال</h2><div>تأكد من الإنترنت وحاول مرة ثانية.</div>'});
@@ -200,7 +231,7 @@ form.q button,.btn{font:800 16px Cairo,sans-serif;padding:14px 22px;border-radiu
     }).then(function(url){
       var pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
       pdf.addImage(url,'JPEG',0,0,297,210);
-      pdf.save('MME-Certificate-'+($('#cidT').textContent||'')+'.pdf');
+      pdf.save((/^MME-LIC-/.test($('#cidT').textContent||'')?'MME-License-':'MME-Certificate-')+($('#cidT').textContent||'')+'.pdf');
     }).catch(function(){window.print()}).then(function(){el.classList.remove('snap');b.disabled=false;b.textContent=t});
   });
   var p=new URLSearchParams(location.search).get('id');if(p)lookup(p);
